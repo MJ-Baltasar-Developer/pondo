@@ -12,39 +12,34 @@
       rel="stylesheet"
     />
     <style>
-      /* Three-Layer Design Tokens synced with design-system/pondo/MASTER.md & docs/brand-guidelines.md */
       :root, [data-theme='light'] {
         --color-primary: #1e40af;
         --color-secondary: #3b82f6;
         --color-accent: #059669;
-        --color-amber: #d97706;
-        --color-coral: #dc2626;
-        --bg: #f4f8f6;
-        --surface: rgba(255, 255, 255, 0.84);
+        --bg: #f3f7f5;
+        --surface: rgba(255, 255, 255, 0.78);
         --surface-solid: #ffffff;
-        --soft: #ebf2ef;
+        --soft: rgba(235, 242, 239, 0.85);
         --border: rgba(15, 23, 42, 0.1);
         --text: #0f172a;
-        --muted: #475569; /* WCAG AA > 7:1 on white */
+        --muted: #475569;
         --tone-green-bg: #e6f4ea;
         --tone-green-ink: #137333;
         --tone-blue-bg: #e8f0fe;
         --tone-blue-ink: #174ea6;
         --tone-amber-bg: #fef7e0;
         --tone-amber-ink: #92400e;
-        --shadow-lg: 0 18px 40px -14px rgba(15, 23, 42, 0.12);
+        --shadow-lg: 0 22px 48px -14px rgba(15, 23, 42, 0.15);
       }
       [data-theme='dark'] {
         --color-primary: #60a5fa;
         --color-secondary: #3b82f6;
         --color-accent: #34d399;
-        --color-amber: #fbbf24;
-        --color-coral: #f87171;
-        --bg: #0b1220;
-        --surface: rgba(22, 31, 48, 0.8);
-        --surface-solid: #161f30;
-        --soft: #1e293b;
-        --border: rgba(255, 255, 255, 0.1);
+        --bg: #090f1c;
+        --surface: rgba(19, 28, 46, 0.76);
+        --surface-solid: #141e33;
+        --soft: rgba(30, 41, 59, 0.85);
+        --border: rgba(255, 255, 255, 0.11);
         --text: #f8fafc;
         --muted: #94a3b8;
         --tone-green-bg: rgba(5, 150, 105, 0.18);
@@ -53,7 +48,7 @@
         --tone-blue-ink: #93c5fd;
         --tone-amber-bg: rgba(251, 191, 36, 0.16);
         --tone-amber-ink: #fde68a;
-        --shadow-lg: 0 20px 48px -14px rgba(0, 0, 0, 0.55);
+        --shadow-lg: 0 24px 56px -14px rgba(0, 0, 0, 0.6);
       }
 
       * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -71,41 +66,43 @@
         overflow-x: hidden;
       }
 
-      .ambient { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-      .blob { position: absolute; border-radius: 999px; filter: blur(95px); opacity: 0.24; }
-      [data-theme='dark'] .blob { opacity: 0.14; }
-      .b1 { width: 420px; height: 420px; top: -120px; left: -80px; background: #059669; }
-      .b2 { width: 380px; height: 380px; top: 120px; right: -100px; background: #3b82f6; }
-      .b3 { width: 360px; height: 360px; bottom: -120px; left: 36%; background: #fbbf24; }
+      /* Living Full-Screen Animated Background Canvas */
+      #bgCanvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 0;
+        pointer-events: none;
+      }
 
       .wrap {
         position: relative;
         z-index: 1;
-        max-width: 1120px;
+        max-width: 1140px;
         margin: 0 auto;
-        padding: 24px 20px 72px;
+        padding: 24px 20px 76px;
         display: flex;
         flex-direction: column;
-        gap: 44px;
+        gap: 52px;
       }
 
-      /* Glassmorphic Header */
       header {
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 12px;
         background: var(--surface);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
         border: 1px solid var(--border);
         border-radius: 999px;
         padding: 10px 18px;
         box-shadow: var(--shadow-lg);
       }
       .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: inherit; }
-      .brand img { width: 40px; height: 40px; border-radius: 12px; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28); }
-      .brand strong { display: block; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+      .brand img { width: 40px; height: 40px; border-radius: 12px; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3); }
+      .brand strong { display: block; font-size: 18px; font-weight: 700; }
       .brand span { font-size: 12px; color: var(--muted); font-weight: 600; }
       .nav-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
@@ -123,51 +120,40 @@
         background: var(--surface-solid);
         color: var(--text);
         cursor: pointer;
-        transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
+        transition: transform 180ms ease, box-shadow 180ms ease;
       }
-      .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(15, 23, 42, 0.1); }
+      .btn:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(15, 23, 42, 0.14); }
       .btn.primary { background: var(--color-accent); color: #fff; border-color: transparent; }
       .btn.blue { background: var(--color-primary); color: #fff; border-color: transparent; }
       [data-theme='dark'] .btn.primary, [data-theme='dark'] .btn.blue { color: #07131e; }
-      .btn.sm { padding: 8px 14px; font-size: 13px; }
+      .btn.sm { padding: 8px 15px; font-size: 13px; }
 
-      /* Split Fun Hero with Mascot + Interactive Live Product Demo */
+      /* Hero with Floating Real Desktop + Phone Screenshots */
       .hero-grid {
         display: grid;
-        grid-template-columns: 1.05fr 0.95fr;
-        gap: 28px;
+        grid-template-columns: 0.95fr 1.15fr;
+        gap: 32px;
         align-items: center;
       }
-      @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
+      @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; } }
 
       .hero-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
       .mascot-bubble {
         display: inline-flex;
         align-items: center;
         gap: 12px;
-        padding: 8px 16px 8px 8px;
+        padding: 7px 16px 7px 7px;
         border-radius: 999px;
         background: var(--surface);
-        backdrop-filter: blur(14px);
+        backdrop-filter: blur(16px);
         border: 1px solid var(--border);
         box-shadow: var(--shadow-lg);
       }
-      .mascot-bubble img { width: 46px; height: 46px; border-radius: 999px; }
-      .handwritten {
-        font-family: 'Caveat', cursive;
-        font-size: 23px;
-        font-weight: 700;
-        color: var(--color-accent);
-        line-height: 1.1;
-      }
-      h1 {
-        font-size: clamp(32px, 4.8vw, 50px);
-        font-weight: 700;
-        letter-spacing: -0.03em;
-        line-height: 1.1;
-      }
-      .lead { font-size: 16.5px; color: var(--muted); font-weight: 600; max-width: 540px; }
-      .hero-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+      .mascot-bubble img { width: 44px; height: 44px; border-radius: 999px; }
+      .handwritten { font-family: 'Caveat', cursive; font-size: 23px; font-weight: 700; color: var(--color-accent); line-height: 1.1; }
+      h1 { font-size: clamp(32px, 4.6vw, 48px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+      .lead { font-size: 16px; color: var(--muted); font-weight: 600; max-width: 520px; }
+      .hero-ctas { display: flex; flex-wrap: wrap; gap: 10px; }
       .trust-pills { display: flex; flex-wrap: wrap; gap: 8px; }
       .trust-pill {
         display: inline-flex;
@@ -181,116 +167,136 @@
         color: var(--tone-green-ink);
       }
 
-      /* Interactive Glassmorphic Product Demo Stage */
-      .demo-stage {
+      /* Floating Dual-Device Real Screenshot Stage */
+      .hero-visual {
+        position: relative;
+        padding: 12px 10px 24px 0;
+      }
+      @keyframes floatSlow {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-9px); }
+      }
+      @keyframes floatDelayed {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-13px); }
+      }
+      .shot-desktop-frame {
+        border-radius: 22px;
+        overflow: hidden;
+        border: 2px solid var(--border);
+        background: var(--surface-solid);
+        box-shadow: 0 28px 64px -18px rgba(15, 23, 42, 0.28);
+        animation: floatSlow 6s ease-in-out infinite;
+      }
+      .shot-desktop-frame img { display: block; width: 100%; height: auto; }
+
+      .shot-phone-float {
+        position: absolute;
+        right: -6px;
+        bottom: -6px;
+        width: 31%;
+        min-width: 120px;
+        max-width: 175px;
+        border-radius: 24px;
+        overflow: hidden;
+        border: 3px solid var(--surface-solid);
+        box-shadow: 0 24px 48px rgba(15, 23, 42, 0.35);
+        animation: floatDelayed 5.2s ease-in-out infinite;
+      }
+      .shot-phone-float img { display: block; width: 100%; height: auto; }
+
+      /* Interactive Real Screenshot Gallery */
+      .section-head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 22px; }
+      .section-head h2 { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+      .section-head p { color: var(--muted); font-size: 15.5px; font-weight: 600; max-width: 580px; }
+
+      .gallery-card {
         background: var(--surface);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(22px);
+        -webkit-backdrop-filter: blur(22px);
         border: 1px solid var(--border);
         border-radius: 30px;
-        padding: 20px;
+        padding: 22px;
         box-shadow: var(--shadow-lg);
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 18px;
       }
-      .demo-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-      .demo-tabs { display: flex; gap: 5px; background: var(--soft); padding: 4px; border-radius: 999px; }
-      .demo-tab {
-        border: none;
-        background: transparent;
+      .gallery-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+      }
+      .gal-tab {
+        border: 1px solid var(--border);
+        background: var(--surface-solid);
         color: var(--muted);
-        padding: 6px 12px;
+        padding: 9px 16px;
         border-radius: 999px;
-        font-size: 12px;
+        font-size: 13.5px;
         font-weight: 700;
         cursor: pointer;
         transition: all 180ms ease;
       }
-      .demo-tab.active { background: var(--surface-solid); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-
-      .demo-screen {
-        background: var(--surface-solid);
-        border: 1px solid var(--border);
-        border-radius: 22px;
-        padding: 18px;
-        min-height: 270px;
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
+      .gal-tab.active {
+        background: var(--color-accent);
+        color: #fff;
+        border-color: transparent;
       }
-      .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
-      .bal-strip {
-        display: flex;
-        justify-content: space-between;
+      [data-theme='dark'] .gal-tab.active { color: #07131e; }
+
+      .gallery-stage {
+        display: grid;
+        grid-template-columns: 1.55fr 0.75fr;
+        gap: 20px;
         align-items: center;
-        padding: 14px 16px;
-        border-radius: 18px;
-        background: var(--tone-blue-bg);
-        color: var(--tone-blue-ink);
       }
-      .bal-strip small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; }
-      .bal-strip strong { font-size: 24px; }
-      .capsule-row { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; }
-      .cap { height: 26px; border-radius: 999px; background: var(--soft); transition: background 200ms ease; }
-      .cap.on { background: var(--color-accent); }
-      .slider-box {
+      @media (max-width: 860px) { .gallery-stage { grid-template-columns: 1fr; } }
+
+      .gallery-img-wrap {
+        border-radius: 20px;
+        overflow: hidden;
+        border: 1.5px solid var(--border);
         background: var(--soft);
-        border-radius: 16px;
-        padding: 11px 14px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 8px;
+      }
+      .gallery-img-wrap img {
+        display: block;
+        max-width: 100%;
+        max-height: 460px;
+        width: auto;
+        height: auto;
+        border-radius: 14px;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+      }
+
+      .gallery-caption {
         display: flex;
         flex-direction: column;
-        gap: 6px;
-        font-size: 12.5px;
-        font-weight: 700;
+        gap: 12px;
+        padding: 8px;
       }
-      .slider-box input { width: 100%; accent-color: var(--color-accent); cursor: pointer; }
-      .flow-bars { display: flex; flex-direction: column; gap: 10px; }
-      .flow-row { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; }
-      .flow-row-top { display: flex; justify-content: space-between; }
-      .track { height: 10px; border-radius: 999px; background: var(--soft); overflow: hidden; }
-      .fill { height: 100%; border-radius: 999px; }
-
-      .cal-mini { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
-      .cal-d { padding: 8px 4px; border-radius: 11px; background: var(--soft); font-size: 12px; font-weight: 700; position: relative; }
-      .cal-d.bill { background: var(--tone-amber-bg); color: var(--tone-amber-ink); }
-      .cal-d.pay { background: var(--tone-green-bg); color: var(--tone-green-ink); }
-
-      /* Bento Features */
-      .section-head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-      .section-head h2 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
-      .section-head p { color: var(--muted); font-size: 15px; font-weight: 600; max-width: 560px; }
-
-      .bento {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-        gap: 14px;
-      }
-      .bento-card {
-        border-radius: 24px;
-        padding: 20px;
+      .gallery-caption h3 { font-size: 22px; font-weight: 700; }
+      .gallery-caption p { font-size: 14.5px; color: var(--muted); font-weight: 600; }
+      .gallery-points { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+      .gallery-points li {
         display: flex;
-        flex-direction: column;
+        align-items: center;
         gap: 8px;
-        transition: transform 180ms ease;
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--text);
       }
-      .bento-card:hover { transform: translateY(-3px); }
-      .bento-card.g { background: var(--tone-green-bg); color: var(--tone-green-ink); }
-      .bento-card.b { background: var(--tone-blue-bg); color: var(--tone-blue-ink); }
-      .bento-card.a { background: var(--tone-amber-bg); color: var(--tone-amber-ink); }
-      .bento-card.s { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
-      .bento-card h3 { font-size: 16.5px; font-weight: 700; }
-      .bento-card p { font-size: 13.5px; font-weight: 600; opacity: 0.9; }
 
-      /* Download Deck */
-      .download-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-        gap: 16px;
-      }
+      /* 3-Platform Download Deck */
+      .download-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
       .dl-card {
         background: var(--surface);
-        backdrop-filter: blur(18px);
+        backdrop-filter: blur(20px);
         border: 1.5px solid var(--border);
         border-radius: 26px;
         padding: 24px;
@@ -311,20 +317,15 @@
         font-size: 13px;
         color: var(--muted);
         font-weight: 600;
-        padding-top: 10px;
+        padding-top: 14px;
         border-top: 1px solid var(--border);
       }
     </style>
   </head>
   <body>
-    <div class="ambient" aria-hidden="true">
-      <span class="blob b1"></span>
-      <span class="blob b2"></span>
-      <span class="blob b3"></span>
-    </div>
+    <canvas id="bgCanvas" aria-hidden="true"></canvas>
 
     <div class="wrap">
-      <!-- Top Navbar -->
       <header>
         <a href="./" class="brand">
           <img src="./pondo-logo.png" alt="Pondo capybara mascot logo" />
@@ -334,17 +335,18 @@
           </div>
         </a>
         <div class="nav-actions">
-          <a href="#download" class="btn sm primary">Get Pondo</a>
-          <button type="button" class="btn sm" id="themeBtn" aria-label="Toggle color theme">Dark Mode</button>
+          <a href="#showcase" class="btn sm">Screenshots</a>
+          <a href="#download" class="btn sm primary">Download</a>
+          <button type="button" class="btn sm" id="themeBtn">Dark Mode</button>
         </div>
       </header>
 
-      <!-- Fun Split Hero + Live Interactive Preview -->
+      <!-- Hero with Living Floating Real Screenshots -->
       <section class="hero-grid">
         <div class="hero-copy">
           <div class="mascot-bubble">
-            <img src="./pondo-logo.png" alt="Pondo mascot" />
-            <span class="handwritten">"Chill out — your money stays 100% on your device!"</span>
+            <img src="./pondo-logo.png" alt="Pondo capybara mascot" />
+            <span class="handwritten">"Your money stays 100% private on your device!"</span>
           </div>
           <h1>A calm, visual money app for your PC and phone.</h1>
           <p class="lead">
@@ -362,80 +364,60 @@
             </a>
           </div>
           <div class="trust-pills">
-            <span class="trust-pill">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
-              100% Offline
-            </span>
-            <span class="trust-pill">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
-              Zero Subscriptions
-            </span>
-            <span class="trust-pill">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
-              Built-In Guided Tour
-            </span>
+            <span class="trust-pill">100% Offline</span>
+            <span class="trust-pill">Zero Subscriptions</span>
+            <span class="trust-pill">Guided Capybara Tour</span>
           </div>
         </div>
 
-        <!-- Interactive Product Demo Widget -->
-        <div class="demo-stage" aria-label="Interactive Pondo Demo">
-          <div class="demo-top">
-            <span class="handwritten" style="font-size:21px;">Try the live preview!</span>
-            <div class="demo-tabs" role="tablist">
-              <button type="button" class="demo-tab active" data-demo="battery" role="tab">Battery</button>
-              <button type="button" class="demo-tab" data-demo="river" role="tab">Money River</button>
-              <button type="button" class="demo-tab" data-demo="calendar" role="tab">Calendar</button>
-            </div>
+        <div class="hero-visual">
+          <div class="shot-desktop-frame">
+            <img src="./screenshots/desktop-charts.png" alt="Pondo Desktop Charts showing Money River, Spending Donut, Daily Pulse and Rainy-Day Battery" />
           </div>
-
-          <div class="demo-screen" id="demoScreen"></div>
+          <div class="shot-phone-float">
+            <img src="./screenshots/phone-app.png" alt="Pondo Mobile App view with iOS-style floating dock" />
+          </div>
         </div>
       </section>
 
-      <!-- Why Pondo Feature Bento -->
-      <section>
-        <div class="section-head" style="margin-bottom: 20px;">
-          <span class="handwritten" style="font-size: 26px;">Designed for everyday people, not spreadsheets</span>
-          <h2>Everything you need, nothing stressful</h2>
-          <p>Switch effortlessly between Light and Dark mode, with a built-in Capybara Helper that guides you step by step.</p>
+      <!-- Real App Screenshots Showcase -->
+      <section id="showcase">
+        <div class="section-head">
+          <span class="handwritten" style="font-size: 27px;">Real screenshots straight from Pondo</span>
+          <h2>See Every Feature Before You Download</h2>
+          <p>Click through the tabs to explore how Pondo looks on both Desktop and Phone.</p>
         </div>
-        <div class="bento">
-          <article class="bento-card g">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V6l-8-3Z"/></svg>
-            <h3>Private by Design</h3>
-            <p>Your ledger lives locally on your device. No bank logins, no cloud accounts, no tracking.</p>
-          </article>
-          <article class="bento-card b">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
-            <h3>Visual-First Clarity</h3>
-            <p>Money River, Spending Donut, Daily Money Pulse, and Rainy-Day Battery make numbers effortless.</p>
-          </article>
-          <article class="bento-card a">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-            <h3>PH Wallets &amp; Bills</h3>
-            <p>Import GCash, Maya, BPI, or BDO CSVs with automatic duplicate protection and bill reminders.</p>
-          </article>
-          <article class="bento-card s">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/></svg>
-            <h3>Offline Text Helper</h3>
-            <p>Type "Paid Meralco 3,250 via GCash" and Pondo parses it offline — with optional local Ollama support.</p>
-          </article>
+
+        <div class="gallery-card">
+          <div class="gallery-tabs" role="tablist">
+            <button type="button" class="gal-tab active" data-shot="charts">Visual Charts</button>
+            <button type="button" class="gal-tab" data-shot="home">Welcoming Home</button>
+            <button type="button" class="gal-tab" data-shot="calendar">Bills Calendar</button>
+            <button type="button" class="gal-tab" data-shot="phone">Phone App (/app)</button>
+          </div>
+
+          <div class="gallery-stage">
+            <div class="gallery-img-wrap">
+              <img id="galImg" src="./screenshots/desktop-charts.png" alt="Pondo feature screenshot" />
+            </div>
+            <div class="gallery-caption" id="galCaption"></div>
+          </div>
         </div>
       </section>
 
       <!-- 3-Platform Download Deck -->
       <section id="download">
-        <div class="section-head" style="margin-bottom: 20px;">
-          <span class="handwritten" style="font-size: 26px;">Pick your device</span>
+        <div class="section-head">
+          <span class="handwritten" style="font-size: 27px;">Pick your device</span>
           <h2>Download or Install Pondo</h2>
-          <p>Use the standalone offline `.zip` on your PC, or install Pondo directly onto your iPhone or Android home screen.</p>
+          <p>Download the local offline `.zip` for your PC, or install Pondo directly onto your iPhone or Android home screen.</p>
         </div>
 
         <div class="download-grid">
           <article class="dl-card highlight">
             <span class="kicker">WINDOWS / MAC / LINUX</span>
             <h3>PC Offline Package (.zip)</h3>
-            <p>Runs 100% locally on your computer — no cloud link or internet needed after download.</p>
+            <p>Runs 100% locally on your computer — no internet or external link needed after download.</p>
             <ol>
               <li>Download and unzip <strong>pondo-pc-offline.zip</strong>.</li>
               <li>Double-click <strong>Open-Pondo-Windows.bat</strong> (or run <code>python3 -m http.server</code> on Mac/Linux).</li>
@@ -449,7 +431,7 @@
           <article class="dl-card">
             <span class="kicker">IPHONE &amp; IPAD (IOS)</span>
             <h3>Install on iPhone via Safari</h3>
-            <p>Since iOS doesn’t allow sideloading `.apk` files, install Pondo once via Safari — then it runs 100% offline:</p>
+            <p>Apple requires Safari to install offline apps outside the App Store. Install once, then use offline anytime:</p>
             <ol>
               <li>Tap the button below in <strong>Safari</strong> on your iPhone.</li>
               <li>Tap the <strong>Share</strong> icon at the bottom of Safari.</li>
@@ -463,7 +445,7 @@
           <article class="dl-card">
             <span class="kicker">ANDROID PHONES</span>
             <h3>Install on Android via Chrome</h3>
-            <p>Installs straight to your home screen with your capybara mascot icon and full offline storage:</p>
+            <p>Installs straight onto your Android home screen with your capybara mascot icon and full offline storage:</p>
             <ol>
               <li>Tap the button below in <strong>Chrome</strong>.</li>
               <li>Tap the browser menu (&#8942;) in the top-right.</li>
@@ -477,12 +459,12 @@
       </section>
 
       <footer>
-        Pondo &bull; Built with BrannyGoose offline-first DNA by MJ-Baltasar-Developer &bull; Move data between Phone &amp; PC anytime via Save a Copy / Restore a Copy.
+        Pondo &bull; Offline-first money companion built by MJ-Baltasar-Developer &bull; Move data between Phone &amp; PC anytime via Save a Copy / Restore a Copy.
       </footer>
     </div>
 
     <script>
-      // Theme toggle
+      // Theme switcher
       const themeBtn = document.getElementById('themeBtn');
       themeBtn.addEventListener('click', () => {
         const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
@@ -490,78 +472,139 @@
         themeBtn.textContent = next === 'light' ? 'Dark Mode' : 'Light Mode';
       });
 
-      // Interactive Live Product Demo Tabs
-      const screen = document.getElementById('demoScreen');
-      let cutPct = 0;
-
-      function renderDemo(tab) {
-        if (tab === 'battery') {
-          const baseBurn = 9000;
-          const adjBurn = Math.round(baseBurn * (1 - cutPct / 100));
-          const months = Math.min(12, Math.round((41520 / adjBurn) * 10) / 10);
-          const caps = Math.min(12, Math.round(months));
-          screen.innerHTML = `
-            <div class="bal-strip">
-              <div><small>WHAT YOU HAVE</small><strong class="mono">₱41,519.75</strong></div>
-              <div style="text-align:right;"><small>SAFETY CUSHION</small><strong class="mono">${months.toFixed(1)} mo</strong></div>
-            </div>
-            <div class="capsule-row">${Array.from({ length: 12 }, (_, i) => `<span class="cap ${i < caps ? 'on' : ''}"></span>`).join('')}</div>
-            <label class="slider-box">
-              <span>What if I trim monthly needs by <strong>${cutPct}%</strong>? (₱${adjBurn.toLocaleString()}/mo)</span>
-              <input type="range" id="demoRange" min="0" max="40" step="5" value="${cutPct}" />
-            </label>
-          `;
-          document.getElementById('demoRange').addEventListener('input', (e) => {
-            cutPct = Number(e.target.value);
-            renderDemo('battery');
-          });
-        } else if (tab === 'river') {
-          screen.innerHTML = `
-            <div class="bal-strip">
-              <div><small>MONTHLY MONEY IN</small><strong class="mono">₱52,000.00</strong></div>
-              <div style="text-align:right;"><small>SAVED &amp; SAFE</small><strong class="mono">79%</strong></div>
-            </div>
-            <div class="flow-bars">
-              <div class="flow-row">
-                <div class="flow-row-top"><span>Daily Needs (Bills, Food, Commute)</span><span class="mono">₱8,981.25</span></div>
-                <div class="track"><div class="fill" style="width:26%;background:#3b82f6;"></div></div>
-              </div>
-              <div class="flow-row">
-                <div class="flow-row-top"><span>Fun &amp; Growth</span><span class="mono">₱1,499.00</span></div>
-                <div class="track"><div class="fill" style="width:8%;background:#a855f7;"></div></div>
-              </div>
-              <div class="flow-row">
-                <div class="flow-row-top"><span>Kept Safe in Pondo</span><span class="mono">₱41,519.75</span></div>
-                <div class="track"><div class="fill" style="width:79%;background:#059669;"></div></div>
-              </div>
-            </div>
-          `;
-        } else {
-          const days = Array.from({ length: 14 }, (_, i) => {
-            const d = i + 15;
-            const cls = d === 15 ? 'pay' : d === 20 || d === 25 ? 'bill' : '';
-            const lbl = d === 15 ? 'Pay' : d === 20 ? 'Meralco' : d === 25 ? 'Wifi' : '';
-            return `<div class="cal-d ${cls}"><div>${d}</div><div style="font-size:9px;opacity:0.85;">${lbl}</div></div>`;
-          }).join('');
-          screen.innerHTML = `
-            <div class="bal-strip">
-              <div><small>UPCOMING BILLS &amp; PAYDAYS</small><strong>Never miss a due date</strong></div>
-            </div>
-            <div class="cal-mini">${days}</div>
-            <p style="font-size:12.5px;color:var(--muted);font-weight:600;">Green = Expected Payday &bull; Yellow = Bill Due (tap once inside Pondo to mark paid!)</p>
-          `;
+      // Real App Screenshot Gallery Data
+      const SHOTS = {
+        charts: {
+          src: './screenshots/desktop-charts.png',
+          title: 'Visual Charts & Rainy-Day Battery',
+          desc: 'Understand your month in seconds without reading spreadsheets — watch your Money River, Spending Donut, Daily Money Pulse, and interactive What-If Safety Cushion.',
+          points: ['Interactive Money River flow', 'Hoverable Spending Donut', '30-day Daily Money Pulse', 'What-If Rainy-Day Battery slider']
+        },
+        home: {
+          src: './screenshots/desktop-home.png',
+          title: 'Calm, Welcoming Home Hub',
+          desc: 'Starts with a warm greeting, your real balance at a glance, and clean colorful cards to jump straight into Charts, Calendar, Buckets, History, or your Offline Helper.',
+          points: ['Zero jargon, everyday wording', 'Exact centavo precision under the hood', 'Light & Dark mode included']
+        },
+        calendar: {
+          src: './screenshots/desktop-calendar.png',
+          title: 'Bills & Payday Calendar',
+          desc: 'Color-coded dots show when income arrived, when you spent, and when monthly bills like Meralco or internet are due — tap Log to record a bill in one click.',
+          points: ['Schedule recurring bills & paydays', 'Tap any day to inspect or add entries', 'One-click Mark Paid into your ledger']
+        },
+        phone: {
+          src: './screenshots/phone-app.png',
+          title: 'Native-Feel Phone App (/app)',
+          desc: 'Designed for one-handed use with an iOS-style floating frosted-glass bottom dock, quick + button, and full offline storage on iPhone and Android.',
+          points: ['iOS-style frosted-glass floating dock', 'Works 100% offline on iOS & Android', 'Built-in Capybara Guided Tour']
         }
+      };
+
+      const galImg = document.getElementById('galImg');
+      const galCaption = document.getElementById('galCaption');
+
+      function showShot(key) {
+        const s = SHOTS[key];
+        galImg.src = s.src;
+        galImg.alt = s.title;
+        galCaption.innerHTML = `
+          <span class="kicker">REAL APP SCREENSHOT</span>
+          <h3>${s.title}</h3>
+          <p>${s.desc}</p>
+          <ul class="gallery-points">
+            ${s.points.map((pt) => `<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" stroke-width="2.5"><path d="m5 12 5 5L20 7"/></svg>${pt}</li>`).join('')}
+          </ul>
+        `;
       }
 
-      document.querySelectorAll('.demo-tab').forEach((btn) => {
+      document.querySelectorAll('.gal-tab').forEach((btn) => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('.demo-tab').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.gal-tab').forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
-          renderDemo(btn.dataset.demo);
+          showShot(btn.dataset.shot);
         });
       });
+      showShot('charts');
 
-      renderDemo('battery');
+      // Living Animated Background Canvas (flowing money ribbons + drifting bokeh sparkles)
+      const canvas = document.getElementById('bgCanvas');
+      const ctx = canvas.getContext('2d');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let W = 0, H = 0;
+      const mouse = { x: 0.5, y: 0.5 };
+
+      const orbs = Array.from({ length: 24 }, (_, i) => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 6 + Math.random() * 24,
+        vx: (Math.random() - 0.5) * 0.00035,
+        vy: -0.00018 - Math.random() * 0.00035,
+        col: i % 3 === 0 ? [5, 150, 105] : i % 3 === 1 ? [59, 130, 246] : [251, 191, 36]
+      }));
+
+      function resize() {
+        W = canvas.width = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      window.addEventListener('pointermove', (e) => {
+        mouse.x = e.clientX / Math.max(1, W);
+        mouse.y = e.clientY / Math.max(1, H);
+      });
+      resize();
+
+      let t = 0;
+      function drawBg() {
+        ctx.clearRect(0, 0, W, H);
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+        // Soft undulating aurora waves
+        const waves = [
+          { yBase: 0.28, amp: 38, freq: 0.0024, speed: 0.9, col: isDark ? 'rgba(52, 211, 153, 0.09)' : 'rgba(5, 150, 105, 0.09)' },
+          { yBase: 0.54, amp: 46, freq: 0.0019, speed: -0.7, col: isDark ? 'rgba(59, 130, 246, 0.09)' : 'rgba(59, 130, 246, 0.08)' },
+          { yBase: 0.78, amp: 32, freq: 0.0028, speed: 0.6, col: isDark ? 'rgba(251, 191, 36, 0.07)' : 'rgba(251, 191, 36, 0.09)' }
+        ];
+
+        for (const w of waves) {
+          ctx.beginPath();
+          ctx.moveTo(0, H);
+          for (let x = 0; x <= W; x += 24) {
+            const y = H * w.yBase + Math.sin(x * w.freq + t * w.speed) * w.amp + (mouse.y - 0.5) * 28;
+            ctx.lineTo(x, y);
+          }
+          ctx.lineTo(W, H);
+          ctx.closePath();
+          ctx.fillStyle = w.col;
+          ctx.fill();
+        }
+
+        // Drifting luminous bokeh coins/particles
+        for (const o of orbs) {
+          if (!reducedMotion) {
+            o.x += o.vx;
+            o.y += o.vy;
+            if (o.y < -0.05) { o.y = 1.05; o.x = Math.random(); }
+            if (o.x < -0.05) o.x = 1.05;
+            if (o.x > 1.05) o.x = -0.05;
+          }
+          const px = o.x * W + (mouse.x - 0.5) * 24;
+          const py = o.y * H + (mouse.y - 0.5) * 24;
+          const grad = ctx.createRadialGradient(px, py, 1, px, py, o.r * 1.8);
+          const alpha = isDark ? 0.2 : 0.24;
+          grad.addColorStop(0, `rgba(${o.col[0]}, ${o.col[1]}, ${o.col[2]}, ${alpha})`);
+          grad.addColorStop(1, `rgba(${o.col[0]}, ${o.col[1]}, ${o.col[2]}, 0)`);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(px, py, o.r * 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (!reducedMotion) {
+          t += 0.012;
+          requestAnimationFrame(drawBg);
+        }
+      }
+      drawBg();
     </script>
   </body>
 </html>

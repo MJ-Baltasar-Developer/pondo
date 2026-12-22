@@ -105,7 +105,16 @@ function getRouteMode(): 'desktop' | 'mobile' | 'landing' {
   return 'desktop';
 }
 
+function getInitialTab(): NavTab {
+  const t = new URLSearchParams(window.location.search).get('tab');
+  if (t === 'calendar' || t === 'insights' || t === 'envelopes' || t === 'ledger' || t === 'helper') {
+    return t;
+  }
+  return 'overview';
+}
+
 function hasCompletedTutorial(): boolean {
+  if (new URLSearchParams(window.location.search).get('tour') === '0') return true;
   try {
     return localStorage.getItem('pondo-tutorial-done-v1') === 'true';
   } catch {
@@ -117,7 +126,7 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [routeMode, setRouteMode] = useState<'desktop' | 'mobile' | 'landing'>(getRouteMode);
   const mobileAppRoute = routeMode === 'mobile';
-  const [activeTab, setActiveTab] = useState<NavTab>('overview');
+  const [activeTab, setActiveTab] = useState<NavTab>(getInitialTab);
   const [quickSheetOpen, setQuickSheetOpen] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [statusToast, setStatusToast] = useState<string | null>(null);
