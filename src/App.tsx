@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import pondoLogo from './assets/pondo-logo.png';
 import { ActivityPulseChart } from './components/ActivityPulseChart';
 import { CashflowCalendar } from './components/CashflowCalendar';
 import { CsvImportModal } from './components/CsvImportModal';
@@ -1089,7 +1090,7 @@ export default function App() {
         <div className={`phone-frame ${isInstalledApp ? 'standalone' : ''}`}>
           <header className="phone-header">
             <div className="brand-title-row">
-              <img src="/pondo-logo.png" alt="Pondo" className="app-logo-img sm" />
+              <img src={pondoLogo} alt="Pondo" className="app-logo-img sm" />
               <strong>Pondo</strong>
               <span className="offline-chip">● Offline</span>
             </div>
@@ -1184,7 +1185,7 @@ export default function App() {
         {/* Material 3 Navigation Rail / Sidebar */}
         <aside className="nav-rail" aria-label="Dashboard Navigation">
           <div className="rail-brand">
-            <img src="/pondo-logo.png" alt="Pondo logo" className="app-logo-img" />
+            <img src={pondoLogo} alt="Pondo logo" className="app-logo-img" />
             <div>
               <strong>Pondo</strong>
               <span className="rail-sub">Private &amp; Offline</span>

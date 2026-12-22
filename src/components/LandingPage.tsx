@@ -1,3 +1,4 @@
+import pondoLogo from '../assets/pondo-logo.png';
 import {
   IconArrowRight,
   IconBuckets,
@@ -43,7 +44,7 @@ export function LandingPage({
         {/* Top Nav */}
         <header className="landing-nav">
           <div className="rail-brand">
-            <img src="/pondo-logo.png" alt="Pondo logo" className="app-logo-img" />
+            <img src={pondoLogo} alt="Pondo logo" className="app-logo-img" />
             <div>
               <strong>Pondo</strong>
               <span className="rail-sub">by MJ-Baltasar-Developer</span>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import pondoLogo from '../assets/pondo-logo.png';
 import { IconArrowRight, IconBuckets, IconCalendar, IconCharts, IconCheck, IconSparkles } from './Icons';
 
 interface Props {
@@ -61,7 +62,7 @@ export function TutorialOverlay({ onClose, onJumpTab }: Props) {
         aria-label="Pondo Guided Tutorial"
       >
         <div className="tutorial-top">
-          <img src="/pondo-logo.png" alt="Pondo mascot helper" className="tutorial-mascot" />
+          <img src={pondoLogo} alt="Pondo mascot helper" className="tutorial-mascot" />
           <div>
             <span className="viz-kicker">{step.kicker}</span>
             <h3>{step.title}</h3>
