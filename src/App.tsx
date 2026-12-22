@@ -3,6 +3,7 @@ import { ActivityPulseChart } from './components/ActivityPulseChart';
 import { CashflowCalendar } from './components/CashflowCalendar';
 import { CsvImportModal } from './components/CsvImportModal';
 import { LandingPage } from './components/LandingPage';
+import { TutorialOverlay } from './components/TutorialOverlay';
 import {
   EnvelopeIcon,
   IconArrowRight,
@@ -85,11 +86,31 @@ function getInitialTheme(): ThemeMode {
   return 'light';
 }
 
+function isStandaloneInstalledApp(): boolean {
+  const nav = navigator as Navigator & { standalone?: boolean };
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    nav.standalone === true
+  );
+}
+
 function getRouteMode(): 'desktop' | 'mobile' | 'landing' {
   const p = window.location.pathname;
+  // An installed app should NEVER open the marketing/download page
+  if (isStandaloneInstalledApp()) {
+    return p.startsWith('/app') || window.innerWidth <= 900 ? 'mobile' : 'desktop';
+  }
   if (p.startsWith('/app')) return 'mobile';
   if (p.startsWith('/download') || p.startsWith('/landing')) return 'landing';
   return 'desktop';
+}
+
+function hasCompletedTutorial(): boolean {
+  try {
+    return localStorage.getItem('pondo-tutorial-done-v1') === 'true';
+  } catch {
+    return false;
+  }
 }
 
 export default function App() {
@@ -130,9 +151,20 @@ export default function App() {
   const [newBucketColor, setNewBucketColor] = useState(BUCKET_COLORS[1]);
   const [newBucketEssential, setNewBucketEssential] = useState(false);
 
-  // PWA Install prompt state
+  // PWA Install prompt + Guided Tutorial state
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [showInstallHelp, setShowInstallHelp] = useState(false);
+  const [showTutorial, setShowTutorial] = useState<boolean>(() => !hasCompletedTutorial() && getRouteMode() !== 'landing');
+  const isInstalledApp = isStandaloneInstalledApp();
+
+  function finishTutorial() {
+    setShowTutorial(false);
+    try {
+      localStorage.setItem('pondo-tutorial-done-v1', 'true');
+    } catch {
+      // ignore
+    }
+  }
 
   const amountRef = useRef<HTMLInputElement>(null);
 
@@ -1018,6 +1050,14 @@ export default function App() {
               <span className="offline-chip">● Offline</span>
             </div>
             <div className="phone-header-ctrls">
+              <button
+                type="button"
+                className="mini-select"
+                onClick={() => setShowTutorial(true)}
+                title="Open guided tour"
+              >
+                Guide
+              </button>
               <input
                 type="month"
                 value={selectedMonth}
@@ -1070,6 +1110,9 @@ export default function App() {
           </div>
 
           {quickEntryModal}
+          {showTutorial && (
+            <TutorialOverlay onClose={finishTutorial} onJumpTab={(tab) => setActiveTab(tab)} />
+          )}
           {importModalOpen && (
             <CsvImportModal
               currency={currency}
@@ -1123,12 +1166,14 @@ export default function App() {
           </nav>
 
           <div className="rail-footer">
-            <button type="button" className="pill-btn full inline-icon-btn" style={{ justifyContent: 'center' }} onClick={() => navigateTo('landing')}>
-              <IconDownload size={15} /> Download Page
+            <button type="button" className="pill-btn full inline-icon-btn" style={{ justifyContent: 'center' }} onClick={() => setShowTutorial(true)}>
+              <IconSparkles size={15} /> Guided Tour
             </button>
-            <button type="button" className="pill-btn full inline-icon-btn" style={{ justifyContent: 'center' }} onClick={toggleMobileAppRoute}>
-              <IconPhone size={15} /> Open /app Mobile
-            </button>
+            {!isInstalledApp && (
+              <button type="button" className="pill-btn full inline-icon-btn" style={{ justifyContent: 'center' }} onClick={toggleMobileAppRoute}>
+                <IconPhone size={15} /> Preview Phone View
+              </button>
+            )}
           </div>
         </aside>
 
@@ -1201,6 +1246,9 @@ export default function App() {
       </div>
 
       {quickEntryModal}
+      {showTutorial && (
+        <TutorialOverlay onClose={finishTutorial} onJumpTab={(tab) => setActiveTab(tab)} />
+      )}
       {importModalOpen && (
         <CsvImportModal
           currency={currency}

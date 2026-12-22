@@ -1,5 +1,5 @@
-const CACHE_NAME = 'pondo-v2';
-const CORE_ASSETS = ['/', '/app', '/download', '/manifest.webmanifest', '/pondo-logo.png', '/pondo-icon-192.png'];
+const CACHE_NAME = 'pondo-v3';
+const CORE_ASSETS = ['/', '/app', '/manifest.webmanifest', '/pondo-logo.png', '/pondo-icon-192.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

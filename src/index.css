@@ -2021,3 +2021,86 @@ kbd {
   height: 28px;
   border-radius: 8px;
 }
+
+/* Guided Capybara Helper Tutorial Overlay */
+.tutorial-card {
+  max-width: 460px;
+}
+
+.tutorial-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tutorial-top > div {
+  flex: 1;
+}
+
+.tutorial-top h3 {
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.tutorial-mascot {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  object-fit: cover;
+  box-shadow: 0 6px 16px rgba(5, 150, 105, 0.28);
+  flex-shrink: 0;
+}
+
+.tutorial-body {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.tutorial-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 16px;
+  background: var(--tone-green-bg);
+  color: var(--tone-green-ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.tutorial-tip-icon {
+  display: inline-flex;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.tutorial-dots {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+}
+
+.tut-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: none;
+  background: var(--border-strong);
+  padding: 0;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.tut-dot.active {
+  width: 22px;
+  background: var(--blue);
+}
+
+.tutorial-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}

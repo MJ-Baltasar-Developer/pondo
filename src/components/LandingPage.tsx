@@ -75,13 +75,13 @@ export function LandingPage({
 
             <div className="landing-ctas">
               <button type="button" className="btn-cta inline-icon-btn" onClick={onInstallApp}>
-                <IconDownload size={16} /> Install on Phone &amp; PC
+                <IconDownload size={16} /> Download / Install Pondo
               </button>
               <button type="button" className="pill-btn inline-icon-btn" onClick={onLaunchDesktop}>
-                <IconMonitor size={15} /> Launch Desktop (/)
+                <IconMonitor size={15} /> Preview Desktop
               </button>
               <button type="button" className="pill-btn inline-icon-btn" onClick={onLaunchMobile}>
-                <IconPhone size={15} /> Try Mobile (/app)
+                <IconPhone size={15} /> Preview Phone
               </button>
             </div>
           </div>
