@@ -2104,3 +2104,46 @@ kbd {
   align-items: center;
   gap: 10px;
 }
+
+/* Separate Phone/Desktop Download CTAs + Full-Bleed Standalone Mobile App */
+.btn-cta.desktop-cta {
+  background: var(--green);
+}
+
+.landing-preview-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mobile-route-stage.standalone {
+  padding: 0;
+  gap: 0;
+}
+
+.phone-frame.standalone {
+  max-width: 100%;
+  height: 100dvh;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* On real phones (<= 600px), hide the desktop preview switcher bar and go full-bleed */
+@media (max-width: 600px) {
+  .mobile-route-bar {
+    display: none;
+  }
+
+  .mobile-route-stage {
+    padding: 0;
+  }
+
+  .phone-frame {
+    max-width: 100%;
+    height: 100dvh;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}

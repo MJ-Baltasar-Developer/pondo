@@ -19,7 +19,8 @@ interface Props {
   onToggleTheme: () => void;
   onLaunchDesktop: () => void;
   onLaunchMobile: () => void;
-  onInstallApp: () => void;
+  onInstallDesktop: () => void;
+  onInstallPhone: () => void;
 }
 
 export function LandingPage({
@@ -27,7 +28,8 @@ export function LandingPage({
   onToggleTheme,
   onLaunchDesktop,
   onLaunchMobile,
-  onInstallApp
+  onInstallDesktop,
+  onInstallPhone
 }: Props) {
   return (
     <div className="page-canvas landing-page">
@@ -74,14 +76,19 @@ export function LandingPage({
             </p>
 
             <div className="landing-ctas">
-              <button type="button" className="btn-cta inline-icon-btn" onClick={onInstallApp}>
-                <IconDownload size={16} /> Download / Install Pondo
+              <button type="button" className="btn-cta inline-icon-btn" onClick={onInstallPhone}>
+                <IconPhone size={16} /> Download for Phone (iOS &amp; Android)
               </button>
-              <button type="button" className="pill-btn inline-icon-btn" onClick={onLaunchDesktop}>
-                <IconMonitor size={15} /> Preview Desktop
+              <button type="button" className="btn-cta desktop-cta inline-icon-btn" onClick={onInstallDesktop}>
+                <IconMonitor size={16} /> Download for Desktop (PC / Mac)
               </button>
-              <button type="button" className="pill-btn inline-icon-btn" onClick={onLaunchMobile}>
-                <IconPhone size={15} /> Preview Phone
+            </div>
+            <div className="landing-preview-links">
+              <button type="button" className="pill-btn sm-pill inline-icon-btn" onClick={onLaunchDesktop}>
+                <IconMonitor size={14} /> Preview Desktop
+              </button>
+              <button type="button" className="pill-btn sm-pill inline-icon-btn" onClick={onLaunchMobile}>
+                <IconPhone size={14} /> Preview Phone
               </button>
             </div>
           </div>
@@ -135,9 +142,14 @@ export function LandingPage({
               <span className="viz-kicker">GET PONDO ON EVERY DEVICE</span>
               <h2>Install in 10 Seconds — No App Store Needed</h2>
             </div>
-            <button type="button" className="btn-cta sm inline-icon-btn" onClick={onInstallApp}>
-              <IconDownload size={14} /> Install Now
-            </button>
+            <div className="cal-day-actions">
+              <button type="button" className="btn-cta sm inline-icon-btn" onClick={onInstallPhone}>
+                <IconDownload size={14} /> Phone App
+              </button>
+              <button type="button" className="pill-btn inline-icon-btn" onClick={onInstallDesktop}>
+                <IconDownload size={14} /> Desktop App
+              </button>
+            </div>
           </div>
 
           <div className="install-cards-3">

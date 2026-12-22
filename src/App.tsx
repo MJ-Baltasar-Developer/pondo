@@ -153,7 +153,7 @@ export default function App() {
 
   // PWA Install prompt + Guided Tutorial state
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
-  const [showInstallHelp, setShowInstallHelp] = useState(false);
+  const [installHelpPlatform, setInstallHelpPlatform] = useState<'phone' | 'desktop' | null>(null);
   const [showTutorial, setShowTutorial] = useState<boolean>(() => !hasCompletedTutorial() && getRouteMode() !== 'landing');
   const isInstalledApp = isStandaloneInstalledApp();
 
@@ -194,7 +194,7 @@ export default function App() {
     navigateTo(mobileAppRoute ? 'desktop' : 'mobile');
   }
 
-  async function handleInstallApp() {
+  async function handleInstallPlatform(platform: 'phone' | 'desktop') {
     if (installEvent) {
       await installEvent.prompt();
       const choice = await installEvent.userChoice;
@@ -204,7 +204,7 @@ export default function App() {
       }
       return;
     }
-    setShowInstallHelp(true);
+    setInstallHelpPlatform(platform);
   }
 
   function handleCreateBucket(e: React.FormEvent) {
@@ -996,24 +996,53 @@ export default function App() {
           onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
           onLaunchDesktop={() => navigateTo('desktop')}
           onLaunchMobile={() => navigateTo('mobile')}
-          onInstallApp={() => void handleInstallApp()}
+          onInstallDesktop={() => void handleInstallPlatform('desktop')}
+          onInstallPhone={() => void handleInstallPlatform('phone')}
         />
-        {showInstallHelp && (
-          <div className="sheet-backdrop" onClick={() => setShowInstallHelp(false)}>
+        {installHelpPlatform && (
+          <div className="sheet-backdrop" onClick={() => setInstallHelpPlatform(null)}>
             <div className="sheet-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Install Pondo">
               <div className="sheet-head">
                 <div>
-                  <h3>Install Pondo on Phone &amp; PC</h3>
-                  <p className="card-sub">Works offline like a native app — zero app store needed</p>
+                  <h3>
+                    {installHelpPlatform === 'phone'
+                      ? 'Download Pondo for Phone'
+                      : 'Download Pondo for Desktop'}
+                  </h3>
+                  <p className="card-sub">Works 100% offline — installs straight to your device</p>
                 </div>
-                <button type="button" className="btn-remove" onClick={() => setShowInstallHelp(false)}>&times;</button>
+                <button type="button" className="btn-remove" onClick={() => setInstallHelpPlatform(null)}>&times;</button>
               </div>
-              <div className="install-steps">
-                <p><strong>Phone (Android / Chrome):</strong> Open <code>/app</code>, tap the browser menu → <strong>Install App</strong>.</p>
-                <p><strong>iPhone / iPad (Safari):</strong> Open <code>/app</code>, tap <strong>Share → Add to Home Screen</strong>.</p>
-                <p><strong>Laptop / PC (Chrome / Edge):</strong> Click the <strong>Install icon</strong> in the right side of the address bar.</p>
-              </div>
-              <button type="button" className="btn-cta full" onClick={() => setShowInstallHelp(false)}>Got It</button>
+              {installHelpPlatform === 'phone' ? (
+                <div className="install-steps">
+                  <p><strong>iPhone / iPad (Safari):</strong> Open <code>/app</code> in Safari, tap <strong>Share</strong> at the bottom, then tap <strong>Add to Home Screen</strong>.</p>
+                  <p><strong>Android (Chrome):</strong> Open <code>/app</code> in Chrome, tap the menu (&#8942;), then tap <strong>Install App</strong>.</p>
+                  <button
+                    type="button"
+                    className="btn-cta full"
+                    onClick={() => {
+                      setInstallHelpPlatform(null);
+                      navigateTo('mobile');
+                    }}
+                  >
+                    Open /app to Install on Phone
+                  </button>
+                </div>
+              ) : (
+                <div className="install-steps">
+                  <p><strong>Windows / Mac (Chrome or Edge):</strong> Open the Desktop app below, then click the <strong>Install icon</strong> in the right side of the browser address bar.</p>
+                  <button
+                    type="button"
+                    className="btn-cta full"
+                    onClick={() => {
+                      setInstallHelpPlatform(null);
+                      navigateTo('desktop');
+                    }}
+                  >
+                    Open Desktop App to Install
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -1025,24 +1054,26 @@ export default function App() {
   // MOBILE APP VIEW (/app route)
   if (mobileAppRoute) {
     return (
-      <div className="mobile-route-stage">
-        <div className="mobile-route-bar">
-          <span className="offline-chip inline-icon-text"><IconPhone size={13} /> /app Mobile</span>
-          <div className="mobile-route-actions">
-            <button
-              type="button"
-              className="pill-btn theme-btn inline-icon-btn"
-              onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-            >
-              {theme === 'light' ? <><IconMoon size={14} /> Dark</> : <><IconSun size={14} /> Light</>}
-            </button>
-            <button type="button" className="pill-btn inline-icon-btn" onClick={toggleMobileAppRoute}>
-              <IconMonitor size={14} /> Desktop (/)
-            </button>
+      <div className={`mobile-route-stage ${isInstalledApp ? 'standalone' : ''}`}>
+        {!isInstalledApp && (
+          <div className="mobile-route-bar">
+            <span className="offline-chip inline-icon-text"><IconPhone size={13} /> /app Mobile Preview</span>
+            <div className="mobile-route-actions">
+              <button
+                type="button"
+                className="pill-btn theme-btn inline-icon-btn"
+                onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+              >
+                {theme === 'light' ? <><IconMoon size={14} /> Dark</> : <><IconSun size={14} /> Light</>}
+              </button>
+              <button type="button" className="pill-btn inline-icon-btn" onClick={toggleMobileAppRoute}>
+                <IconMonitor size={14} /> Desktop (/)
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
-        <div className="phone-frame">
+        <div className={`phone-frame ${isInstalledApp ? 'standalone' : ''}`}>
           <header className="phone-header">
             <div className="brand-title-row">
               <img src="/pondo-logo.png" alt="Pondo" className="app-logo-img sm" />
@@ -1256,26 +1287,6 @@ export default function App() {
           onImport={handleImportCsvRows}
           onClose={() => setImportModalOpen(false)}
         />
-      )}
-      {showInstallHelp && (
-        <div className="sheet-backdrop" onClick={() => setShowInstallHelp(false)}>
-          <div className="sheet-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Install Pondo">
-            <div className="sheet-head">
-              <div>
-                <h3>Install Pondo on Phone &amp; PC</h3>
-                <p className="card-sub">Works offline like a native app — zero app store needed</p>
-              </div>
-              <button type="button" className="btn-remove" onClick={() => setShowInstallHelp(false)}>&times;</button>
-            </div>
-            <div className="install-steps">
-              <p><strong>Phone (Android / Chrome):</strong> Open your deployed Pondo URL at <code>/app</code>, tap the browser menu → <strong>Install App</strong>.</p>
-              <p><strong>iPhone / iPad (Safari):</strong> Open <code>/app</code>, tap <strong>Share → Add to Home Screen</strong>.</p>
-              <p><strong>Laptop / PC (Chrome / Edge):</strong> Click the <strong>Install icon</strong> in the right side of the address bar.</p>
-              <p><strong>Move data between Phone &amp; PC:</strong> Use <strong>Save a Copy</strong> and <strong>Restore a Copy</strong> in the History tab anytime.</p>
-            </div>
-            <button type="button" className="btn-cta full" onClick={() => setShowInstallHelp(false)}>Got It</button>
-          </div>
-        </div>
       )}
       {statusToast && <div className="toast-pill">{statusToast}</div>}
     </div>
