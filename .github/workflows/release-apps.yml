@@ -1,0 +1,79 @@
+name: Build & Release Native Pondo Apps (.exe + .apk)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save electron electron-builder
+      - run: npm run build:desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pondo-windows
+          path: release-desktop/Pondo-Windows.exe
+
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+      - run: npm run build:mobile-web
+      - run: npx cap add android
+      - run: npx cap sync android
+      - name: Copy Pondo capybara icon into Android mipmaps
+        run: |
+          for dir in android/app/src/main/res/mipmap-*; do
+            cp public/pondo-icon-192.png "$dir/ic_launcher.png" || true
+            cp public/pondo-icon-192.png "$dir/ic_launcher_round.png" || true
+          done
+      - name: Build Android APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk Pondo-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pondo-android
+          path: Pondo-Android.apk
+
+  publish-release:
+    needs: [build-windows, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Publish GitHub Release (latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Pondo Desktop (.exe) & Android (.apk)
+          body: |
+            Native offline builds of **Pondo**:
+            - **Windows PC**: Download `Pondo-Windows.exe` and double-click to launch.
+            - **Android**: Download `Pondo-Android.apk` and tap to install.
+            - **iPhone / iPad (iOS)**: Open https://pondo.mjbaltasar0428.workers.dev/app in Safari -> Share -> Add to Home Screen.
+          files: |
+            artifacts/pondo-windows/Pondo-Windows.exe
+            artifacts/pondo-android/Pondo-Android.apk

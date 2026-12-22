@@ -1,11 +1,14 @@
 {
-  "name": "localledger",
-  "version": "0.1.0",
+  "name": "pondo",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 4175",
     "build": "tsc --noEmit && vite build",
+    "build:desktop": "vite build --base=./ --outDir dist-desktop && electron-builder --config electron-builder.json",
+    "build:mobile-web": "vite build --base=./ --outDir dist-mobile",
     "build:offline-zip": "node scripts/build-offline-zip.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4176",
     "test": "vitest run",

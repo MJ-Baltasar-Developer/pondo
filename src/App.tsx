@@ -88,7 +88,11 @@ function getInitialTheme(): ThemeMode {
 
 function isStandaloneInstalledApp(): boolean {
   const nav = navigator as Navigator & { standalone?: boolean };
+  const isElectron = /Electron/i.test(navigator.userAgent);
+  const isCapacitor = window.location.protocol === 'capacitor:' || Boolean((window as unknown as { Capacitor?: unknown }).Capacitor);
   return (
+    isElectron ||
+    isCapacitor ||
     window.matchMedia('(display-mode: standalone)').matches ||
     nav.standalone === true
   );

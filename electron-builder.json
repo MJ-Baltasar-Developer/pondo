@@ -1,0 +1,23 @@
+{
+  "appId": "dev.mjbaltasar.pondo",
+  "productName": "Pondo",
+  "directories": {
+    "output": "release-desktop"
+  },
+  "files": [
+    "electron/**/*",
+    "dist-desktop/**/*",
+    "public/pondo-logo.png",
+    "package.json"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ],
+    "icon": "public/pondo-logo.png",
+    "artifactName": "Pondo-Windows.exe"
+  }
+}

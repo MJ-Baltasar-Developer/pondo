@@ -4,3 +4,8 @@ dist/
 *.log
 dist-offline/
 landing/downloads/*.zip
+dist-desktop/
+dist-mobile/
+release-desktop/
+android/
+Pondo-Android.apk
