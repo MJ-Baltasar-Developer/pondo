@@ -3,254 +3,565 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pondo — Download Private Offline Money App</title>
+    <title>Pondo — Calm, Private Offline Money App</title>
     <link rel="icon" href="./pondo-logo.png" type="image/png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@600;700&family=Quicksand:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
     <style>
+      /* Three-Layer Design Tokens synced with design-system/pondo/MASTER.md & docs/brand-guidelines.md */
       :root, [data-theme='light'] {
-        --bg: #f6f8fc;
-        --surface: #ffffff;
-        --soft: #f1f5f9;
-        --border: #e2e8f0;
-        --text: #111827;
-        --muted: #475569;
-        --emerald: #059669;
-        --blue: #4285f4;
+        --color-primary: #1e40af;
+        --color-secondary: #3b82f6;
+        --color-accent: #059669;
+        --color-amber: #d97706;
+        --color-coral: #dc2626;
+        --bg: #f4f8f6;
+        --surface: rgba(255, 255, 255, 0.84);
+        --surface-solid: #ffffff;
+        --soft: #ebf2ef;
+        --border: rgba(15, 23, 42, 0.1);
+        --text: #0f172a;
+        --muted: #475569; /* WCAG AA > 7:1 on white */
         --tone-green-bg: #e6f4ea;
         --tone-green-ink: #137333;
         --tone-blue-bg: #e8f0fe;
         --tone-blue-ink: #174ea6;
         --tone-amber-bg: #fef7e0;
-        --tone-amber-ink: #b06000;
-        --shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.09);
+        --tone-amber-ink: #92400e;
+        --shadow-lg: 0 18px 40px -14px rgba(15, 23, 42, 0.12);
       }
       [data-theme='dark'] {
-        --bg: #0d1117;
-        --surface: #161b22;
-        --soft: #1f2630;
-        --border: rgba(148, 163, 184, 0.16);
-        --text: #f1f5f9;
-        --muted: #9aa5b4;
-        --emerald: #34d399;
-        --blue: #8ab4f8;
-        --tone-green-bg: rgba(52, 168, 83, 0.16);
-        --tone-green-ink: #a8dab5;
-        --tone-blue-bg: rgba(66, 133, 244, 0.16);
-        --tone-blue-ink: #aecbfa;
-        --tone-amber-bg: rgba(251, 188, 4, 0.16);
-        --tone-amber-ink: #fde293;
-        --shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.5);
+        --color-primary: #60a5fa;
+        --color-secondary: #3b82f6;
+        --color-accent: #34d399;
+        --color-amber: #fbbf24;
+        --color-coral: #f87171;
+        --bg: #0b1220;
+        --surface: rgba(22, 31, 48, 0.8);
+        --surface-solid: #161f30;
+        --soft: #1e293b;
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --tone-green-bg: rgba(5, 150, 105, 0.18);
+        --tone-green-ink: #6ee7b7;
+        --tone-blue-bg: rgba(59, 130, 246, 0.18);
+        --tone-blue-ink: #93c5fd;
+        --tone-amber-bg: rgba(251, 191, 36, 0.16);
+        --tone-amber-ink: #fde68a;
+        --shadow-lg: 0 20px 48px -14px rgba(0, 0, 0, 0.55);
       }
+
       * { box-sizing: border-box; margin: 0; padding: 0; }
+      :focus-visible { outline: 2.5px solid var(--color-secondary); outline-offset: 2px; }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+      }
+
       body {
         background: var(--bg);
         color: var(--text);
-        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        font-family: 'Quicksand', -apple-system, BlinkMacSystemFont, sans-serif;
         min-height: 100vh;
         line-height: 1.55;
+        overflow-x: hidden;
       }
+
+      .ambient { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+      .blob { position: absolute; border-radius: 999px; filter: blur(95px); opacity: 0.24; }
+      [data-theme='dark'] .blob { opacity: 0.14; }
+      .b1 { width: 420px; height: 420px; top: -120px; left: -80px; background: #059669; }
+      .b2 { width: 380px; height: 380px; top: 120px; right: -100px; background: #3b82f6; }
+      .b3 { width: 360px; height: 360px; bottom: -120px; left: 36%; background: #fbbf24; }
+
       .wrap {
-        max-width: 1040px;
+        position: relative;
+        z-index: 1;
+        max-width: 1120px;
         margin: 0 auto;
-        padding: 24px 20px 64px;
+        padding: 24px 20px 72px;
         display: flex;
         flex-direction: column;
-        gap: 32px;
+        gap: 44px;
       }
+
+      /* Glassmorphic Header */
       header {
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 12px;
         background: var(--surface);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
         border: 1px solid var(--border);
         border-radius: 999px;
         padding: 10px 18px;
-        box-shadow: var(--shadow);
+        box-shadow: var(--shadow-lg);
       }
       .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: inherit; }
-      .brand img { width: 38px; height: 38px; border-radius: 11px; }
-      .brand strong { display: block; font-size: 17px; font-weight: 800; }
-      .brand span { font-size: 11.5px; color: var(--muted); }
-      .nav-actions { display: flex; gap: 8px; align-items: center; }
+      .brand img { width: 40px; height: 40px; border-radius: 12px; box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28); }
+      .brand strong { display: block; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+      .brand span { font-size: 12px; color: var(--muted); font-weight: 600; }
+      .nav-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
       .btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 7px;
-        padding: 10px 18px;
+        gap: 8px;
+        padding: 11px 20px;
         border-radius: 999px;
-        font-size: 13.5px;
+        font-size: 14px;
         font-weight: 700;
         text-decoration: none;
         border: 1px solid var(--border);
-        background: var(--surface);
+        background: var(--surface-solid);
         color: var(--text);
         cursor: pointer;
-        transition: transform 0.14s ease;
+        transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
       }
-      .btn:hover { transform: translateY(-1px); }
-      .btn.primary { background: var(--emerald); color: #fff; border-color: transparent; }
-      .btn.blue { background: var(--blue); color: #fff; border-color: transparent; }
-      [data-theme='dark'] .btn.primary, [data-theme='dark'] .btn.blue { color: #08121e; }
-      .hero {
-        text-align: center;
-        display: flex;
-        flex-direction: column;
+      .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(15, 23, 42, 0.1); }
+      .btn.primary { background: var(--color-accent); color: #fff; border-color: transparent; }
+      .btn.blue { background: var(--color-primary); color: #fff; border-color: transparent; }
+      [data-theme='dark'] .btn.primary, [data-theme='dark'] .btn.blue { color: #07131e; }
+      .btn.sm { padding: 8px 14px; font-size: 13px; }
+
+      /* Split Fun Hero with Mascot + Interactive Live Product Demo */
+      .hero-grid {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 28px;
         align-items: center;
-        gap: 14px;
-        padding: 18px 8px 4px;
       }
-      .hero-logo {
-        width: 96px;
-        height: 96px;
-        border-radius: 26px;
-        box-shadow: 0 16px 36px rgba(5, 150, 105, 0.28);
-      }
-      .badge {
+      @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } }
+
+      .hero-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+      .mascot-bubble {
         display: inline-flex;
-        padding: 5px 13px;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 16px 8px 8px;
+        border-radius: 999px;
+        background: var(--surface);
+        backdrop-filter: blur(14px);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-lg);
+      }
+      .mascot-bubble img { width: 46px; height: 46px; border-radius: 999px; }
+      .handwritten {
+        font-family: 'Caveat', cursive;
+        font-size: 23px;
+        font-weight: 700;
+        color: var(--color-accent);
+        line-height: 1.1;
+      }
+      h1 {
+        font-size: clamp(32px, 4.8vw, 50px);
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        line-height: 1.1;
+      }
+      .lead { font-size: 16.5px; color: var(--muted); font-weight: 600; max-width: 540px; }
+      .hero-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+      .trust-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+      .trust-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
         border-radius: 999px;
         font-size: 12px;
         font-weight: 700;
         background: var(--tone-green-bg);
         color: var(--tone-green-ink);
       }
-      h1 {
-        font-size: clamp(30px, 5vw, 48px);
-        font-weight: 800;
-        letter-spacing: -0.04em;
-        line-height: 1.1;
-        max-width: 720px;
+
+      /* Interactive Glassmorphic Product Demo Stage */
+      .demo-stage {
+        background: var(--surface);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--border);
+        border-radius: 30px;
+        padding: 20px;
+        box-shadow: var(--shadow-lg);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
       }
-      .lead { font-size: 16px; color: var(--muted); max-width: 620px; }
-      .grid {
+      .demo-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .demo-tabs { display: flex; gap: 5px; background: var(--soft); padding: 4px; border-radius: 999px; }
+      .demo-tab {
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 180ms ease;
+      }
+      .demo-tab.active { background: var(--surface-solid); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+
+      .demo-screen {
+        background: var(--surface-solid);
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        padding: 18px;
+        min-height: 270px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+      .bal-strip {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 16px;
+        border-radius: 18px;
+        background: var(--tone-blue-bg);
+        color: var(--tone-blue-ink);
+      }
+      .bal-strip small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; }
+      .bal-strip strong { font-size: 24px; }
+      .capsule-row { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; }
+      .cap { height: 26px; border-radius: 999px; background: var(--soft); transition: background 200ms ease; }
+      .cap.on { background: var(--color-accent); }
+      .slider-box {
+        background: var(--soft);
+        border-radius: 16px;
+        padding: 11px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 12.5px;
+        font-weight: 700;
+      }
+      .slider-box input { width: 100%; accent-color: var(--color-accent); cursor: pointer; }
+      .flow-bars { display: flex; flex-direction: column; gap: 10px; }
+      .flow-row { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; }
+      .flow-row-top { display: flex; justify-content: space-between; }
+      .track { height: 10px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+      .fill { height: 100%; border-radius: 999px; }
+
+      .cal-mini { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+      .cal-d { padding: 8px 4px; border-radius: 11px; background: var(--soft); font-size: 12px; font-weight: 700; position: relative; }
+      .cal-d.bill { background: var(--tone-amber-bg); color: var(--tone-amber-ink); }
+      .cal-d.pay { background: var(--tone-green-bg); color: var(--tone-green-ink); }
+
+      /* Bento Features */
+      .section-head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+      .section-head h2 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+      .section-head p { color: var(--muted); font-size: 15px; font-weight: 600; max-width: 560px; }
+
+      .bento {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 14px;
+      }
+      .bento-card {
+        border-radius: 24px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        transition: transform 180ms ease;
+      }
+      .bento-card:hover { transform: translateY(-3px); }
+      .bento-card.g { background: var(--tone-green-bg); color: var(--tone-green-ink); }
+      .bento-card.b { background: var(--tone-blue-bg); color: var(--tone-blue-ink); }
+      .bento-card.a { background: var(--tone-amber-bg); color: var(--tone-amber-ink); }
+      .bento-card.s { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+      .bento-card h3 { font-size: 16.5px; font-weight: 700; }
+      .bento-card p { font-size: 13.5px; font-weight: 600; opacity: 0.9; }
+
+      /* Download Deck */
+      .download-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
         gap: 16px;
       }
-      .card {
+      .dl-card {
         background: var(--surface);
-        border: 1px solid var(--border);
+        backdrop-filter: blur(18px);
+        border: 1.5px solid var(--border);
         border-radius: 26px;
-        padding: 22px;
-        box-shadow: var(--shadow);
+        padding: 24px;
+        box-shadow: var(--shadow-lg);
         display: flex;
         flex-direction: column;
         gap: 12px;
       }
-      .card.featured { border-color: var(--emerald); }
-      .kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--muted); }
-      .card h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
-      .card p, .card li { font-size: 13.5px; color: var(--muted); }
-      .card ol { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
-      .card .btn { margin-top: auto; width: 100%; }
-      .pill-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-      .pill {
-        padding: 8px 14px;
-        border-radius: 14px;
-        font-size: 12.5px;
-        font-weight: 700;
+      .dl-card.highlight { border-color: var(--color-accent); }
+      .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
+      .dl-card h3 { font-size: 20px; font-weight: 700; }
+      .dl-card p, .dl-card li { font-size: 13.5px; color: var(--muted); font-weight: 600; }
+      .dl-card ol { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+      .dl-card .btn { margin-top: auto; width: 100%; }
+
+      footer {
+        text-align: center;
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+        padding-top: 10px;
+        border-top: 1px solid var(--border);
       }
-      .pill.green { background: var(--tone-green-bg); color: var(--tone-green-ink); }
-      .pill.blue { background: var(--tone-blue-bg); color: var(--tone-blue-ink); }
-      .pill.amber { background: var(--tone-amber-bg); color: var(--tone-amber-ink); }
-      footer { text-align: center; font-size: 12.5px; color: var(--muted); }
     </style>
   </head>
   <body>
+    <div class="ambient" aria-hidden="true">
+      <span class="blob b1"></span>
+      <span class="blob b2"></span>
+      <span class="blob b3"></span>
+    </div>
+
     <div class="wrap">
+      <!-- Top Navbar -->
       <header>
         <a href="./" class="brand">
-          <img src="./pondo-logo.png" alt="Pondo mascot logo" />
+          <img src="./pondo-logo.png" alt="Pondo capybara mascot logo" />
           <div>
             <strong>Pondo</strong>
             <span>by MJ-Baltasar-Developer</span>
           </div>
         </a>
         <div class="nav-actions">
-          <button type="button" class="btn" id="themeBtn">Dark Mode</button>
+          <a href="#download" class="btn sm primary">Get Pondo</a>
+          <button type="button" class="btn sm" id="themeBtn" aria-label="Toggle color theme">Dark Mode</button>
         </div>
       </header>
 
-      <section class="hero">
-        <img src="./pondo-logo.png" alt="Pondo capybara mascot" class="hero-logo" />
-        <span class="badge">100% Offline &bull; Zero Subscriptions &bull; Zero Cloud</span>
-        <h1>Your money, calm and clear — on PC, iPhone, and Android.</h1>
-        <p class="lead">
-          Pondo is a private, offline-first personal &amp; family budgeting app inspired by BrannyGoose.
-          Download it locally for your PC, or install it directly onto your iPhone or Android home screen.
-        </p>
-        <div class="pill-row">
-          <span class="pill green">PHP (₱) + GCash / Maya / BPI / BDO CSV</span>
-          <span class="pill blue">Visual Money River &amp; Rainy-Day Battery</span>
-          <span class="pill amber">Guided Capybara Helper Included</span>
+      <!-- Fun Split Hero + Live Interactive Preview -->
+      <section class="hero-grid">
+        <div class="hero-copy">
+          <div class="mascot-bubble">
+            <img src="./pondo-logo.png" alt="Pondo mascot" />
+            <span class="handwritten">"Chill out — your money stays 100% on your device!"</span>
+          </div>
+          <h1>A calm, visual money app for your PC and phone.</h1>
+          <p class="lead">
+            Inspired by <strong>BrannyGoose</strong>, Pondo tracks your PHP, GCash, Maya, BPI, and BDO spending
+            with playful visual diagrams, bill reminders, and a guided capybara helper — zero cloud, zero subscriptions.
+          </p>
+          <div class="hero-ctas">
+            <a class="btn primary" href="./downloads/pondo-pc-offline.zip" download>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg>
+              Download for PC (.zip)
+            </a>
+            <a class="btn blue" href="#download">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
+              Install on iPhone / Android
+            </a>
+          </div>
+          <div class="trust-pills">
+            <span class="trust-pill">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+              100% Offline
+            </span>
+            <span class="trust-pill">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+              Zero Subscriptions
+            </span>
+            <span class="trust-pill">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+              Built-In Guided Tour
+            </span>
+          </div>
+        </div>
+
+        <!-- Interactive Product Demo Widget -->
+        <div class="demo-stage" aria-label="Interactive Pondo Demo">
+          <div class="demo-top">
+            <span class="handwritten" style="font-size:21px;">Try the live preview!</span>
+            <div class="demo-tabs" role="tablist">
+              <button type="button" class="demo-tab active" data-demo="battery" role="tab">Battery</button>
+              <button type="button" class="demo-tab" data-demo="river" role="tab">Money River</button>
+              <button type="button" class="demo-tab" data-demo="calendar" role="tab">Calendar</button>
+            </div>
+          </div>
+
+          <div class="demo-screen" id="demoScreen"></div>
         </div>
       </section>
 
-      <section class="grid" aria-label="Download Pondo">
-        <!-- 1. PC Offline Download -->
-        <article class="card featured">
-          <span class="kicker">WINDOWS / MAC / LINUX</span>
-          <h2>Download for PC (Offline .zip)</h2>
-          <p>Run Pondo 100% locally on your computer without ever needing an internet connection or external link.</p>
-          <ol>
-            <li>Download and unzip <strong>pondo-pc-offline.zip</strong>.</li>
-            <li>Double-click <strong>Open-Pondo-Windows.bat</strong> (or run <code>python3 -m http.server</code> on Mac/Linux).</li>
-            <li>Start tracking — your data never leaves your PC.</li>
-          </ol>
-          <a class="btn primary" href="./downloads/pondo-pc-offline.zip" download>
-            Download pondo-pc-offline.zip
-          </a>
-        </article>
+      <!-- Why Pondo Feature Bento -->
+      <section>
+        <div class="section-head" style="margin-bottom: 20px;">
+          <span class="handwritten" style="font-size: 26px;">Designed for everyday people, not spreadsheets</span>
+          <h2>Everything you need, nothing stressful</h2>
+          <p>Switch effortlessly between Light and Dark mode, with a built-in Capybara Helper that guides you step by step.</p>
+        </div>
+        <div class="bento">
+          <article class="bento-card g">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V6l-8-3Z"/></svg>
+            <h3>Private by Design</h3>
+            <p>Your ledger lives locally on your device. No bank logins, no cloud accounts, no tracking.</p>
+          </article>
+          <article class="bento-card b">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+            <h3>Visual-First Clarity</h3>
+            <p>Money River, Spending Donut, Daily Money Pulse, and Rainy-Day Battery make numbers effortless.</p>
+          </article>
+          <article class="bento-card a">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <h3>PH Wallets &amp; Bills</h3>
+            <p>Import GCash, Maya, BPI, or BDO CSVs with automatic duplicate protection and bill reminders.</p>
+          </article>
+          <article class="bento-card s">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/></svg>
+            <h3>Offline Text Helper</h3>
+            <p>Type "Paid Meralco 3,250 via GCash" and Pondo parses it offline — with optional local Ollama support.</p>
+          </article>
+        </div>
+      </section>
 
-        <!-- 2. iPhone / iPad (iOS) -->
-        <article class="card">
-          <span class="kicker">IPHONE &amp; IPAD (IOS)</span>
-          <h2>Install on iPhone (Safari)</h2>
-          <p>Apple requires Safari for installing offline apps outside the App Store. Install once, then use offline anytime:</p>
-          <ol>
-            <li>Tap the button below in <strong>Safari</strong> on your iPhone.</li>
-            <li>Tap the <strong>Share</strong> icon at the bottom of Safari.</li>
-            <li>Tap <strong>Add to Home Screen</strong> to install Pondo!</li>
-          </ol>
-          <a class="btn blue" href="https://pondo.mjbaltasar0428.workers.dev/app">
-            Open Pondo for iOS (/app)
-          </a>
-        </article>
+      <!-- 3-Platform Download Deck -->
+      <section id="download">
+        <div class="section-head" style="margin-bottom: 20px;">
+          <span class="handwritten" style="font-size: 26px;">Pick your device</span>
+          <h2>Download or Install Pondo</h2>
+          <p>Use the standalone offline `.zip` on your PC, or install Pondo directly onto your iPhone or Android home screen.</p>
+        </div>
 
-        <!-- 3. Android -->
-        <article class="card">
-          <span class="kicker">ANDROID PHONES</span>
-          <h2>Install on Android (Chrome)</h2>
-          <p>Installs straight onto your Android home screen with full offline support and zero app-store friction:</p>
-          <ol>
-            <li>Tap the button below in <strong>Chrome</strong>.</li>
-            <li>Tap the browser menu (&#8942;) in the top-right.</li>
-            <li>Tap <strong>Install App</strong> (or Add to Home Screen).</li>
-          </ol>
-          <a class="btn" href="https://pondo.mjbaltasar0428.workers.dev/app">
-            Open Pondo for Android (/app)
-          </a>
-        </article>
+        <div class="download-grid">
+          <article class="dl-card highlight">
+            <span class="kicker">WINDOWS / MAC / LINUX</span>
+            <h3>PC Offline Package (.zip)</h3>
+            <p>Runs 100% locally on your computer — no cloud link or internet needed after download.</p>
+            <ol>
+              <li>Download and unzip <strong>pondo-pc-offline.zip</strong>.</li>
+              <li>Double-click <strong>Open-Pondo-Windows.bat</strong> (or run <code>python3 -m http.server</code> on Mac/Linux).</li>
+              <li>Follow the built-in Capybara Guided Tour!</li>
+            </ol>
+            <a class="btn primary" href="./downloads/pondo-pc-offline.zip" download>
+              Download pondo-pc-offline.zip
+            </a>
+          </article>
+
+          <article class="dl-card">
+            <span class="kicker">IPHONE &amp; IPAD (IOS)</span>
+            <h3>Install on iPhone via Safari</h3>
+            <p>Since iOS doesn’t allow sideloading `.apk` files, install Pondo once via Safari — then it runs 100% offline:</p>
+            <ol>
+              <li>Tap the button below in <strong>Safari</strong> on your iPhone.</li>
+              <li>Tap the <strong>Share</strong> icon at the bottom of Safari.</li>
+              <li>Tap <strong>Add to Home Screen</strong> to install Pondo!</li>
+            </ol>
+            <a class="btn blue" href="https://pondo.mjbaltasar0428.workers.dev/app">
+              Open Pondo for iPhone (/app)
+            </a>
+          </article>
+
+          <article class="dl-card">
+            <span class="kicker">ANDROID PHONES</span>
+            <h3>Install on Android via Chrome</h3>
+            <p>Installs straight to your home screen with your capybara mascot icon and full offline storage:</p>
+            <ol>
+              <li>Tap the button below in <strong>Chrome</strong>.</li>
+              <li>Tap the browser menu (&#8942;) in the top-right.</li>
+              <li>Tap <strong>Install App</strong> (or Add to Home Screen).</li>
+            </ol>
+            <a class="btn" href="https://pondo.mjbaltasar0428.workers.dev/app">
+              Open Pondo for Android (/app)
+            </a>
+          </article>
+        </div>
       </section>
 
       <footer>
-        Pondo &bull; Offline-first money companion built by MJ-Baltasar-Developer &bull; Move data between Phone &amp; PC anytime via Save a Copy / Restore a Copy.
+        Pondo &bull; Built with BrannyGoose offline-first DNA by MJ-Baltasar-Developer &bull; Move data between Phone &amp; PC anytime via Save a Copy / Restore a Copy.
       </footer>
     </div>
 
     <script>
-      const btn = document.getElementById('themeBtn');
-      btn.addEventListener('click', () => {
+      // Theme toggle
+      const themeBtn = document.getElementById('themeBtn');
+      themeBtn.addEventListener('click', () => {
         const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', next);
-        btn.textContent = next === 'light' ? 'Dark Mode' : 'Light Mode';
+        themeBtn.textContent = next === 'light' ? 'Dark Mode' : 'Light Mode';
       });
+
+      // Interactive Live Product Demo Tabs
+      const screen = document.getElementById('demoScreen');
+      let cutPct = 0;
+
+      function renderDemo(tab) {
+        if (tab === 'battery') {
+          const baseBurn = 9000;
+          const adjBurn = Math.round(baseBurn * (1 - cutPct / 100));
+          const months = Math.min(12, Math.round((41520 / adjBurn) * 10) / 10);
+          const caps = Math.min(12, Math.round(months));
+          screen.innerHTML = `
+            <div class="bal-strip">
+              <div><small>WHAT YOU HAVE</small><strong class="mono">₱41,519.75</strong></div>
+              <div style="text-align:right;"><small>SAFETY CUSHION</small><strong class="mono">${months.toFixed(1)} mo</strong></div>
+            </div>
+            <div class="capsule-row">${Array.from({ length: 12 }, (_, i) => `<span class="cap ${i < caps ? 'on' : ''}"></span>`).join('')}</div>
+            <label class="slider-box">
+              <span>What if I trim monthly needs by <strong>${cutPct}%</strong>? (₱${adjBurn.toLocaleString()}/mo)</span>
+              <input type="range" id="demoRange" min="0" max="40" step="5" value="${cutPct}" />
+            </label>
+          `;
+          document.getElementById('demoRange').addEventListener('input', (e) => {
+            cutPct = Number(e.target.value);
+            renderDemo('battery');
+          });
+        } else if (tab === 'river') {
+          screen.innerHTML = `
+            <div class="bal-strip">
+              <div><small>MONTHLY MONEY IN</small><strong class="mono">₱52,000.00</strong></div>
+              <div style="text-align:right;"><small>SAVED &amp; SAFE</small><strong class="mono">79%</strong></div>
+            </div>
+            <div class="flow-bars">
+              <div class="flow-row">
+                <div class="flow-row-top"><span>Daily Needs (Bills, Food, Commute)</span><span class="mono">₱8,981.25</span></div>
+                <div class="track"><div class="fill" style="width:26%;background:#3b82f6;"></div></div>
+              </div>
+              <div class="flow-row">
+                <div class="flow-row-top"><span>Fun &amp; Growth</span><span class="mono">₱1,499.00</span></div>
+                <div class="track"><div class="fill" style="width:8%;background:#a855f7;"></div></div>
+              </div>
+              <div class="flow-row">
+                <div class="flow-row-top"><span>Kept Safe in Pondo</span><span class="mono">₱41,519.75</span></div>
+                <div class="track"><div class="fill" style="width:79%;background:#059669;"></div></div>
+              </div>
+            </div>
+          `;
+        } else {
+          const days = Array.from({ length: 14 }, (_, i) => {
+            const d = i + 15;
+            const cls = d === 15 ? 'pay' : d === 20 || d === 25 ? 'bill' : '';
+            const lbl = d === 15 ? 'Pay' : d === 20 ? 'Meralco' : d === 25 ? 'Wifi' : '';
+            return `<div class="cal-d ${cls}"><div>${d}</div><div style="font-size:9px;opacity:0.85;">${lbl}</div></div>`;
+          }).join('');
+          screen.innerHTML = `
+            <div class="bal-strip">
+              <div><small>UPCOMING BILLS &amp; PAYDAYS</small><strong>Never miss a due date</strong></div>
+            </div>
+            <div class="cal-mini">${days}</div>
+            <p style="font-size:12.5px;color:var(--muted);font-weight:600;">Green = Expected Payday &bull; Yellow = Bill Due (tap once inside Pondo to mark paid!)</p>
+          `;
+        }
+      }
+
+      document.querySelectorAll('.demo-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.demo-tab').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderDemo(btn.dataset.demo);
+        });
+      });
+
+      renderDemo('battery');
     </script>
   </body>
 </html>
