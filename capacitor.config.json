@@ -1,0 +1,8 @@
+{
+  "appId": "dev.mjbaltasar.pondo",
+  "appName": "Pondo",
+  "webDir": "dist-mobile",
+  "server": {
+    "androidScheme": "https"
+  }
+}

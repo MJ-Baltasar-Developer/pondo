@@ -18,7 +18,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm install --no-save electron electron-builder
+      - run: npm install -D electron electron-builder
       - run: npm run build:desktop
       - uses: actions/upload-artifact@v4
         with:
@@ -38,19 +38,25 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm ci
-      - run: npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+      - run: npm install @capacitor/core
+      - run: npm install -D @capacitor/cli @capacitor/android
       - run: npm run build:mobile-web
       - run: npx cap add android
       - run: npx cap sync android
       - name: Copy Pondo capybara icon into Android mipmaps
         run: |
-          for dir in android/app/src/main/res/mipmap-*; do
-            cp public/pondo-icon-192.png "$dir/ic_launcher.png" || true
-            cp public/pondo-icon-192.png "$dir/ic_launcher_round.png" || true
+          for dir in android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi; do
+            if [ -d "$dir" ]; then
+              cp public/pondo-icon-192.png "$dir/ic_launcher.png"
+              cp public/pondo-icon-192.png "$dir/ic_launcher_round.png"
+              cp public/pondo-icon-192.png "$dir/ic_launcher_foreground.png"
+            fi
           done
       - name: Build Android APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk Pondo-Android.apk
       - uses: actions/upload-artifact@v4
         with:
