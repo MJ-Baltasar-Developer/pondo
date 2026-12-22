@@ -1,0 +1,194 @@
+import { parseToMinorUnits, formatMinorUnits } from './money';
+import type { CurrencyCode, LedgerSummary, ScheduledItem, Transaction, TransactionType } from './types';
+
+export interface ParsedQuickText {
+  merchant: string;
+  amountMinor: number;
+  type: TransactionType;
+  account: string;
+  envelopeId: string;
+  date: string;
+}
+
+const ACCOUNT_PATTERNS: [RegExp, string][] = [
+  [/\bgcash\b/i, 'GCash'],
+  [/\bmaya\b|\bpaymaya\b/i, 'Maya'],
+  [/\bbpi\b/i, 'BPI'],
+  [/\bbdo\b/i, 'BDO'],
+  [/\bcash\b/i, 'Cash']
+];
+
+function inferEnvelope(text: string): string {
+  const m = text.toLowerCase();
+  if (/meralco|maynilad|pldt|converge|globe|smart|electric|water|internet|rent|wifi|bill/.test(m)) return 'bills';
+  if (/grab|angkas|joyride|beep|lrt|mrt|petron|shell|caltex|fuel|gas|commute|fare/.test(m)) return 'transport';
+  if (/jollibee|mcdo|starbucks|grocery|groceries|supermarket|food|lunch|dinner|breakfast|coffee|milk tea|cafe/.test(m)) return 'food';
+  if (/udemy|book|course|github|cursor|figma|dev|tuition|learning/.test(m)) return 'learning';
+  if (/save|savings|mp2|emergency/.test(m)) return 'savings';
+  return 'wants';
+}
+
+/**
+ * 100% offline natural-text & receipt snippet parser (works with zero AI setup).
+ * Example: "Paid Meralco 3,250.50 via GCash" or "Received 15,000 freelance BPI"
+ */
+export function parseReceiptOrText(
+  rawText: string,
+  currency: CurrencyCode,
+  todayIso: string
+): ParsedQuickText | null {
+  const text = rawText.trim();
+  if (!text) return null;
+
+  // Match first realistic monetary number (with optional currency symbol & commas)
+  const amtMatch = text.match(/(?:[₱$€¥]|PHP\s*)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?/i);
+  if (!amtMatch) return null;
+
+  const rawNum = amtMatch[0].replace(/PHP/gi, '').trim();
+  let amountMinor = 0;
+  try {
+    amountMinor = Math.abs(parseToMinorUnits(rawNum, currency));
+  } catch {
+    return null;
+  }
+  if (amountMinor <= 0) return null;
+
+  const isIncome = /\b(received|salary|payday|income|payout|paid me|refund|earned|bonus)\b/i.test(text);
+  const type: TransactionType = isIncome ? 'income' : 'expense';
+
+  let account = 'Cash';
+  for (const [regex, name] of ACCOUNT_PATTERNS) {
+    if (regex.test(text)) {
+      account = name;
+      break;
+    }
+  }
+
+  // Date: check ISO date or "yesterday", otherwise today
+  let date = todayIso;
+  const isoMatch = text.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+  if (isoMatch) {
+    date = isoMatch[1];
+  } else if (/\byesterday\b/i.test(text)) {
+    const [y, m, day] = todayIso.split('-').map(Number);
+    const utcPrev = new Date(Date.UTC(y, m - 1, day - 1));
+    date = utcPrev.toISOString().slice(0, 10);
+  }
+
+  // Clean merchant description by stripping the amount, account keywords, and filler words
+  const cleaned = text
+    .replace(amtMatch[0], '')
+    .replace(/\b(paid|spent|bought|received|via|using|from|on|yesterday|today|gcash|maya|paymaya|bpi|bdo|cash|php)\b/gi, '')
+    .replace(/[^\w\s&'-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const merchant = cleaned.length >= 2 ? cleaned.slice(0, 48) : (type === 'income' ? 'Quick Income' : 'Quick Expense');
+
+  return {
+    merchant,
+    amountMinor,
+    type,
+    account,
+    envelopeId: type === 'income' ? 'income' : inferEnvelope(text),
+    date
+  };
+}
+
+/**
+ * 100% offline plain-English money Q&A engine (BrannyGoose deterministic fallback).
+ */
+export function answerMoneyQuestionOffline(
+  question: string,
+  summary: LedgerSummary,
+  scheduledItems: readonly ScheduledItem[],
+  transactions: readonly Transaction[],
+  currency: CurrencyCode
+): string {
+  const q = question.toLowerCase();
+
+  if (/bill|due|upcoming|payday|schedule/.test(q)) {
+    const bills = scheduledItems.filter((s) => s.type === 'expense');
+    if (bills.length === 0) return 'You have no upcoming bills scheduled right now. You can add them anytime in the Calendar tab!';
+    const list = bills
+      .map((b) => `${b.title} (${formatMinorUnits(b.amountMinor, currency)} on Day ${b.dueDay})`)
+      .join(', ');
+    return `Here are your scheduled monthly bills: ${list}.`;
+  }
+
+  if (/food|grocer|eat|bill|transport|commute|saving|learning|want|bucket|left/.test(q)) {
+    const matched = summary.envelopeRollups.find((r) =>
+      q.includes(r.envelope.id) || r.envelope.name.toLowerCase().split(/\s+/).some((w) => w.length > 3 && q.includes(w))
+    );
+    if (matched) {
+      if (matched.isOverBudget) {
+        return `Your ${matched.envelope.name} bucket is over by ${formatMinorUnits(Math.abs(matched.remainingMinor), currency)} (${matched.percentUsed}% used).`;
+      }
+      return `You still have ${formatMinorUnits(matched.remainingMinor, currency)} left in ${matched.envelope.name} (${matched.percentUsed}% used so far).`;
+    }
+  }
+
+  if (/cushion|runway|safe|emergency|months/.test(q)) {
+    if (summary.runwayMonths === null) {
+      return `You have ${formatMinorUnits(summary.netBalanceMinor, currency)} safe with no monthly bills logged yet.`;
+    }
+    return `Your current balance of ${formatMinorUnits(summary.netBalanceMinor, currency)} gives you about ${summary.runwayMonths.toFixed(1)} months of rainy-day safety cushion.`;
+  }
+
+  if (/biggest|most|top|highest/.test(q)) {
+    const expenses = transactions.filter((t) => t.type === 'expense');
+    if (expenses.length === 0) return 'You have not logged any expenses yet!';
+    const top = [...expenses].sort((a, b) => b.amountMinor - a.amountMinor)[0];
+    return `Your biggest single expense so far is ${top.merchant} for ${formatMinorUnits(top.amountMinor, currency)} (${top.account} on ${top.date}).`;
+  }
+
+  // Friendly overall month check-in
+  const savedPct =
+    summary.monthIncomeMinor > 0
+      ? Math.max(0, Math.round(((summary.monthIncomeMinor - summary.monthExpenseMinor) / summary.monthIncomeMinor) * 100))
+      : 0;
+  return `This month you brought in ${formatMinorUnits(summary.monthIncomeMinor, currency)} and spent ${formatMinorUnits(summary.monthExpenseMinor, currency)} (${savedPct}% kept safe). Your total balance right now is ${formatMinorUnits(summary.netBalanceMinor, currency)}.`;
+}
+
+/** Optional local Ollama health check (gracefully returns null when unavailable). */
+export async function checkLocalOllama(): Promise<string[] | null> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1400);
+    const res = await fetch('http://localhost:11434/api/tags', { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = (await res.json()) as { models?: { name: string }[] };
+    return (data.models ?? []).map((m) => m.name);
+  } catch {
+    return null;
+  }
+}
+
+/** Sends a privacy-local prompt to Ollama on localhost:11434 using only a concise numeric summary. */
+export async function askLocalOllama(
+  model: string,
+  question: string,
+  summary: LedgerSummary,
+  currency: CurrencyCode
+): Promise<string> {
+  const context = `User's private monthly summary (${summary.month}):
+- Balance: ${formatMinorUnits(summary.netBalanceMinor, currency)}
+- Money In: ${formatMinorUnits(summary.monthIncomeMinor, currency)}
+- Money Spent: ${formatMinorUnits(summary.monthExpenseMinor, currency)}
+- Safety Cushion: ${summary.runwayMonths === null ? 'Unlimited' : `${summary.runwayMonths} months`}
+- Buckets: ${summary.envelopeRollups.map((r) => `${r.envelope.name}: spent ${formatMinorUnits(r.spentMinor, currency)} of ${formatMinorUnits(r.envelope.monthlyLimitMinor, currency)}`).join('; ')}`;
+
+  const res = await fetch('http://localhost:11434/api/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model,
+      stream: false,
+      prompt: `You are a warm, friendly, jargon-free personal money helper running 100% locally. Keep your answer under 3 short sentences.\n\n${context}\n\nUser asks: ${question}`
+    })
+  });
+  if (!res.ok) throw new Error('Ollama request failed');
+  const data = (await res.json()) as { response?: string };
+  return data.response?.trim() || 'I could not generate a reply right now.';
+}

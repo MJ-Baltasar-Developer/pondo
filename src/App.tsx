@@ -1,0 +1,1235 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityPulseChart } from './components/ActivityPulseChart';
+import { CashflowCalendar } from './components/CashflowCalendar';
+import { CsvImportModal } from './components/CsvImportModal';
+import { LandingPage } from './components/LandingPage';
+import {
+  EnvelopeIcon,
+  IconArrowRight,
+  IconBuckets,
+  IconCalendar,
+  IconCharts,
+  IconCheck,
+  IconClock,
+  IconDownload,
+  IconEdit,
+  IconGlobe,
+  IconHistory,
+  IconHome,
+  IconMonitor,
+  IconMoon,
+  IconPhone,
+  IconPlus,
+  IconSparkles,
+  IconSun,
+  IconTrash,
+  IconUpload
+} from './components/Icons';
+import { LocalHelperView } from './components/LocalHelperView';
+import { MoneyFlowDiagram } from './components/MoneyFlowDiagram';
+import { RunwayGauge } from './components/RunwayGauge';
+import { SpendingDonutChart } from './components/SpendingDonutChart';
+import { WalletSplitBar } from './components/WalletSplitBar';
+import {
+  createStarterTransactions,
+  DEFAULT_ACCOUNTS,
+  DEFAULT_ENVELOPES,
+  DEFAULT_SCHEDULED_ITEMS
+} from './domain/defaults';
+import { computeLedgerSummary } from './domain/ledger';
+import { CURRENCIES, formatMinorUnits, parseToMinorUnits } from './domain/money';
+import type { CurrencyCode, Envelope, ScheduledItem, Transaction, TransactionType } from './domain/types';
+import { buildSnapshot, loadLedgerState, saveLedgerState } from './storage/db';
+
+type ThemeMode = 'light' | 'dark';
+type NavTab = 'overview' | 'calendar' | 'insights' | 'envelopes' | 'ledger' | 'helper';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+const BUCKET_COLORS = ['#10b981', '#4285f4', '#f59e0b', '#f43f5e', '#a142f4', '#06b6d4'];
+
+const NAV_ITEMS: { id: NavTab; label: string; Icon: (p: { size?: number }) => React.JSX.Element }[] = [
+  { id: 'overview', label: 'Home', Icon: IconHome },
+  { id: 'calendar', label: 'Calendar', Icon: IconCalendar },
+  { id: 'insights', label: 'Charts', Icon: IconCharts },
+  { id: 'envelopes', label: 'Buckets', Icon: IconBuckets },
+  { id: 'ledger', label: 'History', Icon: IconHistory },
+  { id: 'helper', label: 'Helper', Icon: IconSparkles }
+];
+
+function getFriendlyGreeting(): { title: string; subtitle: string } {
+  const hr = new Date().getHours();
+  if (hr < 12) return { title: 'Good morning', subtitle: 'A quick check-in keeps your day light and stress-free.' };
+  if (hr < 18) return { title: 'Good afternoon', subtitle: 'Hope your day is going smoothly — here is your money at a glance.' };
+  return { title: 'Good evening', subtitle: 'Nice work today. Tap any card below whenever you want to check in.' };
+}
+
+function todayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getInitialTheme(): ThemeMode {
+  try {
+    const saved = localStorage.getItem('localledger-theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // ignore
+  }
+  return 'light';
+}
+
+function getRouteMode(): 'desktop' | 'mobile' | 'landing' {
+  const p = window.location.pathname;
+  if (p.startsWith('/app')) return 'mobile';
+  if (p.startsWith('/download') || p.startsWith('/landing')) return 'landing';
+  return 'desktop';
+}
+
+export default function App() {
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
+  const [routeMode, setRouteMode] = useState<'desktop' | 'mobile' | 'landing'>(getRouteMode);
+  const mobileAppRoute = routeMode === 'mobile';
+  const [activeTab, setActiveTab] = useState<NavTab>('overview');
+  const [quickSheetOpen, setQuickSheetOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [statusToast, setStatusToast] = useState<string | null>(null);
+
+  const [hydrated, setHydrated] = useState(false);
+  const [currency, setCurrency] = useState<CurrencyCode>('PHP');
+  const [envelopes, setEnvelopes] = useState<Envelope[]>(DEFAULT_ENVELOPES);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [scheduledItems, setScheduledItems] = useState<ScheduledItem[]>(DEFAULT_SCHEDULED_ITEMS);
+  const [selectedMonth, setSelectedMonth] = useState<string>(todayIso().slice(0, 7));
+
+  // Quick-add form state
+  const [txType, setTxType] = useState<TransactionType>('expense');
+  const [amountInput, setAmountInput] = useState('');
+  const [merchant, setMerchant] = useState('');
+  const [envelopeId, setEnvelopeId] = useState(DEFAULT_ENVELOPES[0].id);
+  const [account, setAccount] = useState<string>(DEFAULT_ACCOUNTS[0]);
+  const [date, setDate] = useState(todayIso());
+  const [formError, setFormError] = useState<string | null>(null);
+
+  // Filter state
+  const [search, setSearch] = useState('');
+  const [filterAccount, setFilterAccount] = useState('ALL');
+
+  // Inline envelope limit editing + custom bucket creator
+  const [editingEnvId, setEditingEnvId] = useState<string | null>(null);
+  const [limitDraft, setLimitDraft] = useState('');
+  const [showNewBucket, setShowNewBucket] = useState(false);
+  const [newBucketName, setNewBucketName] = useState('');
+  const [newBucketLimit, setNewBucketLimit] = useState('3000');
+  const [newBucketColor, setNewBucketColor] = useState(BUCKET_COLORS[1]);
+  const [newBucketEssential, setNewBucketEssential] = useState(false);
+
+  // PWA Install prompt state
+  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
+  const [showInstallHelp, setShowInstallHelp] = useState(false);
+
+  const amountRef = useRef<HTMLInputElement>(null);
+
+  // Sync browser back/forward for / vs /app vs /download + capture PWA install prompt
+  useEffect(() => {
+    const onPop = () => setRouteMode(getRouteMode());
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallEvent(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('popstate', onPop);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+    };
+  }, []);
+
+  function navigateTo(mode: 'desktop' | 'mobile' | 'landing') {
+    const nextPath = mode === 'mobile' ? '/app' : mode === 'landing' ? '/download' : '/';
+    window.history.pushState({}, '', nextPath);
+    setRouteMode(mode);
+    setQuickSheetOpen(false);
+  }
+
+  function toggleMobileAppRoute() {
+    navigateTo(mobileAppRoute ? 'desktop' : 'mobile');
+  }
+
+  async function handleInstallApp() {
+    if (installEvent) {
+      await installEvent.prompt();
+      const choice = await installEvent.userChoice;
+      if (choice.outcome === 'accepted') {
+        setInstallEvent(null);
+        showToast('Pondo installed on your device!');
+      }
+      return;
+    }
+    setShowInstallHelp(true);
+  }
+
+  function handleCreateBucket(e: React.FormEvent) {
+    e.preventDefault();
+    const name = newBucketName.trim();
+    if (!name) return;
+    try {
+      const limitMinor = parseToMinorUnits(newBucketLimit || '0', currency);
+      if (limitMinor < 0) return;
+      const id = `custom-${Date.now()}`;
+      setEnvelopes((prev) => [
+        ...prev,
+        { id, name, monthlyLimitMinor: limitMinor, color: newBucketColor, isEssential: newBucketEssential }
+      ]);
+      setNewBucketName('');
+      setNewBucketLimit('3000');
+      setShowNewBucket(false);
+      showToast(`Added "${name}" bucket!`);
+    } catch {
+      // ignore invalid limit
+    }
+  }
+
+  function handleDeleteBucket(id: string) {
+    setEnvelopes((prev) => prev.filter((env) => env.id !== id));
+    showToast('Bucket removed.');
+  }
+
+  // Apply light/dark theme attribute to root
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem('localledger-theme', theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  // Hydrate from IndexedDB on mount
+  useEffect(() => {
+    let active = true;
+    loadLedgerState().then((saved) => {
+      if (!active) return;
+      if (saved) {
+        setCurrency(saved.currency);
+        setEnvelopes(saved.envelopes);
+        setTransactions(saved.transactions);
+        if (saved.scheduledItems) setScheduledItems(saved.scheduledItems);
+      } else {
+        setTransactions(createStarterTransactions(todayIso()));
+      }
+      setHydrated(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Persist to IndexedDB whenever state changes
+  useEffect(() => {
+    if (!hydrated) return;
+    void saveLedgerState({ schemaVersion: 1, currency, envelopes, transactions, scheduledItems });
+  }, [hydrated, currency, envelopes, transactions, scheduledItems]);
+
+  // Global keyboard shortcut: press "N" to open quick entry, Escape to close
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setQuickSheetOpen(false);
+        return;
+      }
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if (e.key === 'n' || e.key === 'N') {
+        e.preventDefault();
+        setQuickSheetOpen(true);
+        setTimeout(() => amountRef.current?.focus(), 60);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const summary = useMemo(
+    () => computeLedgerSummary(transactions, envelopes, selectedMonth),
+    [transactions, envelopes, selectedMonth]
+  );
+
+  const filteredTransactions = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return [...transactions]
+      .filter((t) => {
+        if (filterAccount !== 'ALL' && t.account !== filterAccount) return false;
+        if (!q) return true;
+        return (
+          t.merchant.toLowerCase().includes(q) ||
+          t.account.toLowerCase().includes(q) ||
+          t.date.includes(q)
+        );
+      })
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt.localeCompare(a.createdAt)));
+  }, [transactions, search, filterAccount]);
+
+  const envelopeMap = useMemo(() => new Map(envelopes.map((e) => [e.id, e])), [envelopes]);
+
+  function handleAddTransaction(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    try {
+      const minor = parseToMinorUnits(amountInput, currency);
+      if (minor <= 0) {
+        setFormError('Enter an amount greater than zero.');
+        return;
+      }
+      if (!merchant.trim()) {
+        setFormError('Enter a short merchant or note.');
+        return;
+      }
+      const nextTx: Transaction = {
+        id: crypto.randomUUID(),
+        date,
+        type: txType,
+        amountMinor: minor,
+        currency,
+        envelopeId: txType === 'income' ? 'income' : envelopeId,
+        account,
+        merchant: merchant.trim(),
+        createdAt: new Date().toISOString()
+      };
+      setTransactions((prev) => [nextTx, ...prev]);
+      setAmountInput('');
+      setMerchant('');
+      setQuickSheetOpen(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Invalid entry');
+    }
+  }
+
+  function handleDelete(id: string) {
+    setTransactions((prev) => prev.filter((t) => t.id !== id));
+  }
+
+  function handleSaveEnvelopeLimit(envId: string) {
+    try {
+      const minor = parseToMinorUnits(limitDraft, currency);
+      if (minor < 0) return;
+      setEnvelopes((prev) =>
+        prev.map((env) => (env.id === envId ? { ...env, monthlyLimitMinor: minor } : env))
+      );
+      setEditingEnvId(null);
+    } catch {
+      // ignore malformed input
+    }
+  }
+
+  function showToast(msg: string) {
+    setStatusToast(msg);
+    setTimeout(() => setStatusToast(null), 3200);
+  }
+
+  function handleImportCsvRows(newRows: Transaction[]) {
+    setTransactions((prev) => [...newRows, ...prev]);
+    showToast(`Imported ${newRows.length} new ${newRows.length === 1 ? 'entry' : 'entries'}!`);
+  }
+
+  function handleRestoreJson(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    file.text().then((raw) => {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed?.schemaVersion !== 1 || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.envelopes)) {
+          showToast('That file is not a valid Pondo backup.');
+          return;
+        }
+        setCurrency(parsed.currency ?? 'PHP');
+        setEnvelopes(parsed.envelopes);
+        setTransactions(parsed.transactions);
+        if (Array.isArray(parsed.scheduledItems)) setScheduledItems(parsed.scheduledItems);
+        showToast(`Restored ${parsed.transactions.length} entries from your saved copy!`);
+      } catch {
+        showToast('Could not read that backup file.');
+      }
+    });
+    e.target.value = '';
+  }
+
+  function handleExportJson() {
+    const snap = buildSnapshot({ schemaVersion: 1, currency, envelopes, transactions, scheduledItems });
+    const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pondo-backup-${todayIso()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function handleResetDemo() {
+    setEnvelopes(DEFAULT_ENVELOPES);
+    setTransactions(createStarterTransactions(todayIso()));
+    setScheduledItems(DEFAULT_SCHEDULED_ITEMS);
+  }
+
+  function handleClearAll() {
+    setTransactions([]);
+  }
+
+  function openQuickAdd(prefillDate?: string) {
+    if (prefillDate) setDate(prefillDate);
+    setQuickSheetOpen(true);
+    setTimeout(() => amountRef.current?.focus(), 60);
+  }
+
+  function handleAddScheduled(item: ScheduledItem) {
+    setScheduledItems((prev) => [...prev, item].sort((a, b) => a.dueDay - b.dueDay));
+  }
+
+  function handleDeleteScheduled(id: string) {
+    setScheduledItems((prev) => prev.filter((s) => s.id !== id));
+  }
+
+  function handleLogScheduledNow(item: ScheduledItem, isoDate: string) {
+    const logged: Transaction = {
+      id: crypto.randomUUID(),
+      date: isoDate,
+      type: item.type,
+      amountMinor: item.amountMinor,
+      currency,
+      envelopeId: item.envelopeId,
+      account: item.account,
+      merchant: item.title,
+      createdAt: new Date().toISOString()
+    };
+    setTransactions((prev) => [logged, ...prev]);
+  }
+
+  const pageContent = (
+    <>
+      {/* PAGE 1: SIMPLE WELCOMING HOME WITH TAB PREVIEW CARDS */}
+      {activeTab === 'overview' && (() => {
+        const greeting = getFriendlyGreeting();
+        const savedPct =
+          summary.monthIncomeMinor > 0
+            ? Math.max(0, Math.round(((summary.monthIncomeMinor - summary.monthExpenseMinor) / summary.monthIncomeMinor) * 100))
+            : 0;
+        const healthyBuckets = summary.envelopeRollups.filter((r) => !r.isOverBudget).length;
+        const nextBill = scheduledItems.find((s) => s.type === 'expense');
+
+        return (
+          <div className="view-stack">
+            {/* Warm Friendly Greeting Card */}
+            <section className="greeting-banner">
+              <div>
+                <h2 className="greeting-title">{greeting.title}</h2>
+                <p className="greeting-sub">{greeting.subtitle}</p>
+              </div>
+              <div className="greeting-balance-box">
+                <span className="hero-eyebrow">WHAT YOU HAVE</span>
+                <div className="hero-big-num">{formatMinorUnits(summary.netBalanceMinor, currency)}</div>
+                <button type="button" className="btn-cta sm inline-icon-btn" onClick={() => openQuickAdd()}>
+                  <IconPlus size={14} /> Add Money or Expense
+                </button>
+              </div>
+            </section>
+
+            {/* Simple Visual Tab Preview Cards */}
+            <section className="home-hub-grid" aria-label="Explore Pondo">
+              <button type="button" className="hub-card tone-blue" onClick={() => setActiveTab('insights')}>
+                <div className="hub-top">
+                  <span className="hub-icon"><IconCharts size={22} /></span>
+                  <span className="hub-arrow"><IconArrowRight size={17} /></span>
+                </div>
+                <h3>Charts &amp; Money Flow</h3>
+                <p>See your Money River, spending donut, daily pulse, and rainy-day battery.</p>
+                <div className="hub-visual-pill">
+                  <span>{savedPct}% saved this month</span>
+                  <div className="hub-mini-bar">
+                    <div style={{ width: `${Math.min(100, savedPct)}%` }} />
+                  </div>
+                </div>
+              </button>
+
+              <button type="button" className="hub-card tone-amber" onClick={() => setActiveTab('calendar')}>
+                <div className="hub-top">
+                  <span className="hub-icon"><IconCalendar size={22} /></span>
+                  <span className="hub-arrow"><IconArrowRight size={17} /></span>
+                </div>
+                <h3>Bills &amp; Payday Calendar</h3>
+                <p>See when bills are due, when paydays arrive, or log entries on any day.</p>
+                <div className="hub-visual-pill">
+                  <span className="inline-icon-text">
+                    <IconClock size={13} />
+                    {nextBill
+                      ? `${nextBill.title} · Day ${nextBill.dueDay}`
+                      : `${scheduledItems.length} reminders set`}
+                  </span>
+                </div>
+              </button>
+
+              <button type="button" className="hub-card tone-green" onClick={() => setActiveTab('envelopes')}>
+                <div className="hub-top">
+                  <span className="hub-icon"><IconBuckets size={22} /></span>
+                  <span className="hub-arrow"><IconArrowRight size={17} /></span>
+                </div>
+                <h3>Spending Buckets</h3>
+                <p>Check how much room is left for food, bills, commute, and treats.</p>
+                <div className="hub-visual-pill">
+                  <span>
+                    {healthyBuckets} of {summary.envelopeRollups.length} buckets on track
+                  </span>
+                </div>
+              </button>
+
+              <button type="button" className="hub-card tone-coral" onClick={() => setActiveTab('ledger')}>
+                <div className="hub-top">
+                  <span className="hub-icon"><IconHistory size={22} /></span>
+                  <span className="hub-arrow"><IconArrowRight size={17} /></span>
+                </div>
+                <h3>History &amp; CSV Import</h3>
+                <p>Search past spending, import GCash/Maya/BPI statements, or save a copy.</p>
+                <div className="hub-visual-pill">
+                  <span>{transactions.length} entries saved on this device</span>
+                </div>
+              </button>
+
+              <button type="button" className="hub-card tone-purple" onClick={() => setActiveTab('helper')}>
+                <div className="hub-top">
+                  <span className="hub-icon"><IconSparkles size={22} /></span>
+                  <span className="hub-arrow"><IconArrowRight size={17} /></span>
+                </div>
+                <h3>Offline Money Helper</h3>
+                <p>Type a receipt like a text or ask simple questions about your money privately.</p>
+                <div className="hub-visual-pill">
+                  <span>Powered by BrannyGoose local-first DNA</span>
+                </div>
+              </button>
+            </section>
+          </div>
+        );
+      })()}
+
+      {/* PAGE 2: INTERACTIVE CASH-FLOW CALENDAR */}
+      {activeTab === 'calendar' && (
+        <div className="view-stack">
+          <CashflowCalendar
+            selectedMonth={selectedMonth}
+            currency={currency}
+            envelopes={envelopes}
+            transactions={transactions}
+            scheduledItems={scheduledItems}
+            onQuickAddForDate={(isoDate) => openQuickAdd(isoDate)}
+            onAddScheduled={handleAddScheduled}
+            onDeleteScheduled={handleDeleteScheduled}
+            onLogScheduledNow={handleLogScheduledNow}
+          />
+        </div>
+      )}
+
+      {/* PAGE 3: VISUAL CHARTS & DIAGRAMS */}
+      {activeTab === 'insights' && (
+        <div className="view-stack">
+          <section className="insights-grid">
+            <MoneyFlowDiagram summary={summary} currency={currency} />
+            <SpendingDonutChart
+              rollups={summary.envelopeRollups}
+              totalExpenseMinor={summary.monthExpenseMinor}
+              currency={currency}
+            />
+          </section>
+          <section className="insights-grid">
+            <ActivityPulseChart
+              selectedMonth={selectedMonth}
+              currency={currency}
+              transactions={transactions}
+              scheduledItems={scheduledItems}
+              onOpenCalendar={() => setActiveTab('calendar')}
+            />
+            <RunwayGauge
+              runwayMonths={summary.runwayMonths}
+              netBalanceMinor={summary.netBalanceMinor}
+              essentialBurnMinor={summary.monthlyEssentialBurnMinor}
+              currency={currency}
+            />
+          </section>
+          <WalletSplitBar transactions={transactions} currency={currency} />
+        </div>
+      )}
+
+      {/* PAGE 6: BRANNYGOOSE LOCAL HELPER */}
+      {activeTab === 'helper' && (
+        <div className="view-stack">
+          <LocalHelperView
+            currency={currency}
+            todayIso={todayIso()}
+            summary={summary}
+            scheduledItems={scheduledItems}
+            transactions={transactions}
+            onAddParsedTransaction={(tx) => {
+              setTransactions((prev) => [tx, ...prev]);
+              showToast(`Added "${tx.merchant}"!`);
+            }}
+          />
+        </div>
+      )}
+
+      {/* PAGE 3: BUDGET ENVELOPES */}
+      {activeTab === 'envelopes' && (
+        <div className="view-stack">
+          <section className="surface-card">
+            <div className="card-head">
+              <div>
+                <h2 className="inline-icon-text"><IconBuckets size={18} /> Monthly Spending Buckets ({selectedMonth})</h2>
+                <p className="card-sub">Tap any limit to adjust how much you want to spend</p>
+              </div>
+              <div className="cal-day-actions">
+                <button type="button" className="pill-btn inline-icon-btn" onClick={() => setShowNewBucket((v) => !v)}>
+                  <IconPlus size={14} /> {showNewBucket ? 'Cancel' : 'New Bucket'}
+                </button>
+                <button type="button" className="btn-cta sm inline-icon-btn" onClick={() => openQuickAdd()}>
+                  <IconPlus size={14} /> Add Expense
+                </button>
+              </div>
+            </div>
+
+            {showNewBucket && (
+              <form className="new-bucket-form" onSubmit={handleCreateBucket}>
+                <input
+                  type="text"
+                  placeholder="Bucket name (e.g., Pet Care, Travel Fund)"
+                  value={newBucketName}
+                  onChange={(e) => setNewBucketName(e.target.value)}
+                  className="input-pill"
+                />
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="Monthly limit"
+                  value={newBucketLimit}
+                  onChange={(e) => setNewBucketLimit(e.target.value)}
+                  className="input-pill amt-input"
+                />
+                <div className="bucket-color-row">
+                  {BUCKET_COLORS.map((col) => (
+                    <button
+                      key={col}
+                      type="button"
+                      className={`color-dot-btn ${newBucketColor === col ? 'active' : ''}`}
+                      style={{ background: col }}
+                      onClick={() => setNewBucketColor(col)}
+                      aria-label={`Color ${col}`}
+                    />
+                  ))}
+                  <label className="essential-check">
+                    <input
+                      type="checkbox"
+                      checked={newBucketEssential}
+                      onChange={(e) => setNewBucketEssential(e.target.checked)}
+                    />
+                    <span>Daily Need</span>
+                  </label>
+                </div>
+                <button type="submit" className="btn-cta sm">Create Bucket</button>
+              </form>
+            )}
+
+            <div className="env-grid">
+              {summary.envelopeRollups.map(
+                ({ envelope, spentMinor, remainingMinor, percentUsed, isOverBudget }) => {
+                  const mood = isOverBudget
+                    ? 'Over limit'
+                    : percentUsed >= 80
+                      ? 'Almost full'
+                      : percentUsed === 0
+                        ? 'Untouched'
+                        : 'Healthy';
+
+                  const isEditing = editingEnvId === envelope.id;
+
+                  return (
+                    <div className={`env-tile ${isOverBudget ? 'over' : ''}`} key={envelope.id}>
+                      <div className="env-row-top">
+                        <div className="env-identity">
+                          <span className="env-icon-bubble" style={{ background: `${envelope.color}22`, color: envelope.color }}>
+                            <EnvelopeIcon id={envelope.id} size={18} />
+                          </span>
+                          <div>
+                            <div className="env-name-line">
+                              <strong>{envelope.name}</strong>
+                              {envelope.isEssential && <span className="mini-badge">Essential</span>}
+                            </div>
+                            <span className="env-mood">{mood}</span>
+                          </div>
+                        </div>
+
+                        <div className="env-right-amt">
+                          <strong>{formatMinorUnits(spentMinor, currency)}</strong>
+                          {isEditing ? (
+                            <div className="inline-limit-edit">
+                              <input
+                                type="text"
+                                inputMode="decimal"
+                                value={limitDraft}
+                                onChange={(e) => setLimitDraft(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') handleSaveEnvelopeLimit(envelope.id);
+                                  if (e.key === 'Escape') setEditingEnvId(null);
+                                }}
+                                autoFocus
+                              />
+                              <button type="button" onClick={() => handleSaveEnvelopeLimit(envelope.id)}>
+                                <IconCheck size={12} />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              className="limit-edit-btn inline-icon-btn"
+                              onClick={() => {
+                                setEditingEnvId(envelope.id);
+                                setLimitDraft(String(envelope.monthlyLimitMinor / 100));
+                              }}
+                              title="Edit monthly limit"
+                            >
+                              of {formatMinorUnits(envelope.monthlyLimitMinor, currency)} <IconEdit size={11} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="meter-track">
+                        <div
+                          className="meter-fill"
+                          style={{
+                            width: `${Math.min(100, Math.max(percentUsed > 0 ? 4 : 0, percentUsed))}%`,
+                            background: isOverBudget ? 'var(--coral)' : envelope.color
+                          }}
+                        />
+                      </div>
+
+                      <div className="env-row-foot">
+                        <span>{percentUsed}% filled</span>
+                        <div className="inline-icon-text">
+                          <span className={isOverBudget ? 'txt-coral' : 'txt-muted'}>
+                            {isOverBudget
+                              ? `Over by ${formatMinorUnits(Math.abs(remainingMinor), currency)}`
+                              : `${formatMinorUnits(remainingMinor, currency)} left`}
+                          </span>
+                          {envelope.id.startsWith('custom-') && (
+                            <button
+                              type="button"
+                              className="btn-remove"
+                              onClick={() => handleDeleteBucket(envelope.id)}
+                              title="Delete custom bucket"
+                            >
+                              &times;
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* PAGE 4: FULL ACTIVITY LEDGER & DATA */}
+      {activeTab === 'ledger' && (
+        <div className="view-stack">
+          <section className="surface-card">
+            <div className="card-head">
+              <div>
+                <h2 className="inline-icon-text"><IconHistory size={18} /> Money History ({filteredTransactions.length})</h2>
+                <p className="card-sub">Search your past spending or save a personal copy</p>
+              </div>
+              <div className="filter-bar">
+                <input
+                  type="search"
+                  placeholder="Search merchant..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="input-pill sm"
+                />
+                <select
+                  value={filterAccount}
+                  onChange={(e) => setFilterAccount(e.target.value)}
+                  className="input-pill sm"
+                >
+                  <option value="ALL">All Wallets</option>
+                  {DEFAULT_ACCOUNTS.map((acc) => (
+                    <option key={acc} value={acc}>
+                      {acc}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {filteredTransactions.length === 0 ? (
+              <div className="empty-box">
+                <IconHistory size={28} />
+                <p>No transactions match your filter.</p>
+              </div>
+            ) : (
+              <div className="tx-feed">
+                {filteredTransactions.map((tx) => {
+                  const env = envelopeMap.get(tx.envelopeId);
+                  return (
+                    <div className="tx-row" key={tx.id}>
+                      <div className="tx-left">
+                        <span
+                          className="tx-avatar"
+                          style={{
+                            background:
+                              tx.type === 'income'
+                                ? 'var(--tone-green-bg)'
+                                : `${env?.color ?? '#4285F4'}22`,
+                            color: tx.type === 'income' ? 'var(--tone-green-ink)' : (env?.color ?? '#4285F4')
+                          }}
+                        >
+                          <EnvelopeIcon id={tx.type === 'income' ? 'income' : tx.envelopeId} size={17} />
+                        </span>
+                        <div className="tx-meta">
+                          <strong>{tx.merchant}</strong>
+                          <div className="tx-tags">
+                            <span className="mono">{tx.date}</span>
+                            <span>&bull;</span>
+                            <span className="wallet-chip">{tx.account}</span>
+                            <span>&bull;</span>
+                            <span>{tx.type === 'income' ? 'Income' : (env?.name ?? tx.envelopeId)}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="tx-right">
+                        <span className={`tx-amount mono ${tx.type === 'income' ? 'txt-green' : 'txt-coral'}`}>
+                          {tx.type === 'income' ? '+' : '−'}
+                          {formatMinorUnits(tx.amountMinor, currency)}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn-remove"
+                          onClick={() => handleDelete(tx.id)}
+                          title="Delete entry"
+                          aria-label={`Delete ${tx.merchant}`}
+                        >
+                          &times;
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="data-actions-bar">
+              <button type="button" className="btn-cta sm inline-icon-btn" onClick={() => setImportModalOpen(true)}>
+                <IconDownload size={14} /> Import Bank / GCash CSV
+              </button>
+              <button type="button" className="pill-btn inline-icon-btn" onClick={handleExportJson}>
+                <IconDownload size={14} /> Save a Copy
+              </button>
+              <label className="pill-btn upload-label inline-icon-btn">
+                <IconUpload size={14} /> Restore a Copy
+                <input type="file" accept=".json,application/json" onChange={handleRestoreJson} hidden />
+              </label>
+              <button type="button" className="pill-btn inline-icon-btn" onClick={handleResetDemo}>
+                <IconSparkles size={14} /> Try Sample Data
+              </button>
+              <button type="button" className="pill-btn danger-ghost inline-icon-btn" onClick={handleClearAll}>
+                <IconTrash size={14} /> Start Fresh
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </>
+  );
+
+  // Reusable Quick-Add Bottom Sheet / Modal
+  const quickEntryModal = quickSheetOpen && (
+    <div className="sheet-backdrop" onClick={() => setQuickSheetOpen(false)}>
+      <div className="sheet-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Quick Entry">
+        <div className="sheet-head">
+          <div>
+            <h3>Add Money or Expense</h3>
+            <p className="card-sub">Stays private on your device</p>
+          </div>
+          <button type="button" className="btn-remove" onClick={() => setQuickSheetOpen(false)}>
+            &times;
+          </button>
+        </div>
+
+        <form className="sheet-form" onSubmit={handleAddTransaction}>
+          <div className="segmented full" role="group" aria-label="Transaction type">
+            <button
+              type="button"
+              className={txType === 'expense' ? 'active expense' : ''}
+              onClick={() => setTxType('expense')}
+            >
+              − Expense
+            </button>
+            <button
+              type="button"
+              className={txType === 'income' ? 'active income' : ''}
+              onClick={() => setTxType('income')}
+            >
+              + Income
+            </button>
+          </div>
+
+          <input
+            ref={amountRef}
+            type="text"
+            inputMode="decimal"
+            placeholder={`${CURRENCIES[currency].symbol}0.00`}
+            value={amountInput}
+            onChange={(e) => setAmountInput(e.target.value)}
+            className="input-pill amt-input lg"
+            aria-label="Amount"
+          />
+
+          <input
+            type="text"
+            placeholder="Merchant or note (e.g., Meralco, Grab, Groceries)"
+            value={merchant}
+            onChange={(e) => setMerchant(e.target.value)}
+            className="input-pill"
+            aria-label="Merchant or note"
+          />
+
+          <div className="sheet-row-2">
+            {txType === 'expense' && (
+              <select
+                value={envelopeId}
+                onChange={(e) => setEnvelopeId(e.target.value)}
+                className="input-pill"
+                aria-label="Envelope"
+              >
+                {envelopes.map((env) => (
+                  <option key={env.id} value={env.id}>
+                    {env.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <select
+              value={account}
+              onChange={(e) => setAccount(e.target.value)}
+              className="input-pill"
+              aria-label="Account"
+            >
+              {DEFAULT_ACCOUNTS.map((acc) => (
+                <option key={acc} value={acc}>
+                  {acc}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="input-pill"
+            aria-label="Date"
+          />
+
+          {formError && <p className="error-banner">{formError}</p>}
+
+          <button type="submit" className="btn-cta full">
+            Save Entry
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+
+  // LANDING / DOWNLOAD PAGE (/download or /landing)
+  if (routeMode === 'landing') {
+    return (
+      <>
+        <LandingPage
+          theme={theme}
+          onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+          onLaunchDesktop={() => navigateTo('desktop')}
+          onLaunchMobile={() => navigateTo('mobile')}
+          onInstallApp={() => void handleInstallApp()}
+        />
+        {showInstallHelp && (
+          <div className="sheet-backdrop" onClick={() => setShowInstallHelp(false)}>
+            <div className="sheet-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Install Pondo">
+              <div className="sheet-head">
+                <div>
+                  <h3>Install Pondo on Phone &amp; PC</h3>
+                  <p className="card-sub">Works offline like a native app — zero app store needed</p>
+                </div>
+                <button type="button" className="btn-remove" onClick={() => setShowInstallHelp(false)}>&times;</button>
+              </div>
+              <div className="install-steps">
+                <p><strong>Phone (Android / Chrome):</strong> Open <code>/app</code>, tap the browser menu → <strong>Install App</strong>.</p>
+                <p><strong>iPhone / iPad (Safari):</strong> Open <code>/app</code>, tap <strong>Share → Add to Home Screen</strong>.</p>
+                <p><strong>Laptop / PC (Chrome / Edge):</strong> Click the <strong>Install icon</strong> in the right side of the address bar.</p>
+              </div>
+              <button type="button" className="btn-cta full" onClick={() => setShowInstallHelp(false)}>Got It</button>
+            </div>
+          </div>
+        )}
+        {statusToast && <div className="toast-pill">{statusToast}</div>}
+      </>
+    );
+  }
+
+  // MOBILE APP VIEW (/app route)
+  if (mobileAppRoute) {
+    return (
+      <div className="mobile-route-stage">
+        <div className="mobile-route-bar">
+          <span className="offline-chip inline-icon-text"><IconPhone size={13} /> /app Mobile</span>
+          <div className="mobile-route-actions">
+            <button
+              type="button"
+              className="pill-btn theme-btn inline-icon-btn"
+              onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+            >
+              {theme === 'light' ? <><IconMoon size={14} /> Dark</> : <><IconSun size={14} /> Light</>}
+            </button>
+            <button type="button" className="pill-btn inline-icon-btn" onClick={toggleMobileAppRoute}>
+              <IconMonitor size={14} /> Desktop (/)
+            </button>
+          </div>
+        </div>
+
+        <div className="phone-frame">
+          <header className="phone-header">
+            <div className="brand-title-row">
+              <img src="/pondo-logo.png" alt="Pondo" className="app-logo-img sm" />
+              <strong>Pondo</strong>
+              <span className="offline-chip">● Offline</span>
+            </div>
+            <div className="phone-header-ctrls">
+              <input
+                type="month"
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                className="mini-select"
+                aria-label="Selected month"
+              />
+              <select
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                className="mini-select"
+                aria-label="Currency"
+              >
+                {Object.keys(CURRENCIES).map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </header>
+
+          <main className="phone-scroll">{pageContent}</main>
+
+          <button
+            type="button"
+            className="phone-fab"
+            onClick={() => openQuickAdd()}
+            title="Add Entry"
+            aria-label="Add Entry"
+          >
+            <IconPlus size={22} />
+          </button>
+
+          {/* iOS-Style Floating Frosted-Glass Mini-Window Tab Dock */}
+          <div className="ios-dock-wrap">
+            <nav className="ios-floating-dock" aria-label="Mobile Navigation">
+              {NAV_ITEMS.map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`ios-dock-btn ${activeTab === id ? 'active' : ''}`}
+                  onClick={() => setActiveTab(id)}
+                >
+                  <Icon size={18} />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </nav>
+          </div>
+
+          {quickEntryModal}
+          {importModalOpen && (
+            <CsvImportModal
+              currency={currency}
+              existingTransactions={transactions}
+              onImport={handleImportCsvRows}
+              onClose={() => setImportModalOpen(false)}
+            />
+          )}
+          {statusToast && <div className="toast-pill">{statusToast}</div>}
+        </div>
+      </div>
+    );
+  }
+
+  // DESKTOP MULTI-PAGE DASHBOARD (/ route)
+  return (
+    <div className="page-canvas">
+      <div className="ambient-blobs" aria-hidden="true">
+        <span className="blob b1" />
+        <span className="blob b2" />
+        <span className="blob b3" />
+      </div>
+
+      <div className="desktop-layout">
+        {/* Material 3 Navigation Rail / Sidebar */}
+        <aside className="nav-rail" aria-label="Dashboard Navigation">
+          <div className="rail-brand">
+            <img src="/pondo-logo.png" alt="Pondo logo" className="app-logo-img" />
+            <div>
+              <strong>Pondo</strong>
+              <span className="rail-sub">Private &amp; Offline</span>
+            </div>
+          </div>
+
+          <button type="button" className="btn-cta rail-fab inline-icon-btn" onClick={() => openQuickAdd()}>
+            <IconPlus size={16} /> Add Entry
+          </button>
+
+          <nav className="rail-links">
+            {NAV_ITEMS.map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                className={`rail-btn ${activeTab === id ? 'active' : ''}`}
+                onClick={() => setActiveTab(id)}
+              >
+                <span className="rail-icon"><Icon size={18} /></span>
+                <span>{label}</span>
+              </button>
+            ))}
+          </nav>
+
+          <div className="rail-footer">
+            <button type="button" className="pill-btn full inline-icon-btn" style={{ justifyContent: 'center' }} onClick={() => navigateTo('landing')}>
+              <IconDownload size={15} /> Download Page
+            </button>
+            <button type="button" className="pill-btn full inline-icon-btn" style={{ justifyContent: 'center' }} onClick={toggleMobileAppRoute}>
+              <IconPhone size={15} /> Open /app Mobile
+            </button>
+          </div>
+        </aside>
+
+        {/* Main Workspace */}
+        <div className="workspace">
+          <header className="workspace-bar">
+            <div>
+              <div className="brand-title-row">
+                <h1>{NAV_ITEMS.find((n) => n.id === activeTab)?.label}</h1>
+                <span className="offline-chip">● Private &amp; Offline</span>
+              </div>
+              <p className="brand-sub">Simple, visual money tracking — stays right on your device</p>
+            </div>
+
+            <div className="topbar-controls">
+              <label className="pill-control">
+                <IconCalendar size={14} />
+                <input
+                  type="month"
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  aria-label="Selected month"
+                />
+              </label>
+
+              <label className="pill-control">
+                <IconGlobe size={14} />
+                <select
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                  aria-label="Currency"
+                >
+                  {Object.keys(CURRENCIES).map((c) => (
+                    <option key={c} value={c}>
+                      {c} ({CURRENCIES[c as CurrencyCode].symbol})
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <button
+                type="button"
+                className="pill-btn theme-btn inline-icon-btn"
+                onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+              >
+                {theme === 'light' ? <><IconMoon size={14} /> Dark</> : <><IconSun size={14} /> Light</>}
+              </button>
+            </div>
+          </header>
+
+          <main className="workspace-main">{pageContent}</main>
+        </div>
+      </div>
+
+      {/* Responsive iOS-Style Floating Bottom Dock on small screens */}
+      <div className="mobile-responsive-dock">
+        <nav className="ios-floating-dock" aria-label="Mobile Navigation">
+          {NAV_ITEMS.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              className={`ios-dock-btn ${activeTab === id ? 'active' : ''}`}
+              onClick={() => setActiveTab(id)}
+            >
+              <Icon size={18} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      {quickEntryModal}
+      {importModalOpen && (
+        <CsvImportModal
+          currency={currency}
+          existingTransactions={transactions}
+          onImport={handleImportCsvRows}
+          onClose={() => setImportModalOpen(false)}
+        />
+      )}
+      {showInstallHelp && (
+        <div className="sheet-backdrop" onClick={() => setShowInstallHelp(false)}>
+          <div className="sheet-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Install Pondo">
+            <div className="sheet-head">
+              <div>
+                <h3>Install Pondo on Phone &amp; PC</h3>
+                <p className="card-sub">Works offline like a native app — zero app store needed</p>
+              </div>
+              <button type="button" className="btn-remove" onClick={() => setShowInstallHelp(false)}>&times;</button>
+            </div>
+            <div className="install-steps">
+              <p><strong>Phone (Android / Chrome):</strong> Open your deployed Pondo URL at <code>/app</code>, tap the browser menu → <strong>Install App</strong>.</p>
+              <p><strong>iPhone / iPad (Safari):</strong> Open <code>/app</code>, tap <strong>Share → Add to Home Screen</strong>.</p>
+              <p><strong>Laptop / PC (Chrome / Edge):</strong> Click the <strong>Install icon</strong> in the right side of the address bar.</p>
+              <p><strong>Move data between Phone &amp; PC:</strong> Use <strong>Save a Copy</strong> and <strong>Restore a Copy</strong> in the History tab anytime.</p>
+            </div>
+            <button type="button" className="btn-cta full" onClick={() => setShowInstallHelp(false)}>Got It</button>
+          </div>
+        </div>
+      )}
+      {statusToast && <div className="toast-pill">{statusToast}</div>}
+    </div>
+  );
+}

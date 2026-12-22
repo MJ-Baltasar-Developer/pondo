@@ -1,0 +1,39 @@
+/* Pondo Three-Layer Design Token Architecture (design-system + ui-ux-pro-max) */
+:root {
+  /* Layer 1: Primitives */
+  --primitive-emerald-600: #059669;
+  --primitive-emerald-400: #34d399;
+  --primitive-blue-700: #1d4ed8;
+  --primitive-blue-500: #4285f4;
+  --primitive-amber-500: #f59e0b;
+  --primitive-red-600: #dc2626;
+  --primitive-slate-900: #0f172a;
+  --primitive-slate-600: #475569;
+  --primitive-slate-100: #f1f5f9;
+  --primitive-white: #ffffff;
+
+  /* Layer 2: Semantic */
+  --color-brand: var(--primitive-emerald-600);
+  --color-focus-ring: var(--primitive-blue-500);
+  --color-text-muted-aa: var(--primitive-slate-600); /* > 7:1 on white, > 4.5:1 on #f6f8fc */
+
+  /* Layer 3: Component */
+  --button-radius: 999px;
+  --card-radius: 24px;
+  --transition-fast: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ui-ux-pro-max Accessibility Pre-Delivery Checklist */
+:focus-visible {
+  outline: 2.5px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
