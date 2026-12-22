@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pondo — Download Private Offline Money App</title>
+    <link rel="icon" href="./pondo-logo.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root, [data-theme='light'] {
+        --bg: #f6f8fc;
+        --surface: #ffffff;
+        --soft: #f1f5f9;
+        --border: #e2e8f0;
+        --text: #111827;
+        --muted: #475569;
+        --emerald: #059669;
+        --blue: #4285f4;
+        --tone-green-bg: #e6f4ea;
+        --tone-green-ink: #137333;
+        --tone-blue-bg: #e8f0fe;
+        --tone-blue-ink: #174ea6;
+        --tone-amber-bg: #fef7e0;
+        --tone-amber-ink: #b06000;
+        --shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.09);
+      }
+      [data-theme='dark'] {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --soft: #1f2630;
+        --border: rgba(148, 163, 184, 0.16);
+        --text: #f1f5f9;
+        --muted: #9aa5b4;
+        --emerald: #34d399;
+        --blue: #8ab4f8;
+        --tone-green-bg: rgba(52, 168, 83, 0.16);
+        --tone-green-ink: #a8dab5;
+        --tone-blue-bg: rgba(66, 133, 244, 0.16);
+        --tone-blue-ink: #aecbfa;
+        --tone-amber-bg: rgba(251, 188, 4, 0.16);
+        --tone-amber-ink: #fde293;
+        --shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.5);
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        min-height: 100vh;
+        line-height: 1.55;
+      }
+      .wrap {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 24px 20px 64px;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 10px 18px;
+        box-shadow: var(--shadow);
+      }
+      .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: inherit; }
+      .brand img { width: 38px; height: 38px; border-radius: 11px; }
+      .brand strong { display: block; font-size: 17px; font-weight: 800; }
+      .brand span { font-size: 11.5px; color: var(--muted); }
+      .nav-actions { display: flex; gap: 8px; align-items: center; }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 10px 18px;
+        border-radius: 999px;
+        font-size: 13.5px;
+        font-weight: 700;
+        text-decoration: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+        transition: transform 0.14s ease;
+      }
+      .btn:hover { transform: translateY(-1px); }
+      .btn.primary { background: var(--emerald); color: #fff; border-color: transparent; }
+      .btn.blue { background: var(--blue); color: #fff; border-color: transparent; }
+      [data-theme='dark'] .btn.primary, [data-theme='dark'] .btn.blue { color: #08121e; }
+      .hero {
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        padding: 18px 8px 4px;
+      }
+      .hero-logo {
+        width: 96px;
+        height: 96px;
+        border-radius: 26px;
+        box-shadow: 0 16px 36px rgba(5, 150, 105, 0.28);
+      }
+      .badge {
+        display: inline-flex;
+        padding: 5px 13px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        background: var(--tone-green-bg);
+        color: var(--tone-green-ink);
+      }
+      h1 {
+        font-size: clamp(30px, 5vw, 48px);
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1.1;
+        max-width: 720px;
+      }
+      .lead { font-size: 16px; color: var(--muted); max-width: 620px; }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 26px;
+        padding: 22px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .card.featured { border-color: var(--emerald); }
+      .kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--muted); }
+      .card h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+      .card p, .card li { font-size: 13.5px; color: var(--muted); }
+      .card ol { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+      .card .btn { margin-top: auto; width: 100%; }
+      .pill-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+      .pill {
+        padding: 8px 14px;
+        border-radius: 14px;
+        font-size: 12.5px;
+        font-weight: 700;
+      }
+      .pill.green { background: var(--tone-green-bg); color: var(--tone-green-ink); }
+      .pill.blue { background: var(--tone-blue-bg); color: var(--tone-blue-ink); }
+      .pill.amber { background: var(--tone-amber-bg); color: var(--tone-amber-ink); }
+      footer { text-align: center; font-size: 12.5px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <a href="./" class="brand">
+          <img src="./pondo-logo.png" alt="Pondo mascot logo" />
+          <div>
+            <strong>Pondo</strong>
+            <span>by MJ-Baltasar-Developer</span>
+          </div>
+        </a>
+        <div class="nav-actions">
+          <button type="button" class="btn" id="themeBtn">Dark Mode</button>
+        </div>
+      </header>
+
+      <section class="hero">
+        <img src="./pondo-logo.png" alt="Pondo capybara mascot" class="hero-logo" />
+        <span class="badge">100% Offline &bull; Zero Subscriptions &bull; Zero Cloud</span>
+        <h1>Your money, calm and clear — on PC, iPhone, and Android.</h1>
+        <p class="lead">
+          Pondo is a private, offline-first personal &amp; family budgeting app inspired by BrannyGoose.
+          Download it locally for your PC, or install it directly onto your iPhone or Android home screen.
+        </p>
+        <div class="pill-row">
+          <span class="pill green">PHP (₱) + GCash / Maya / BPI / BDO CSV</span>
+          <span class="pill blue">Visual Money River &amp; Rainy-Day Battery</span>
+          <span class="pill amber">Guided Capybara Helper Included</span>
+        </div>
+      </section>
+
+      <section class="grid" aria-label="Download Pondo">
+        <!-- 1. PC Offline Download -->
+        <article class="card featured">
+          <span class="kicker">WINDOWS / MAC / LINUX</span>
+          <h2>Download for PC (Offline .zip)</h2>
+          <p>Run Pondo 100% locally on your computer without ever needing an internet connection or external link.</p>
+          <ol>
+            <li>Download and unzip <strong>pondo-pc-offline.zip</strong>.</li>
+            <li>Double-click <strong>Open-Pondo-Windows.bat</strong> (or run <code>python3 -m http.server</code> on Mac/Linux).</li>
+            <li>Start tracking — your data never leaves your PC.</li>
+          </ol>
+          <a class="btn primary" href="./downloads/pondo-pc-offline.zip" download>
+            Download pondo-pc-offline.zip
+          </a>
+        </article>
+
+        <!-- 2. iPhone / iPad (iOS) -->
+        <article class="card">
+          <span class="kicker">IPHONE &amp; IPAD (IOS)</span>
+          <h2>Install on iPhone (Safari)</h2>
+          <p>Apple requires Safari for installing offline apps outside the App Store. Install once, then use offline anytime:</p>
+          <ol>
+            <li>Tap the button below in <strong>Safari</strong> on your iPhone.</li>
+            <li>Tap the <strong>Share</strong> icon at the bottom of Safari.</li>
+            <li>Tap <strong>Add to Home Screen</strong> to install Pondo!</li>
+          </ol>
+          <a class="btn blue" href="https://pondo.mjbaltasar0428.workers.dev/app">
+            Open Pondo for iOS (/app)
+          </a>
+        </article>
+
+        <!-- 3. Android -->
+        <article class="card">
+          <span class="kicker">ANDROID PHONES</span>
+          <h2>Install on Android (Chrome)</h2>
+          <p>Installs straight onto your Android home screen with full offline support and zero app-store friction:</p>
+          <ol>
+            <li>Tap the button below in <strong>Chrome</strong>.</li>
+            <li>Tap the browser menu (&#8942;) in the top-right.</li>
+            <li>Tap <strong>Install App</strong> (or Add to Home Screen).</li>
+          </ol>
+          <a class="btn" href="https://pondo.mjbaltasar0428.workers.dev/app">
+            Open Pondo for Android (/app)
+          </a>
+        </article>
+      </section>
+
+      <footer>
+        Pondo &bull; Offline-first money companion built by MJ-Baltasar-Developer &bull; Move data between Phone &amp; PC anytime via Save a Copy / Restore a Copy.
+      </footer>
+    </div>
+
+    <script>
+      const btn = document.getElementById('themeBtn');
+      btn.addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        btn.textContent = next === 'light' ? 'Dark Mode' : 'Light Mode';
+      });
+    </script>
+  </body>
+</html>
