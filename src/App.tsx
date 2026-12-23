@@ -18,7 +18,6 @@ import {
   IconClock,
   IconDownload,
   IconEdit,
-  IconGlobe,
   IconHistory,
   IconHome,
   IconMonitor,
@@ -44,9 +43,10 @@ import {
 } from './domain/defaults';
 import { computeLedgerSummary } from './domain/ledger';
 import { parseBackup, type BackupResult } from './domain/backup';
-import { changeCurrency, countAddedSince, hasRealEntries, loadSample, startFresh } from './domain/ledgerActions';
-import { CURRENCIES, formatForInput, formatMinorUnits, parseToMinorUnits } from './domain/money';
-import type { CurrencyCode, Envelope, ScheduledItem, Transaction, TransactionType } from './domain/types';
+import { countAddedSince, loadSample, startFresh } from './domain/ledgerActions';
+import { formatForInput, formatMinorUnits, parseToMinorUnits } from './domain/money';
+import { toPesos } from './domain/pesos';
+import type { Envelope, ScheduledItem, Transaction, TransactionType } from './domain/types';
 import {
   buildSnapshot,
   createLedgerSaver,
@@ -78,8 +78,28 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-const LOCK_REASON_ID = 'currency-lock-reason';
-const LOCK_REASON = 'Currency is locked because you have entries. Start Fresh to change it.';
+/** Added to a question when the records it brings in have entries typed in another currency. */
+function relabelledNote(count: number): string {
+  if (!count) return '';
+  const entries = count === 1 ? '1 entry in it was' : `${count} entries in it were`;
+  return ` ${entries} typed in another currency. The number stays the same, in pesos. Please check, and check your bucket limits.`;
+}
+
+function describePesoChange(relabelled: number): string {
+  if (!relabelled) return 'Pondo now uses pesos only. These records were set to yen, so please check your bucket limits and bills.';
+  const [entries, their, them] = relabelled === 1 ? ['1 entry', 'its', 'it'] : [`${relabelled} entries`, 'their', 'them'];
+  return `Pondo now uses pesos only. ${entries} typed in another currency kept ${their} number. Please check ${them}, and your bucket limits.`;
+}
+
+function downloadSnapshot(state: StoredLedgerState, name: string) {
+  const blob = new Blob([JSON.stringify(buildSnapshot(state), null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${name}-${todayIso()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 const BUCKET_COLORS = ['#10b981', '#4285f4', '#f59e0b', '#f43f5e', '#a142f4', '#06b6d4'];
 
@@ -184,7 +204,7 @@ export default function App() {
   // Handed to the saver by the save effect, so it travels in the same save as the new records.
   const pendingUndoRef = useRef<UndoRecord | null>(null);
   const [deleted, setDeleted] = useState<{ tx: Transaction; index: number } | null>(null);
-  const [currency, setCurrency] = useState<CurrencyCode>('PHP');
+  const [pesoNotice, setPesoNotice] = useState<string | null>(null);
   const [envelopes, setEnvelopes] = useState<Envelope[]>(DEFAULT_ENVELOPES);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [scheduledItems, setScheduledItems] = useState<ScheduledItem[]>(DEFAULT_SCHEDULED_ITEMS);
@@ -273,7 +293,7 @@ export default function App() {
     const name = newBucketName.trim();
     if (!name) return;
     try {
-      const limitMinor = parseToMinorUnits(newBucketLimit || '0', currency);
+      const limitMinor = parseToMinorUnits(newBucketLimit || '0');
       if (limitMinor < 0) return;
       const id = `custom-${Date.now()}`;
       setEnvelopes((prev) => [
@@ -284,8 +304,8 @@ export default function App() {
       setNewBucketLimit('3000');
       setShowNewBucket(false);
       showToast(`Added "${name}" bucket!`);
-    } catch {
-      // ignore invalid limit
+    } catch (err) {
+      showToast((err as Error).message);
     }
   }
 
@@ -307,8 +327,7 @@ export default function App() {
   function showRecords(saved: StoredLedgerState) {
     setDeleted(null);
     const items = saved.scheduledItems ?? DEFAULT_SCHEDULED_ITEMS;
-    savedValuesRef.current = [saved.currency, saved.envelopes, saved.transactions, items];
-    setCurrency(saved.currency);
+    savedValuesRef.current = [saved.envelopes, saved.transactions, items];
     setEnvelopes(saved.envelopes);
     setTransactions(saved.transactions);
     setScheduledItems(items);
@@ -335,8 +354,15 @@ export default function App() {
       } else if (result.status === 'conflict') {
         setStorage({ kind: 'conflict', copies: result.copies });
       } else {
-        if (result.status === 'data') {
-          showRecords(result.state);
+        let pesos;
+        try {
+          pesos = result.status === 'data' ? toPesos(result.state) : null;
+        } catch {
+          setStorage({ kind: 'failed' });
+          return;
+        }
+        if (pesos) {
+          showRecords(pesos.state);
         } else {
           savedValuesRef.current = null;
           setTransactions(createStarterTransactions(todayIso()));
@@ -345,6 +371,18 @@ export default function App() {
         setUndoCopy(result.previous ?? null);
         setUndoInMemory(false);
         startSaving(result.base);
+        // Yen limits were typed without centavos, so a ledger left on yen needs a look even if no entry changed.
+        const wasYen = result.status === 'data' && (result.state.currency as string) === 'JPY';
+        // Any other changed label is not worth a message, and is saved with the next change.
+        if (result.status === 'data' && pesos && (pesos.relabelled || wasYen)) {
+          // An undo copy that is already there is worth more than the old labels, so it stays.
+          const undo = result.previous
+            ? undefined
+            : { reason: 'pesos', savedAt: new Date().toISOString(), state: result.state };
+          if (undo) setUndoCopy(undo);
+          setPesoNotice(describePesoChange(pesos.relabelled));
+          void saverRef.current!.save(pesos.state, undo);
+        }
       }
     });
     return () => {
@@ -355,7 +393,7 @@ export default function App() {
   // Save whenever the records change
   useEffect(() => {
     if (storage.kind !== 'ready' || !saverRef.current) return;
-    const values = [currency, envelopes, transactions, scheduledItems];
+    const values = [envelopes, transactions, scheduledItems];
     const previous = savedValuesRef.current;
     if (previous?.every((value, i) => value === values[i])) return;
     savedValuesRef.current = values;
@@ -366,8 +404,8 @@ export default function App() {
     }
     const undo = pendingUndoRef.current ?? undefined;
     pendingUndoRef.current = null;
-    void saverRef.current.save({ schemaVersion: 1, currency, envelopes, transactions, scheduledItems }, undo);
-  }, [storage.kind, currency, envelopes, transactions, scheduledItems]);
+    void saverRef.current.save(currentState(), undo);
+  }, [storage.kind, envelopes, transactions, scheduledItems]);
 
   function handleRetryLoad() {
     setStorageBusy(true);
@@ -376,7 +414,7 @@ export default function App() {
   }
 
   function handleOpenBackup(copy: LedgerCopy) {
-    showRecords(copy.state);
+    showRecords(toPesos(copy.state).state);
     setStorage({ kind: 'viewing-backup' });
   }
 
@@ -392,19 +430,6 @@ export default function App() {
         );
       }
     );
-  }
-
-  // The currency rule itself lives in the domain code; the menus are only disabled to show it.
-  const currencyLocked = hasRealEntries({ transactions });
-
-  function handleCurrencyChange(next: CurrencyCode) {
-    const state = changeCurrency(currentState(), next);
-    setDeleted(null);
-    setEditingEnvId(null);
-    setCurrency(state.currency);
-    setEnvelopes(state.envelopes);
-    setTransactions(state.transactions);
-    setScheduledItems(state.scheduledItems ?? []);
   }
 
   function handleChooseCopy(chosen: LedgerCopy, other: LedgerCopy) {
@@ -460,7 +485,7 @@ export default function App() {
     e.preventDefault();
     setFormError(null);
     try {
-      const minor = parseToMinorUnits(amountInput, currency);
+      const minor = parseToMinorUnits(amountInput);
       if (minor <= 0) {
         setFormError('Enter an amount greater than zero.');
         return;
@@ -474,7 +499,7 @@ export default function App() {
         date,
         type: txType,
         amountMinor: minor,
-        currency,
+        currency: 'PHP',
         envelopeId: txType === 'income' ? 'income' : envelopeId,
         account,
         merchant: merchant.trim(),
@@ -507,14 +532,14 @@ export default function App() {
 
   function handleSaveEnvelopeLimit(envId: string) {
     try {
-      const minor = parseToMinorUnits(limitDraft, currency);
+      const minor = parseToMinorUnits(limitDraft);
       if (minor < 0) return;
       setEnvelopes((prev) =>
         prev.map((env) => (env.id === envId ? { ...env, monthlyLimitMinor: minor } : env))
       );
       setEditingEnvId(null);
-    } catch {
-      // ignore malformed input
+    } catch (err) {
+      showToast((err as Error).message);
     }
   }
 
@@ -546,18 +571,11 @@ export default function App() {
   }
 
   function handleExportJson() {
-    const snap = buildSnapshot({ schemaVersion: 1, currency, envelopes, transactions, scheduledItems });
-    const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `pondo-backup-${todayIso()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadSnapshot(currentState(), 'pondo-backup');
   }
 
   function currentState(): StoredLedgerState {
-    return { schemaVersion: 1, currency, envelopes, transactions, scheduledItems };
+    return { schemaVersion: 1, currency: 'PHP', envelopes, transactions, scheduledItems };
   }
 
   // Start Fresh, sample data and Undo: the state from before becomes the undo copy.
@@ -566,7 +584,6 @@ export default function App() {
     pendingUndoRef.current = before;
     setUndoCopy(before);
     setDeleted(null);
-    setCurrency(next.currency);
     setEnvelopes(next.envelopes);
     // A new array, so the save effect always runs and takes the undo copy with it.
     setTransactions([...next.transactions]);
@@ -599,7 +616,7 @@ export default function App() {
         showToast('Restored from your saved copy. You can undo this.');
       }
     } else if (undoCopy) {
-      replaceRecords('undo', undoCopy.state);
+      replaceRecords('undo', toPesos(undoCopy.state).state);
       showToast('Your records are back.');
     }
   }
@@ -624,7 +641,7 @@ export default function App() {
       date: isoDate,
       type: item.type,
       amountMinor: item.amountMinor,
-      currency,
+      currency: 'PHP',
       envelopeId: item.envelopeId,
       account: item.account,
       merchant: item.title,
@@ -635,6 +652,14 @@ export default function App() {
 
   // No Undo while looking at a backup copy, or when nothing here is being saved.
   const undoOffer = storage.kind === 'ready' && saveProblem !== 'stale' ? undoCopy : null;
+
+  // Bringing the old records back would only turn them into the same pesos again, so there is no
+  // Undo for the peso change. They can be saved to a file instead, exactly as they were.
+  const saveOldRecords = undoOffer?.reason === 'pesos' && (
+    <button type="button" className="pill-btn" onClick={() => downloadSnapshot(undoOffer.state, 'pondo-before-pesos')}>
+      Save the old records to a file
+    </button>
+  );
 
   const pageContent = (
     <>
@@ -658,7 +683,7 @@ export default function App() {
               </div>
               <div className="greeting-balance-box">
                 <span className="hero-eyebrow">WHAT YOU HAVE</span>
-                <div className="hero-big-num">{formatMinorUnits(summary.netBalanceMinor, currency)}</div>
+                <div className="hero-big-num">{formatMinorUnits(summary.netBalanceMinor)}</div>
                 <button type="button" className="btn-cta sm inline-icon-btn" onClick={() => openQuickAdd()}>
                   <IconPlus size={14} /> Add Money or Expense
                 </button>
@@ -746,7 +771,6 @@ export default function App() {
         <div className="view-stack">
           <CashflowCalendar
             selectedMonth={selectedMonth}
-            currency={currency}
             envelopes={envelopes}
             transactions={transactions}
             scheduledItems={scheduledItems}
@@ -762,17 +786,15 @@ export default function App() {
       {activeTab === 'insights' && (
         <div className="view-stack">
           <section className="insights-grid">
-            <MoneyFlowDiagram summary={summary} currency={currency} />
+            <MoneyFlowDiagram summary={summary} />
             <SpendingDonutChart
               rollups={summary.envelopeRollups}
               totalExpenseMinor={summary.monthExpenseMinor}
-              currency={currency}
             />
           </section>
           <section className="insights-grid">
             <ActivityPulseChart
               selectedMonth={selectedMonth}
-              currency={currency}
               transactions={transactions}
               scheduledItems={scheduledItems}
               onOpenCalendar={() => setActiveTab('calendar')}
@@ -781,10 +803,9 @@ export default function App() {
               runwayMonths={summary.runwayMonths}
               netBalanceMinor={summary.netBalanceMinor}
               essentialBurnMinor={summary.monthlyEssentialBurnMinor}
-              currency={currency}
             />
           </section>
-          <WalletSplitBar transactions={transactions} currency={currency} />
+          <WalletSplitBar transactions={transactions} />
         </div>
       )}
 
@@ -792,7 +813,6 @@ export default function App() {
       {activeTab === 'helper' && (
         <div className="view-stack">
           <LocalHelperView
-            currency={currency}
             todayIso={todayIso()}
             summary={summary}
             scheduledItems={scheduledItems}
@@ -895,7 +915,7 @@ export default function App() {
                         </div>
 
                         <div className="env-right-amt">
-                          <strong>{formatMinorUnits(spentMinor, currency)}</strong>
+                          <strong>{formatMinorUnits(spentMinor)}</strong>
                           {isEditing ? (
                             <div className="inline-limit-edit">
                               <input
@@ -919,11 +939,11 @@ export default function App() {
                               className="limit-edit-btn inline-icon-btn"
                               onClick={() => {
                                 setEditingEnvId(envelope.id);
-                                setLimitDraft(formatForInput(envelope.monthlyLimitMinor, currency));
+                                setLimitDraft(formatForInput(envelope.monthlyLimitMinor));
                               }}
                               title="Edit monthly limit"
                             >
-                              of {formatMinorUnits(envelope.monthlyLimitMinor, currency)} <IconEdit size={11} />
+                              of {formatMinorUnits(envelope.monthlyLimitMinor)} <IconEdit size={11} />
                             </button>
                           )}
                         </div>
@@ -944,8 +964,8 @@ export default function App() {
                         <div className="inline-icon-text">
                           <span className={isOverBudget ? 'txt-coral' : 'txt-muted'}>
                             {isOverBudget
-                              ? `Over by ${formatMinorUnits(Math.abs(remainingMinor), currency)}`
-                              : `${formatMinorUnits(remainingMinor, currency)} left`}
+                              ? `Over by ${formatMinorUnits(Math.abs(remainingMinor))}`
+                              : `${formatMinorUnits(remainingMinor)} left`}
                           </span>
                           {envelope.id.startsWith('custom-') && (
                             <button
@@ -1039,7 +1059,7 @@ export default function App() {
                       <div className="tx-right">
                         <span className={`tx-amount mono ${tx.type === 'income' ? 'txt-green' : 'txt-coral'}`}>
                           {tx.type === 'income' ? '+' : '−'}
-                          {formatMinorUnits(tx.amountMinor, currency)}
+                          {formatMinorUnits(tx.amountMinor)}
                         </span>
                         <button
                           type="button"
@@ -1076,10 +1096,18 @@ export default function App() {
               </button>
               {undoOffer && (
                 <>
-                  <button type="button" className="pill-btn" onClick={() => setQuestion('undo')}>
-                    {UNDO_LABELS[undoOffer.reason] ?? 'Undo'}
-                  </button>
-                  {undoInMemory && <span className="card-sub">This Undo works only until Pondo is closed.</span>}
+                  {undoOffer.reason === 'pesos' ? (
+                    saveOldRecords
+                  ) : (
+                    <button type="button" className="pill-btn" onClick={() => setQuestion('undo')}>
+                      {UNDO_LABELS[undoOffer.reason] ?? 'Undo'}
+                    </button>
+                  )}
+                  {undoInMemory && <span className="card-sub">
+                    {undoOffer.reason === 'pesos'
+                      ? 'The old records are kept only until Pondo is closed.'
+                      : 'This Undo works only until Pondo is closed.'}
+                  </span>}
                 </>
               )}
               {restoreError && (
@@ -1130,7 +1158,7 @@ export default function App() {
             ref={amountRef}
             type="text"
             inputMode="decimal"
-            placeholder={`${CURRENCIES[currency].symbol}0.00`}
+            placeholder="₱0.00"
             value={amountInput}
             onChange={(e) => setAmountInput(e.target.value)}
             className="input-pill amt-input lg"
@@ -1226,9 +1254,10 @@ export default function App() {
         replaces = `Damaged records are set aside, not deleted.${other}`;
       }
       const noBills = restoreFile.bills ? '' : ' The file has no scheduled bills, so none will be kept.';
+      const relabelled = relabelledNote(restoreFile.relabelled);
       return {
         title: 'Restore this copy?',
-        body: `This file holds ${entries} and ${bills}${saved} ${replaces}${noBills}`,
+        body: `This file holds ${entries} and ${bills}${saved} ${replaces}${noBills}${relabelled}`,
         confirmLabel: 'Restore'
       };
     }
@@ -1237,7 +1266,7 @@ export default function App() {
     const replaced = added ? ` ${plural(added, 'entry', 'entries')} added since then will be replaced.` : '';
     return {
       title: `${UNDO_LABELS[undoOffer.reason] ?? 'Undo'}?`,
-      body: `This brings back your records from ${new Date(undoOffer.savedAt).toLocaleString()}.${replaced}`,
+      body: `This brings back your records from ${new Date(undoOffer.savedAt).toLocaleString()}.${replaced}${relabelledNote(toPesos(undoOffer.state).relabelled)}`,
       confirmLabel: undoOffer.reason === 'conflict' ? 'Switch copy' : 'Bring them back'
     };
   }
@@ -1352,6 +1381,16 @@ export default function App() {
       <div className="storage-notice" role="alert">
         <span>Your last change was not saved. Use Save a Copy on the History page to keep it.</span>
       </div>
+    ) : pesoNotice ? (
+      <div className="storage-notice" role="alert">
+        <span>
+          {pesoNotice}
+        </span>
+        {saveOldRecords}
+        <button type="button" className="pill-btn" onClick={() => setPesoNotice(null)}>
+          OK
+        </button>
+      </div>
     ) : null;
 
   // MOBILE APP VIEW (/app route)
@@ -1399,29 +1438,10 @@ export default function App() {
                 className="mini-select"
                 aria-label="Selected month"
               />
-              <select
-                value={currency}
-                onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
-                className="mini-select"
-                aria-label="Currency"
-                disabled={currencyLocked}
-                aria-describedby={currencyLocked ? LOCK_REASON_ID : undefined}
-              >
-                {Object.keys(CURRENCIES).map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
             </div>
           </header>
 
           <main className="phone-scroll">
-            {currencyLocked && (
-              <p id={LOCK_REASON_ID} className="lock-note">
-                {LOCK_REASON}
-              </p>
-            )}
             {pageContent}
           </main>
 
@@ -1460,7 +1480,7 @@ export default function App() {
           )}
           {importModalOpen && (
             <CsvImportModal
-              currency={currency}
+              currency="PHP"
               existingTransactions={transactions}
               onImport={handleImportCsvRows}
               onClose={() => setImportModalOpen(false)}
@@ -1545,23 +1565,6 @@ export default function App() {
                 />
               </label>
 
-              <label className="pill-control">
-                <IconGlobe size={14} />
-                <select
-                  value={currency}
-                  onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
-                  aria-label="Currency"
-                  disabled={currencyLocked}
-                  aria-describedby={currencyLocked ? LOCK_REASON_ID : undefined}
-                >
-                  {Object.keys(CURRENCIES).map((c) => (
-                    <option key={c} value={c}>
-                      {c} ({CURRENCIES[c as CurrencyCode].symbol})
-                    </option>
-                  ))}
-                </select>
-              </label>
-
               <button
                 type="button"
                 className="pill-btn theme-btn inline-icon-btn"
@@ -1569,11 +1572,6 @@ export default function App() {
               >
                 {theme === 'light' ? <><IconMoon size={14} /> Dark</> : <><IconSun size={14} /> Light</>}
               </button>
-              {currencyLocked && (
-                <p id={LOCK_REASON_ID} className="lock-note">
-                  {LOCK_REASON}
-                </p>
-              )}
             </div>
           </header>
 
@@ -1606,7 +1604,7 @@ export default function App() {
       )}
       {importModalOpen && (
         <CsvImportModal
-          currency={currency}
+          currency="PHP"
           existingTransactions={transactions}
           onImport={handleImportCsvRows}
           onClose={() => setImportModalOpen(false)}

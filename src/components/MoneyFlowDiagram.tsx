@@ -1,15 +1,14 @@
 import { formatMinorUnits } from '../domain/money';
-import type { CurrencyCode, LedgerSummary } from '../domain/types';
+import type { LedgerSummary } from '../domain/types';
 
 interface Props {
   summary: LedgerSummary;
-  currency: CurrencyCode;
 }
 
 /**
  * Playful, everyday-friendly SVG Money River diagram (no emojis).
  */
-export function MoneyFlowDiagram({ summary, currency }: Props) {
+export function MoneyFlowDiagram({ summary }: Props) {
   const income = summary.monthIncomeMinor;
   const needsSpent = summary.envelopeRollups
     .filter((r) => r.envelope.isEssential)
@@ -84,7 +83,7 @@ export function MoneyFlowDiagram({ summary, currency }: Props) {
             <circle cx="18" cy="24" r="4.5" fill="#34A853" />
             <text x="29" y="28" className="sankey-node-title">Money In</text>
             <text x="16" y="52" className="sankey-node-amt">
-              {formatMinorUnits(income, currency)}
+              {formatMinorUnits(income)}
             </text>
           </g>
 
@@ -94,7 +93,7 @@ export function MoneyFlowDiagram({ summary, currency }: Props) {
               <circle cx="18" cy="26" r="5" fill={f.color} />
               <text x="30" y="22" className="sankey-node-title">{f.label}</text>
               <text x="30" y="40" className="sankey-node-amt">
-                {formatMinorUnits(f.amount, currency)}
+                {formatMinorUnits(f.amount)}
               </text>
             </g>
           ))}

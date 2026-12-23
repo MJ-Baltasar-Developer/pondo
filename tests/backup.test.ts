@@ -52,7 +52,6 @@ describe('a good backup', () => {
 describe('things v1.0 itself could save', () => {
   it.each([
     ['an entry whose bucket was deleted', { envelopeId: 'custom-gone' }],
-    ['an entry in another currency', { currency: 'USD' }],
     ['a month that does not exist', { date: '2026-25-12' }],
     ['a day that does not exist', { date: '2026-02-31' }],
     ['a cleared date', { date: '' }],
@@ -62,6 +61,10 @@ describe('things v1.0 itself could save', () => {
     ['an empty note', { merchant: '' }]
   ])('restores %s', (_name, patch) => {
     expect(state(withEntry(patch)).transactions[1]).toMatchObject(patch);
+  });
+
+  it('restores an entry in another currency, as pesos', () => {
+    expect(state(withEntry({ currency: 'USD' })).transactions[1].currency).toBe('PHP');
   });
 
   it('restores a bill saved without a due day', () => {

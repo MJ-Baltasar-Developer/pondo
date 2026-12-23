@@ -6,11 +6,10 @@ import {
   parseReceiptOrText
 } from '../domain/localHelper';
 import { formatMinorUnits } from '../domain/money';
-import type { CurrencyCode, LedgerSummary, ScheduledItem, Transaction } from '../domain/types';
+import type { LedgerSummary, ScheduledItem, Transaction } from '../domain/types';
 import { IconBills, IconCheck, IconFood, IconMessage, IconSparkles, IconWallet } from './Icons';
 
 interface Props {
-  currency: CurrencyCode;
   todayIso: string;
   summary: LedgerSummary;
   scheduledItems: readonly ScheduledItem[];
@@ -26,7 +25,6 @@ const QUICK_PROMPTS = [
 ];
 
 export function LocalHelperView({
-  currency,
   todayIso,
   summary,
   scheduledItems,
@@ -35,10 +33,13 @@ export function LocalHelperView({
 }: Props) {
   // 1. Smart Text / Receipt Drop Box
   const [receiptText, setReceiptText] = useState('');
-  const parsed = useMemo(
-    () => parseReceiptOrText(receiptText, currency, todayIso),
-    [receiptText, currency, todayIso]
-  );
+  const { parsed, problem } = useMemo(() => {
+    try {
+      return { parsed: parseReceiptOrText(receiptText, todayIso), problem: null };
+    } catch (err) {
+      return { parsed: null, problem: (err as Error).message };
+    }
+  }, [receiptText, todayIso]);
 
   // 2. Ask About My Money (Offline + Optional Local Ollama)
   const [question, setQuestion] = useState('');
@@ -66,7 +67,7 @@ export function LocalHelperView({
       date: parsed.date,
       type: parsed.type,
       amountMinor: parsed.amountMinor,
-      currency,
+      currency: 'PHP',
       envelopeId: parsed.envelopeId,
       account: parsed.account,
       merchant: parsed.merchant,
@@ -83,7 +84,7 @@ export function LocalHelperView({
     if (ollamaModels && selectedModel) {
       setLoadingAi(true);
       try {
-        const aiReply = await askLocalOllama(selectedModel, trimmed, summary, currency);
+        const aiReply = await askLocalOllama(selectedModel, trimmed, summary);
         setAnswer(aiReply);
         setLoadingAi(false);
         return;
@@ -93,7 +94,7 @@ export function LocalHelperView({
       setLoadingAi(false);
     }
 
-    setAnswer(answerMoneyQuestionOffline(trimmed, summary, scheduledItems, transactions, currency));
+    setAnswer(answerMoneyQuestionOffline(trimmed, summary, scheduledItems, transactions));
   }
 
   return (
@@ -146,7 +147,7 @@ export function LocalHelperView({
               <strong>{parsed.merchant}</strong>
               <span className={`mono ${parsed.type === 'income' ? 'txt-green' : 'txt-coral'}`}>
                 {parsed.type === 'income' ? '+' : '−'}
-                {formatMinorUnits(parsed.amountMinor, currency)}
+                {formatMinorUnits(parsed.amountMinor)}
               </span>
             </div>
             <div className="tx-tags">
@@ -160,6 +161,8 @@ export function LocalHelperView({
               <IconCheck size={15} /> Add to My Money
             </button>
           </div>
+        ) : problem ? (
+          <p className="error-banner" role="alert">{problem}</p>
         ) : (
           <p className="viz-story">Type any amount + note above to see an instant offline preview.</p>
         )}

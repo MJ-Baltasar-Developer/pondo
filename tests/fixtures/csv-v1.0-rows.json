@@ -1,0 +1,381 @@
+{
+  "note": "Rows are what Pondo v1.0 (commit 93bac13) imports from each file. Made by copying src/domain/csvImport.ts, money.ts and types.ts from that commit (git show 93bac13:<path>) into a temporary folder and running parseCsvForImport(csv, 'auto', 'PHP', []) on each file with npx vite-node. Do not edit the rows by hand.",
+  "files": [
+    {
+      "name": "GCash sample",
+      "csv": "Date and Time,Description,Debit,Credit\n2026-12-11 09:15,MERALCO ELECTRIC BILL,\"3,450.50\",\n2026-12-12 12:30,JOLLIBEE LUNCH,245.00,\n2026-12-13 18:10,GRAB CAR RIDE,310.00,\n2026-12-15 10:00,FREELANCE CLIENT PAYOUT,,\"15,000.00\"",
+      "rows": [
+        {
+          "date": "2026-12-11",
+          "type": "expense",
+          "amountMinor": 345050,
+          "merchant": "MERALCO ELECTRIC BILL",
+          "account": "GCash",
+          "fingerprint": "fp-a9c90698"
+        },
+        {
+          "date": "2026-12-12",
+          "type": "expense",
+          "amountMinor": 24500,
+          "merchant": "JOLLIBEE LUNCH",
+          "account": "GCash",
+          "fingerprint": "fp-4a54fc02"
+        },
+        {
+          "date": "2026-12-13",
+          "type": "expense",
+          "amountMinor": 31000,
+          "merchant": "GRAB CAR RIDE",
+          "account": "GCash",
+          "fingerprint": "fp-e13c7918"
+        },
+        {
+          "date": "2026-12-15",
+          "type": "income",
+          "amountMinor": 1500000,
+          "merchant": "FREELANCE CLIENT PAYOUT",
+          "account": "GCash",
+          "fingerprint": "fp-236b706f"
+        }
+      ]
+    },
+    {
+      "name": "withdrawal and deposit",
+      "csv": "Posting Date,Description,Withdrawal,Deposit,Running Balance\n12/01/2026,ATM,\"1,000.00\",,5000\n12/02/2026,Salary,,\"2,000.00\",7000",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "type": "expense",
+          "amountMinor": 100000,
+          "merchant": "ATM",
+          "account": "BPI",
+          "fingerprint": "fp-9e8c9605"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "income",
+          "amountMinor": 200000,
+          "merchant": "Salary",
+          "account": "BPI",
+          "fingerprint": "fp-9e7871dc"
+        }
+      ]
+    },
+    {
+      "name": "signed amount",
+      "csv": "Date,Description,Amount\n2026-12-01,Lunch,-245.00\n2026-12-02,Pay,500.00",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "type": "expense",
+          "amountMinor": 24500,
+          "merchant": "Lunch",
+          "account": "Cash",
+          "fingerprint": "fp-b9dce4ad"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "income",
+          "amountMinor": 50000,
+          "merchant": "Pay",
+          "account": "Cash",
+          "fingerprint": "fp-34998a17"
+        }
+      ]
+    },
+    {
+      "name": "Remarks, two purchases of one amount",
+      "csv": "Date,Remarks,Amount\n2026-12-01,Jollibee,-500\n2026-12-01,Puregold,-500\n2026-12-02,Pay,900",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "type": "expense",
+          "amountMinor": 50000,
+          "merchant": "Jollibee",
+          "account": "Cash",
+          "fingerprint": "fp-6231eed1"
+        },
+        {
+          "date": "2026-12-01",
+          "type": "expense",
+          "amountMinor": 50000,
+          "merchant": "Puregold",
+          "account": "Cash",
+          "fingerprint": "fp-204cd19f"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "income",
+          "amountMinor": 90000,
+          "merchant": "Pay",
+          "account": "Cash",
+          "fingerprint": "fp-cf503d13"
+        }
+      ]
+    },
+    {
+      "name": "Notes and Merchant Name",
+      "csv": "Date,Notes,Merchant Name,Amount\n2026-12-01,with team,Jollibee,-5\n2026-12-02,,Payroll,9",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "type": "expense",
+          "amountMinor": 500,
+          "merchant": "Jollibee",
+          "account": "Cash",
+          "fingerprint": "fp-3d320c11"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "income",
+          "amountMinor": 900,
+          "merchant": "Payroll",
+          "account": "Cash",
+          "fingerprint": "fp-2b93cd0e"
+        }
+      ]
+    },
+    {
+      "name": "Merchant Name and Merchant Category",
+      "csv": "Date,Merchant Category,Merchant Name,Amount\n2026-12-01,Food,Jollibee,-5\n2026-12-02,Work,Payroll,9",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "type": "expense",
+          "amountMinor": 500,
+          "merchant": "Food",
+          "account": "Cash",
+          "fingerprint": "fp-6932844f"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "income",
+          "amountMinor": 900,
+          "merchant": "Work",
+          "account": "Cash",
+          "fingerprint": "fp-187483fe"
+        }
+      ]
+    },
+    {
+      "name": "Account Name and Account Number",
+      "csv": "Date,Merchant Name,Account Name,Account Number,Amount\n2026-12-01,Jollibee,Savings,123456,-5\n2026-12-02,Payroll,Savings,123456,9",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "type": "expense",
+          "amountMinor": 500,
+          "merchant": "Jollibee",
+          "account": "Savings",
+          "fingerprint": "fp-462858ad"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "income",
+          "amountMinor": 900,
+          "merchant": "Payroll",
+          "account": "Savings",
+          "fingerprint": "fp-a9b9f46c"
+        }
+      ]
+    },
+    {
+      "name": "Account Number before Account Name",
+      "csv": "Date,Account Number,Account Name,Amount\n2026-12-01,123456,Savings,-5\n2026-12-02,123456,Savings,9",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "type": "expense",
+          "amountMinor": 500,
+          "merchant": "Savings",
+          "account": "123456",
+          "fingerprint": "fp-b22553fa"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "income",
+          "amountMinor": 900,
+          "merchant": "Savings",
+          "account": "123456",
+          "fingerprint": "fp-25e76640"
+        }
+      ]
+    },
+    {
+      "name": "no description",
+      "csv": "Date,Amount\n2026-12-01,-5\n2026-12-02,9",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "type": "expense",
+          "amountMinor": 500,
+          "merchant": "-5",
+          "account": "Cash",
+          "fingerprint": "fp-99cb9f8d"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "income",
+          "amountMinor": 900,
+          "merchant": "9",
+          "account": "Cash",
+          "fingerprint": "fp-5c30724c"
+        }
+      ]
+    },
+    {
+      "name": "Maya with wallet",
+      "csv": "Transaction Date,Merchant,Amount,Wallet\n2026-12-01,Grab,-150.00,Maya Savings\n2026-12-02,Refund,20.00,",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "type": "expense",
+          "amountMinor": 15000,
+          "merchant": "Grab",
+          "account": "Maya Savings",
+          "fingerprint": "fp-ccb86c94"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "income",
+          "amountMinor": 2000,
+          "merchant": "Refund",
+          "account": "Maya",
+          "fingerprint": "fp-bc0652ff"
+        }
+      ]
+    },
+    {
+      "name": "BDO with particulars and branch",
+      "csv": "Date,Branch,Particulars,Debit,Credit\n12/01/2026,Makati,MERALCO,\"3,450.50\",\n12/02/2026,Makati,Deposit slip,,100",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "type": "expense",
+          "amountMinor": 345050,
+          "merchant": "MERALCO",
+          "account": "BDO",
+          "fingerprint": "fp-df9e9db6"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "income",
+          "amountMinor": 10000,
+          "merchant": "Deposit slip",
+          "account": "BDO",
+          "fingerprint": "fp-13539499"
+        }
+      ]
+    },
+    {
+      "name": "reference number beside debit and credit",
+      "csv": "Date,Reference No.,Debit,Credit\n2026-12-01,900123,50,\n2026-12-02,900124,,75",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "type": "expense",
+          "amountMinor": 5000,
+          "merchant": "900123",
+          "account": "Cash",
+          "fingerprint": "fp-129440b4"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "income",
+          "amountMinor": 7500,
+          "merchant": "900124",
+          "account": "Cash",
+          "fingerprint": "fp-bb713808"
+        }
+      ]
+    },
+    {
+      "name": "Narrative before Details",
+      "csv": "Date,Narrative,Details,Amount\n2026-12-01,n1,d1,-5\n2026-12-02,n2,d2,9",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "type": "expense",
+          "amountMinor": 500,
+          "merchant": "d1",
+          "account": "Cash",
+          "fingerprint": "fp-a015b6c2"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "income",
+          "amountMinor": 900,
+          "merchant": "d2",
+          "account": "Cash",
+          "fingerprint": "fp-388acf0f"
+        }
+      ]
+    },
+    {
+      "name": "Type column with ordinary words",
+      "csv": "Date,Type,Description,Amount\n2026-12-01,Payment,Meralco,-5\n2026-12-02,Transfer,From Ana,9",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "type": "expense",
+          "amountMinor": 500,
+          "merchant": "Meralco",
+          "account": "Cash",
+          "fingerprint": "fp-32acb836"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "income",
+          "amountMinor": 900,
+          "merchant": "From Ana",
+          "account": "Cash",
+          "fingerprint": "fp-e5a0497b"
+        }
+      ]
+    },
+    {
+      "name": "bank column and PHP amounts",
+      "csv": "Date,Description,Bank,Amount (PHP)\n01-Dec-2026,Lunch,BPI,-PHP 1234.50\n02-Dec-2026,Pay,BPI,\"₱12,345,678.90\"",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "type": "expense",
+          "amountMinor": 123450,
+          "merchant": "Lunch",
+          "account": "BPI",
+          "fingerprint": "fp-3a10b64d"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "income",
+          "amountMinor": 1234567890,
+          "merchant": "Pay",
+          "account": "BPI",
+          "fingerprint": "fp-9f9efc8d"
+        }
+      ]
+    },
+    {
+      "name": "unknown second column that is empty",
+      "csv": "Date,Memo,Amount\n2026-12-01,,-5\n2026-12-02,Gift,9",
+      "rows": [
+        {
+          "date": "2026-12-01",
+          "type": "expense",
+          "amountMinor": 500,
+          "merchant": "Imported Entry",
+          "account": "Cash",
+          "fingerprint": "fp-231c39fb"
+        },
+        {
+          "date": "2026-12-02",
+          "type": "income",
+          "amountMinor": 900,
+          "merchant": "Gift",
+          "account": "Cash",
+          "fingerprint": "fp-2f73e4c7"
+        }
+      ]
+    }
+  ]
+}

@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react';
 import { formatMinorUnits } from '../domain/money';
-import type { CurrencyCode, ScheduledItem, Transaction } from '../domain/types';
+import type { ScheduledItem, Transaction } from '../domain/types';
 import { IconCalendar } from './Icons';
 
 interface Props {
   selectedMonth: string;
-  currency: CurrencyCode;
   transactions: readonly Transaction[];
   scheduledItems: readonly ScheduledItem[];
   onOpenCalendar: () => void;
@@ -17,7 +16,6 @@ interface Props {
  */
 export function ActivityPulseChart({
   selectedMonth,
-  currency,
   transactions,
   scheduledItems,
   onOpenCalendar
@@ -84,10 +82,10 @@ export function ActivityPulseChart({
           <>
             <strong>Day {focused.day}:</strong>{' '}
             {focused.income > 0 && (
-              <span className="txt-green">+{formatMinorUnits(focused.income, currency)} in </span>
+              <span className="txt-green">+{formatMinorUnits(focused.income)} in </span>
             )}
             {focused.expense > 0 && (
-              <span className="txt-coral">−{formatMinorUnits(focused.expense, currency)} spent </span>
+              <span className="txt-coral">−{formatMinorUnits(focused.expense)} spent </span>
             )}
             {focused.labels.length > 0 ? (
               <span className="txt-muted">&bull; {focused.labels.slice(0, 2).join(', ')}</span>

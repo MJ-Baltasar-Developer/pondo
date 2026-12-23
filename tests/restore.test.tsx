@@ -77,18 +77,16 @@ describe('restoring a saved copy', () => {
     expect(await readMain()).toEqual(RECORD);
   });
 
-  it('replaces everything, uses the file currency, and can be undone', async () => {
+  it('replaces everything, reads an old currency label as pesos, and can be undone', async () => {
     const user = await startWithRecords();
     await user.upload(picker(), file(FILE));
     await user.click(await inDialog('Restore'));
     expect(await screen.findByText('From the file')).toBeTruthy();
-    await waitFor(async () => expect(await stored()).toMatchObject({ currency: 'USD', scheduledItems: [] }));
-    expect(screen.getByLabelText<HTMLSelectElement>('Currency').value).toBe('USD');
+    await waitFor(async () => expect(await stored()).toMatchObject({ currency: 'PHP', scheduledItems: [] }));
 
     await user.click(button('Undo Restore'));
     await user.click(await inDialog('Bring them back'));
     await waitFor(async () => expect(await stored()).toEqual(RECORD));
-    expect(screen.getByLabelText<HTMLSelectElement>('Currency').value).toBe('PHP');
   });
 
   it.each([

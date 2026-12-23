@@ -1,8 +1,8 @@
 import type { StoredLedgerState } from '../storage/db';
-import { CURRENCIES } from './money';
+import { isKnownCurrency, toPesos, type PesoResult } from './pesos';
 
 export type BackupResult =
-  | { ok: true; state: StoredLedgerState; entries: number; bills: number; exportedAt?: string }
+  | { ok: true; state: StoredLedgerState; relabelled: number; entries: number; bills: number; exportedAt?: string }
   | { ok: false; message: string };
 
 type Item = Record<string, unknown>;
@@ -19,7 +19,6 @@ const isObject = (value: unknown): value is Item => typeof value === 'object' &&
 const isText = (value: unknown) => typeof value === 'string';
 const isId = (value: unknown) => typeof value === 'string' && value !== '';
 const isWhole = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0;
-const isCurrency = (value: unknown) => typeof value === 'string' && Object.hasOwn(CURRENCIES, value);
 const isType = (value: unknown) => value === 'income' || value === 'expense';
 
 const ENTRY_RULES: Rule[] = [
@@ -28,7 +27,7 @@ const ENTRY_RULES: Rule[] = [
   // Zero is allowed: v1.0's CSV import made zero entries from cells such as "0.0".
   ['an amount', (t) => isWhole(t.amountMinor)],
   ['a date', (t) => typeof t.date === 'string' && DATE.test(t.date)],
-  ['a currency', (t) => isCurrency(t.currency)],
+  ['a currency', (t) => isKnownCurrency(t.currency)],
   ['a name', (t) => isText(t.merchant)],
   ['an account', (t) => isText(t.account)],
   ['a bucket', (t) => isText(t.envelopeId)],
@@ -76,7 +75,7 @@ export function parseBackup(text: string): BackupResult {
   if (!isObject(file) || file.schemaVersion !== 1) return refuse(NOT_A_BACKUP);
 
   const { currency = 'PHP', envelopes, transactions, scheduledItems = [], exportedAt } = file;
-  if (!isCurrency(currency)) return refuse("This backup uses a currency we don't know.");
+  if (!isKnownCurrency(currency)) return refuse("This backup uses a currency we don't know.");
   if (!Array.isArray(transactions)) return refuse('The list of entries is missing from this file.');
   if (!Array.isArray(envelopes)) return refuse('The list of buckets is missing from this file.');
   if (!Array.isArray(scheduledItems)) return refuse("The scheduled bills in this file can't be read.");
@@ -96,9 +95,17 @@ export function parseBackup(text: string): BackupResult {
     scheduledItems
   } as unknown as StoredLedgerState;
 
+  let pesos: PesoResult;
+  try {
+    pesos = toPesos(state);
+  } catch (err) {
+    return refuse((err as Error).message);
+  }
+
   return {
     ok: true,
-    state,
+    state: pesos.state,
+    relabelled: pesos.relabelled,
     entries: transactions.length,
     bills: scheduledItems.length,
     ...(typeof exportedAt === 'string' && !Number.isNaN(Date.parse(exportedAt)) && { exportedAt })

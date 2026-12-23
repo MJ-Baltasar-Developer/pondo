@@ -1,5 +1,5 @@
 export type TransactionType = 'income' | 'expense';
-export type CurrencyCode = 'PHP' | 'USD' | 'EUR' | 'JPY';
+export type CurrencyCode = 'PHP';
 
 export interface Transaction {
   id: string;

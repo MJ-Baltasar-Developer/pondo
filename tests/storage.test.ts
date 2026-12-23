@@ -469,3 +469,48 @@ describe('the saver', () => {
     expect(merchantOf(await readMain())).toBe('theirs');
   });
 });
+
+describe('after the Sprint 1 review', () => {
+  const [entry] = V1_RECORD.transactions;
+  const bill = { id: 'b', title: 'Rent', dueDay: 1, type: 'expense', amountMinor: 1, envelopeId: 'bills', account: 'Cash', recurring: true };
+
+  it.each([
+    ['an entry amount', { ...V1_RECORD, transactions: [{ ...entry, amountMinor: 10.5 }] }],
+    ['a missing entry amount', { ...V1_RECORD, transactions: [{ ...entry, amountMinor: undefined }] }],
+    ['an entry date', { ...V1_RECORD, transactions: [{ ...entry, date: 5 }] }],
+    ['a limit', { ...V1_RECORD, envelopes: [{ ...V1_RECORD.envelopes[0], monthlyLimitMinor: '1000' }] }],
+    ['a bill amount', { ...V1_RECORD, scheduledItems: [{ ...bill, amountMinor: 0.1 }] }]
+  ])('treats %s the screen cannot show as damage', async (_, record) => {
+    await writeMain(record);
+    expect(await loadLedgerState()).toMatchObject({ status: 'failed', damaged: true });
+  });
+
+  it('opens odd values that v1.0 itself could save', async () => {
+    const { createdAt: _, ...undated } = entry;
+    const record = {
+      ...V1_RECORD,
+      transactions: [undated, { ...undated, id: 'x', amountMinor: 0, date: '' }, { ...entry, id: 'y', date: '2026-25-12' }],
+      scheduledItems: [{ ...bill, dueDay: null }]
+    };
+    await writeMain(record);
+    const result = await loadLedgerState();
+    expect(result.status).toBe('data');
+    if (result.status === 'data') expect(result.state.transactions.map((t) => t.createdAt)).toEqual(['', '', entry.createdAt]);
+  });
+
+  it('removes an older numbered fallback once the main save worked, so v1.0 used later keeps its entries', async () => {
+    writeFallback({ ...withMerchant('old'), rev: 3, savedAt: '2026-12-01T00:00:00.000Z' });
+    const result = await saveLedgerState(withMerchant('new'), { rev: 3, mainRev: 0 });
+    expect(result).toMatchObject({ status: 'saved', place: 'main' });
+    expect(readFallback()).toBeNull();
+    await writeMain(withMerchant('typed in v1.0'));
+    const loaded = await loadLedgerState();
+    expect(loaded.status === 'data' && loaded.state.transactions[0].merchant).toBe('typed in v1.0');
+  });
+
+  it('never removes a fallback it cannot compare', async () => {
+    writeFallback(withMerchant('unnumbered'));
+    await saveLedgerState(withMerchant('new'), { rev: 0, mainRev: 0 });
+    expect(readFallback()).not.toBeNull();
+  });
+});

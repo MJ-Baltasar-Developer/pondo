@@ -13,7 +13,7 @@
 - **Works 100% Offline**: Powered by IndexedDB + Service Worker with one-click `pondo-backup-YYYY-MM-DD.json` transfer between your phone and PC.
 
 Zero subscriptions. Zero cloud lock-in. Zero floating-point drift.  
-Built for real daily use — starting with **PHP (₱)** & Philippine e-wallet/bank CSV workflows (**GCash, Maya, BPI, BDO**) plus multi-currency support, and engineered using a **Research- & Results-Driven Agile SDLC**.
+Built for real daily use — starting with **PHP (₱)** & Philippine e-wallet/bank CSV workflows (**GCash, Maya, BPI, BDO**) with amounts in pesos only, and engineered using a **Research- & Results-Driven Agile SDLC**.
 
 ---
 

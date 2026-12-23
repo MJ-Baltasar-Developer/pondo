@@ -21,11 +21,10 @@ describe('Sprint 1 Invariant H1 — Exact Integer Minor-Unit Money Math', () => 
     expect(formatMinorUnits(exactSum, 'PHP')).toBe('₱1,000.00');
   });
 
-  it('formats multi-currency values cleanly (PHP, USD, EUR, JPY)', () => {
+  it('formats peso values cleanly', () => {
     expect(formatMinorUnits(125050, 'PHP')).toBe('₱1,250.50');
-    expect(formatMinorUnits(-50025, 'USD')).toBe('-$500.25');
-    expect(formatMinorUnits(9500, 'JPY')).toBe('¥9,500');
-    expect(formatMinorUnits(10000, 'EUR', { showSign: true })).toBe('+€100.00');
+    expect(formatMinorUnits(-50025, 'PHP')).toBe('-₱500.25');
+    expect(formatMinorUnits(10000, 'PHP', { showSign: true })).toBe('+₱100.00');
   });
 
   it('rejects malformed amounts and non-integer minor units', () => {
@@ -160,7 +159,7 @@ import { DEFAULT_SCHEDULED_ITEMS } from '../src/domain/defaults';
 
 describe('Sprint 3 Invariants — BrannyGoose Offline Receipt Parser & Money Q&A', () => {
   it('parses casual PH expense text into structured exact minor units offline', () => {
-    const parsed = parseReceiptOrText('Paid Meralco 3,250.50 via GCash', 'PHP', '2026-12-22');
+    const parsed = parseReceiptOrText('Paid Meralco 3,250.50 via GCash', '2026-12-22');
     expect(parsed).not.toBeNull();
     expect(parsed!.amountMinor).toBe(325050);
     expect(parsed!.type).toBe('expense');
@@ -170,7 +169,7 @@ describe('Sprint 3 Invariants — BrannyGoose Offline Receipt Parser & Money Q&A
   });
 
   it('detects income keywords and yesterday relative dates offline', () => {
-    const parsed = parseReceiptOrText('Received 15,000 freelance payout BPI yesterday', 'PHP', '2026-12-22');
+    const parsed = parseReceiptOrText('Received 15,000 freelance payout BPI yesterday', '2026-12-22');
     expect(parsed).not.toBeNull();
     expect(parsed!.type).toBe('income');
     expect(parsed!.amountMinor).toBe(1500000);
@@ -180,9 +179,9 @@ describe('Sprint 3 Invariants — BrannyGoose Offline Receipt Parser & Money Q&A
 
   it('answers everyday money questions deterministically without internet or Ollama', () => {
     const summary = computeLedgerSummary([], DEFAULT_ENVELOPES, '2026-12');
-    const billReply = answerMoneyQuestionOffline('What bills are coming up?', summary, DEFAULT_SCHEDULED_ITEMS, [], 'PHP');
+    const billReply = answerMoneyQuestionOffline('What bills are coming up?', summary, DEFAULT_SCHEDULED_ITEMS, []);
     expect(billReply).toContain('Meralco');
-    const foodReply = answerMoneyQuestionOffline('How much is left for food?', summary, DEFAULT_SCHEDULED_ITEMS, [], 'PHP');
+    const foodReply = answerMoneyQuestionOffline('How much is left for food?', summary, DEFAULT_SCHEDULED_ITEMS, []);
     expect(foodReply).toContain('Food & Groceries');
   });
 });

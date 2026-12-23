@@ -7,10 +7,7 @@ interface CurrencyMeta {
 }
 
 export const CURRENCIES: Record<CurrencyCode, CurrencyMeta> = {
-  PHP: { symbol: '₱', decimals: 2, locale: 'en-PH' },
-  USD: { symbol: '$', decimals: 2, locale: 'en-US' },
-  EUR: { symbol: '€', decimals: 2, locale: 'de-DE' },
-  JPY: { symbol: '¥', decimals: 0, locale: 'ja-JP' }
+  PHP: { symbol: '₱', decimals: 2, locale: 'en-PH' }
 };
 
 /**
@@ -19,24 +16,23 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyMeta> = {
  */
 export function parseToMinorUnits(input: string, currency: CurrencyCode = 'PHP'): number {
   const { decimals } = CURRENCIES[currency];
-  const cleaned = input.replace(/[₱$€¥,\s]/g, '').trim();
+  if (/[$€¥]/.test(input)) {
+    throw new Error(`Pondo uses pesos only. Type the amount without $, € or ¥: "${input}"`);
+  }
+  const cleaned = input.replace(/[₱\s]/g, '');
   if (!cleaned) {
     throw new Error('Amount cannot be empty');
   }
 
-  const match = cleaned.match(/^([+-]?)(\d+)(?:\.(\d*))?$/);
+  // Commas only between groups of three, so that "12,50" is not read as 1,250.
+  const match = cleaned.match(/^([+-]?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d*))?$/);
   if (!match) {
-    throw new Error(`Invalid monetary amount: "${input}"`);
+    throw new Error(`We can't read "${input}" as an amount. Use a period for centavos, like 12.50.`);
   }
 
   const sign = match[1] === '-' ? -1 : 1;
-  const wholePart = match[2];
+  const wholePart = match[2].replace(/,/g, '');
   const fracRaw = match[3] ?? '';
-
-  if (decimals === 0) {
-    const roundedExtra = fracRaw.length > 0 && Number(fracRaw[0]) >= 5 ? 1 : 0;
-    return sign * (Number.parseInt(wholePart, 10) + roundedExtra);
-  }
 
   // Pad or round half-up purely on integer digits
   const padded = fracRaw.padEnd(decimals + 1, '0');
@@ -52,11 +48,11 @@ export function parseToMinorUnits(input: string, currency: CurrencyCode = 'PHP')
 }
 
 /**
- * Minor units as plain text for an edit box: 1000000 PHP is "10000", 1050 is "10.50".
+ * Minor units as plain text for an edit box: 1000000 is "10000", 1050 is "10.50".
  * `parseToMinorUnits` reads it back as the same number.
  */
-export function formatForInput(amountMinor: number, currency: CurrencyCode = 'PHP'): string {
-  const { decimals } = CURRENCIES[currency];
+export function formatForInput(amountMinor: number): string {
+  const { decimals } = CURRENCIES.PHP;
   const abs = Math.abs(amountMinor);
   const scale = 10 ** decimals;
   const frac = abs % scale;
@@ -80,10 +76,6 @@ export function formatMinorUnits(
   const isNegative = amountMinor < 0;
   const abs = Math.abs(amountMinor);
   const sign = isNegative ? '-' : options.showSign && amountMinor > 0 ? '+' : '';
-
-  if (decimals === 0) {
-    return `${sign}${symbol}${abs.toLocaleString('en-US')}`;
-  }
 
   const scale = 10 ** decimals;
   const whole = Math.floor(abs / scale);

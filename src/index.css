@@ -2172,6 +2172,7 @@ kbd {
 }
 
 .storage-notice {
+  flex-wrap: wrap;
   position: fixed;
   top: 12px;
   left: 50%;
@@ -2228,22 +2229,7 @@ kbd {
   justify-content: space-between;
 }
 
-/* Why the currency menu is disabled */
-.lock-note {
-  /* Fills its own row without making the header wider. */
-  width: 0;
-  min-width: 100%;
-  font-size: 11.5px;
-  color: var(--muted);
-  text-align: right;
-}
-
-.phone-frame .lock-note {
-  margin: 0 4px 10px;
-  text-align: left;
-}
-
-/* Keeps the currency menu on the screen on narrow phones. */
+/* Keeps the header controls on the screen on narrow phones. */
 .phone-header,
 .phone-header-ctrls {
   flex-wrap: wrap;

@@ -32,7 +32,7 @@ The review found the core sound: saves and undo copies are written together, out
 **Fix.** Keep the work, and fix findings 1 to 4 before anything reaches `main`. Findings 5 and 6 are small enough to fix at the same time.
 
 ### Decision
-On 2026-12-24 the user chose **pesos only** instead of repairing the currency lock. Tasks 10 to 12 cover that and the other findings.
+On 2026-12-24 the user chose **pesos only** instead of repairing the currency lock. Tasks 10 to 12 cover that and the other findings. All six findings are fixed; see Sprint 1b in Chapter 4. The fixes have not had their own independent review yet.
 
 ### Retro
 1. **Compare old and new directly.** Findings 1, 2 and 3 appear only when v1.0 data or v1.0 results meet the new code. A test that runs the same CSV files through both versions would have caught two of them.

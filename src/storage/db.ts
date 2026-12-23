@@ -1,4 +1,4 @@
-import { CURRENCIES } from '../domain/money';
+import { isKnownCurrency } from '../domain/pesos';
 import type { CurrencyCode, Envelope, LedgerSnapshot, ScheduledItem, Transaction } from '../domain/types';
 
 const DB_NAME = 'localledger-db';
@@ -116,18 +116,33 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-// Deliberately shallow: v1.0 could restore loosely checked backups, and those must still open.
+const isAmount = (value: unknown) => Number.isSafeInteger(value);
+
+/** Only what the screens cannot work without. */
+function isShowableEntry(t: unknown): boolean {
+  return (
+    isObject(t) &&
+    isAmount(t.amountMinor) &&
+    typeof t.date === 'string' &&
+    typeof t.merchant === 'string' &&
+    typeof t.account === 'string' &&
+    (t.createdAt === undefined || typeof t.createdAt === 'string')
+  );
+}
+
+// Checks no more than that: v1.0 could restore loosely checked backups, and those must still open.
 function isStoredRecord(value: unknown): value is StoredRecord {
   return (
     isObject(value) &&
     value.schemaVersion === 1 &&
-    typeof value.currency === 'string' &&
-    Object.hasOwn(CURRENCIES, value.currency) &&
+    // Old records may name another currency; `toPesos` deals with that after loading.
+    isKnownCurrency(value.currency) &&
     Array.isArray(value.envelopes) &&
-    value.envelopes.every(isObject) &&
+    value.envelopes.every((e) => isObject(e) && isAmount(e.monthlyLimitMinor)) &&
     Array.isArray(value.transactions) &&
-    value.transactions.every(isObject) &&
-    (value.scheduledItems === undefined || Array.isArray(value.scheduledItems)) &&
+    value.transactions.every(isShowableEntry) &&
+    (value.scheduledItems === undefined ||
+      (Array.isArray(value.scheduledItems) && value.scheduledItems.every((s) => isObject(s) && isAmount(s.amountMinor)))) &&
     (value.rev === undefined || Number.isSafeInteger(value.rev))
   );
 }
@@ -138,10 +153,16 @@ class DamagedCopy extends Error {
   }
 }
 
+/** Entries are sorted by created time, so one without it gets an empty one. */
+function withCreatedTimes(state: StoredLedgerState): StoredLedgerState {
+  if (state.transactions.every((t) => typeof t.createdAt === 'string')) return state;
+  return { ...state, transactions: state.transactions.map((t) => ({ ...t, createdAt: t.createdAt ?? '' })) };
+}
+
 function toCopy(source: LedgerCopy['source'], value: unknown): LedgerCopy {
   if (!isStoredRecord(value)) throw new Error(`The ${source} copy has an unexpected shape.`);
   const { rev = 0, savedAt, ...state } = value;
-  return { source, state, rev, savedAt };
+  return { source, state: withCreatedTimes(state), rev, savedAt };
 }
 
 async function readRaw(key: string): Promise<unknown> {
@@ -183,7 +204,7 @@ async function readPrevious(): Promise<{ previous?: UndoRecord }> {
       typeof value.savedAt === 'string' &&
       isStoredRecord(value.state)
     ) {
-      return { previous: { reason: value.reason, savedAt: value.savedAt, state: value.state } };
+      return { previous: { reason: value.reason, savedAt: value.savedAt, state: withCreatedTimes(value.state) } };
     }
   } catch {
     // no Undo
@@ -395,6 +416,19 @@ function backupRevOr(fallback: number): number {
 }
 
 /**
+ * After a good main save, removes a numbered fallback that is older. Otherwise v1.0, which writes no
+ * numbers, could save new entries that would later lose to it. Anything it cannot compare stays.
+ */
+function dropOlderBackup(savedRev: number): void {
+  try {
+    const rev = readBackupCopy()?.rev;
+    if (rev && rev < savedRev) localStorage.removeItem(LS_FALLBACK_KEY);
+  } catch {
+    // damaged or unreadable: leave it alone
+  }
+}
+
+/**
  * Saves only if nobody else has saved since `base`. `undo` is written in the same transaction,
  * and is not kept when the save has to go to the fallback (`place: 'backup'`). Never throws.
  */
@@ -424,7 +458,9 @@ export async function saveLedgerState(
         }
       };
     });
-    return stale ? { status: 'stale' } : { status: 'saved', place: 'main', base: { rev, mainRev: rev } };
+    if (stale) return { status: 'stale' };
+    dropOlderBackup(rev);
+    return { status: 'saved', place: 'main', base: { rev, mainRev: rev } };
   } catch {
     try {
       // Reading first also stops us from writing over a fallback we cannot understand.

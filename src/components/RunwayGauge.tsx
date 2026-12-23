@@ -1,20 +1,18 @@
 import { useState } from 'react';
 import { formatMinorUnits } from '../domain/money';
-import type { CurrencyCode } from '../domain/types';
 import { IconSliders } from './Icons';
 
 interface Props {
   runwayMonths: number | null;
   netBalanceMinor: number;
   essentialBurnMinor: number;
-  currency: CurrencyCode;
 }
 
 /**
  * Playful 12-capsule visual "Safety Cushion" battery meter with an interactive
  * "What-If" savings slider so everyday users can see how cutting expenses grows their safety net.
  */
-export function RunwayGauge({ runwayMonths, netBalanceMinor, essentialBurnMinor, currency }: Props) {
+export function RunwayGauge({ runwayMonths, netBalanceMinor, essentialBurnMinor }: Props) {
   const [cutPct, setCutPct] = useState(0);
 
   const adjustedBurn =
@@ -72,7 +70,7 @@ export function RunwayGauge({ runwayMonths, netBalanceMinor, essentialBurnMinor,
           <span>months</span>
         </div>
         <div className="runway-burn">
-          Monthly needs: <strong>{formatMinorUnits(adjustedBurn || essentialBurnMinor, currency)}</strong>
+          Monthly needs: <strong>{formatMinorUnits(adjustedBurn || essentialBurnMinor)}</strong>
         </div>
       </div>
 

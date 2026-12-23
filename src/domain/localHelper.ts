@@ -1,5 +1,5 @@
 import { parseToMinorUnits, formatMinorUnits } from './money';
-import type { CurrencyCode, LedgerSummary, ScheduledItem, Transaction, TransactionType } from './types';
+import type { LedgerSummary, ScheduledItem, Transaction, TransactionType } from './types';
 
 export interface ParsedQuickText {
   merchant: string;
@@ -31,26 +31,20 @@ function inferEnvelope(text: string): string {
 /**
  * 100% offline natural-text & receipt snippet parser (works with zero AI setup).
  * Example: "Paid Meralco 3,250.50 via GCash" or "Received 15,000 freelance BPI"
+ * Throws, with words for the user, when the amount cannot be read safely.
  */
 export function parseReceiptOrText(
   rawText: string,
-  currency: CurrencyCode,
   todayIso: string
 ): ParsedQuickText | null {
   const text = rawText.trim();
   if (!text) return null;
 
-  // Match first realistic monetary number (with optional currency symbol & commas)
-  const amtMatch = text.match(/(?:[₱$€¥]|PHP\s*)?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?/i);
+  // The whole first number, so that "12,50" is refused rather than read as 12. Foreign signs are kept for the same reason.
+  const amtMatch = text.match(/(?:(?:[₱$€¥]|PHP)\s*)?\d+(?:[.,]\d+)*[$€¥]?/i);
   if (!amtMatch) return null;
 
-  const rawNum = amtMatch[0].replace(/PHP/gi, '').trim();
-  let amountMinor = 0;
-  try {
-    amountMinor = Math.abs(parseToMinorUnits(rawNum, currency));
-  } catch {
-    return null;
-  }
+  const amountMinor = parseToMinorUnits(amtMatch[0].replace(/PHP/i, ''));
   if (amountMinor <= 0) return null;
 
   const isIncome = /\b(received|salary|payday|income|payout|paid me|refund|earned|bonus)\b/i.test(text);
@@ -102,8 +96,7 @@ export function answerMoneyQuestionOffline(
   question: string,
   summary: LedgerSummary,
   scheduledItems: readonly ScheduledItem[],
-  transactions: readonly Transaction[],
-  currency: CurrencyCode
+  transactions: readonly Transaction[]
 ): string {
   const q = question.toLowerCase();
 
@@ -111,7 +104,7 @@ export function answerMoneyQuestionOffline(
     const bills = scheduledItems.filter((s) => s.type === 'expense');
     if (bills.length === 0) return 'You have no upcoming bills scheduled right now. You can add them anytime in the Calendar tab!';
     const list = bills
-      .map((b) => `${b.title} (${formatMinorUnits(b.amountMinor, currency)} on Day ${b.dueDay})`)
+      .map((b) => `${b.title} (${formatMinorUnits(b.amountMinor)} on Day ${b.dueDay})`)
       .join(', ');
     return `Here are your scheduled monthly bills: ${list}.`;
   }
@@ -122,24 +115,24 @@ export function answerMoneyQuestionOffline(
     );
     if (matched) {
       if (matched.isOverBudget) {
-        return `Your ${matched.envelope.name} bucket is over by ${formatMinorUnits(Math.abs(matched.remainingMinor), currency)} (${matched.percentUsed}% used).`;
+        return `Your ${matched.envelope.name} bucket is over by ${formatMinorUnits(Math.abs(matched.remainingMinor))} (${matched.percentUsed}% used).`;
       }
-      return `You still have ${formatMinorUnits(matched.remainingMinor, currency)} left in ${matched.envelope.name} (${matched.percentUsed}% used so far).`;
+      return `You still have ${formatMinorUnits(matched.remainingMinor)} left in ${matched.envelope.name} (${matched.percentUsed}% used so far).`;
     }
   }
 
   if (/cushion|runway|safe|emergency|months/.test(q)) {
     if (summary.runwayMonths === null) {
-      return `You have ${formatMinorUnits(summary.netBalanceMinor, currency)} safe with no monthly bills logged yet.`;
+      return `You have ${formatMinorUnits(summary.netBalanceMinor)} safe with no monthly bills logged yet.`;
     }
-    return `Your current balance of ${formatMinorUnits(summary.netBalanceMinor, currency)} gives you about ${summary.runwayMonths.toFixed(1)} months of rainy-day safety cushion.`;
+    return `Your current balance of ${formatMinorUnits(summary.netBalanceMinor)} gives you about ${summary.runwayMonths.toFixed(1)} months of rainy-day safety cushion.`;
   }
 
   if (/biggest|most|top|highest/.test(q)) {
     const expenses = transactions.filter((t) => t.type === 'expense');
     if (expenses.length === 0) return 'You have not logged any expenses yet!';
     const top = [...expenses].sort((a, b) => b.amountMinor - a.amountMinor)[0];
-    return `Your biggest single expense so far is ${top.merchant} for ${formatMinorUnits(top.amountMinor, currency)} (${top.account} on ${top.date}).`;
+    return `Your biggest single expense so far is ${top.merchant} for ${formatMinorUnits(top.amountMinor)} (${top.account} on ${top.date}).`;
   }
 
   // Friendly overall month check-in
@@ -147,7 +140,7 @@ export function answerMoneyQuestionOffline(
     summary.monthIncomeMinor > 0
       ? Math.max(0, Math.round(((summary.monthIncomeMinor - summary.monthExpenseMinor) / summary.monthIncomeMinor) * 100))
       : 0;
-  return `This month you brought in ${formatMinorUnits(summary.monthIncomeMinor, currency)} and spent ${formatMinorUnits(summary.monthExpenseMinor, currency)} (${savedPct}% kept safe). Your total balance right now is ${formatMinorUnits(summary.netBalanceMinor, currency)}.`;
+  return `This month you brought in ${formatMinorUnits(summary.monthIncomeMinor)} and spent ${formatMinorUnits(summary.monthExpenseMinor)} (${savedPct}% kept safe). Your total balance right now is ${formatMinorUnits(summary.netBalanceMinor)}.`;
 }
 
 /** Optional local Ollama health check (gracefully returns null when unavailable). */
@@ -169,15 +162,14 @@ export async function checkLocalOllama(): Promise<string[] | null> {
 export async function askLocalOllama(
   model: string,
   question: string,
-  summary: LedgerSummary,
-  currency: CurrencyCode
+  summary: LedgerSummary
 ): Promise<string> {
   const context = `User's private monthly summary (${summary.month}):
-- Balance: ${formatMinorUnits(summary.netBalanceMinor, currency)}
-- Money In: ${formatMinorUnits(summary.monthIncomeMinor, currency)}
-- Money Spent: ${formatMinorUnits(summary.monthExpenseMinor, currency)}
+- Balance: ${formatMinorUnits(summary.netBalanceMinor)}
+- Money In: ${formatMinorUnits(summary.monthIncomeMinor)}
+- Money Spent: ${formatMinorUnits(summary.monthExpenseMinor)}
 - Safety Cushion: ${summary.runwayMonths === null ? 'Unlimited' : `${summary.runwayMonths} months`}
-- Buckets: ${summary.envelopeRollups.map((r) => `${r.envelope.name}: spent ${formatMinorUnits(r.spentMinor, currency)} of ${formatMinorUnits(r.envelope.monthlyLimitMinor, currency)}`).join('; ')}`;
+- Buckets: ${summary.envelopeRollups.map((r) => `${r.envelope.name}: spent ${formatMinorUnits(r.spentMinor)} of ${formatMinorUnits(r.envelope.monthlyLimitMinor)}`).join('; ')}`;
 
   const res = await fetch('http://localhost:11434/api/generate', {
     method: 'POST',

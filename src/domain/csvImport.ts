@@ -162,7 +162,10 @@ const MONEY_IN = ['credit', 'credits', 'deposit', 'deposits', 'income', 'money i
 
 const isDate = (h: Header) => hasPhrase(h, ['date']);
 const isBalance = (h: Header) => hasPhrase(h, ['balance']);
-const canHoldMoney = (h: Header) => !isDate(h) && !isBalance(h);
+// "Debit Account" or "Credit Reference No" holds a number that names something, not money.
+const isLabel = (h: Header) =>
+  hasPhrase(h, ['account', 'accounts', 'acct', 'number', 'no', 'ref', 'reference', 'id', 'code', 'type', 'indicator']);
+const canHoldMoney = (h: Header) => !isDate(h) && !isBalance(h) && !isLabel(h);
 // "in" and "out" are too common to count unless they are the whole header.
 const saysOut = (h: Header) => hasPhrase(h, MONEY_OUT) || h.words.join(' ') === 'out';
 const saysIn = (h: Header) => hasPhrase(h, MONEY_IN) || h.words.join(' ') === 'in';
@@ -191,23 +194,27 @@ const AMOUNT_RANKS: Ranks = [
   (h) => isOther(h) && hasPhrase(h, ['php'])
 ];
 
-/** Description and account: an exact name wins, then the order of the words listed. */
-const textRanks = (names: string[]): Ranks => [
-  (h) => isOther(h) && names.includes(h.words.join(' ')),
-  ...names.map((name) => (h: Header) => isOther(h) && hasPhrase(h, [name]))
-];
-
-const DESCRIPTION_RANKS = textRanks(['description', 'merchant', 'details', 'particulars', 'narrative', 'note', 'notes', 'name']);
-const ACCOUNT_RANKS = textRanks(['account', 'wallet', 'bank']);
+/**
+ * Description and account columns are chosen exactly as v1.0 chose them, substrings and all, so that
+ * rows imported then still have the same fingerprint. Do not tighten this.
+ */
+function findTextCol(labels: string[], candidates: string[]): number {
+  const lower = labels.map((l) => l.toLowerCase().trim());
+  for (const c of candidates) {
+    const i = lower.findIndex((l) => l.includes(c));
+    if (i !== -1) return i;
+  }
+  return -1;
+}
 
 /**
- * Returns the column index, or -1 when none fits. When two fit equally well it throws if the column
- * has a `job` that must not be guessed (date or money), and otherwise takes the first.
+ * Returns the column index, or -1 when none fits. When two fit equally well it throws, because a
+ * date or money column must not be guessed.
  */
-function findCol(headers: Header[], ranks: Ranks, job?: string): number {
+function findCol(headers: Header[], ranks: Ranks, job: string): number {
   for (const fits of ranks) {
     const hits = headers.flatMap((h, i) => (fits(h) ? [i] : []));
-    if (hits.length === 1 || (hits.length > 1 && !job)) return hits[0];
+    if (hits.length === 1) return hits[0];
     if (hits.length > 1) {
       const names = hits.map((i) => `"${headers[i].label}"`).join(' and ');
       throw new ColumnProblem(
@@ -219,6 +226,24 @@ function findCol(headers: Header[], ranks: Ranks, job?: string): number {
 }
 
 class ColumnProblem extends Error {}
+
+// Signs are looked for in the label as written; codes and names among its words.
+const OTHER_CURRENCY_SIGN = /[$€¥£₩₫฿₹]/;
+const OTHER_CURRENCIES = [
+  'usd', 'eur', 'jpy', 'sgd', 'gbp', 'aud', 'hkd', 'cad', 'chf', 'nzd', 'cny', 'rmb', 'twd', 'krw',
+  'thb', 'myr', 'idr', 'vnd', 'inr', 'aed', 'sar', 'qar', 'kwd', 'dollar', 'dollars', 'euro', 'euros', 'yen'
+];
+
+const CURRENCY_COLUMN = ['currency', 'ccy'];
+
+/** Throws when a column that will be read as money is in another currency. */
+function requirePesos(header: Header) {
+  if (OTHER_CURRENCY_SIGN.test(header.label) || hasPhrase(header, OTHER_CURRENCIES)) {
+    throw new ColumnProblem(
+      `The column "${header.label}" is in another currency. Pondo reads pesos only, so convert the amounts to pesos first.`
+    );
+  }
+}
 
 /** Decides which column does which job, or throws a ColumnProblem. */
 function mapColumns(labels: string[]) {
@@ -248,23 +273,46 @@ function mapColumns(labels: string[]) {
     }
   }
 
+  for (const i of [debit, credit, amount]) {
+    if (i >= 0) requirePesos(headers[i]);
+  }
+
+  const account = findTextCol(labels, ['account', 'wallet', 'bank']);
+  // v1.0 fell back to the second column when no header named a description.
+  const named = findTextCol(labels, ['description', 'merchant', 'details', 'particulars', 'narrative', 'note', 'name']);
+  const v1Description = named < 0 ? 1 : named;
+  // That can be an amount, a date or an account, which makes different purchases look the same.
+  // Then the first column with no other job is used, if there is one.
+  const isFree = (i: number) =>
+    ![date, debit, credit, amount, account].includes(i) && isOther(headers[i]) && !hasPhrase(headers[i], CURRENCY_COLUMN);
+  const free = headers.findIndex((_, i) => isFree(i));
+  const description = free < 0 || (headers[v1Description] && isFree(v1Description)) ? v1Description : free;
+
   return {
     date,
     debit,
     credit,
     amount,
-    description: findCol(headers, DESCRIPTION_RANKS),
-    account: findCol(headers, ACCOUNT_RANKS)
+    description,
+    v1Description,
+    account,
+    currency: headers.findIndex((h) => hasPhrase(h, CURRENCY_COLUMN))
   };
 }
 
 /** Reads a signed amount cell. An empty cell or a lone dash is zero. */
 function parseCell(raw: string, currency: CurrencyCode): number {
-  const s = raw.replace(/PHP|[₱$€¥\s]/gi, '');
+  const s = raw.replace(/PHP|[₱\s]/gi, '');
   if (s === '' || s === '-') return 0;
   // Accounting negatives: (1,234.50) and 1,234.50-
   const negative = s.match(/^\(([\d.,]+)\)$/) ?? s.match(/^([\d.,]+)-$/);
-  return negative ? -parseToMinorUnits(negative[1], currency) : parseToMinorUnits(s, currency);
+  const number = negative ? negative[1] : s;
+  // Commas may only separate thousands: "12,50" and "1.234,50" must not become 1250 and 1.23.
+  if (!/^[+-]?([1-9]\d{0,2}(,\d{3})+|\d+)(\.\d*)?$/.test(number)) {
+    throw new Error(`Unreadable amount: "${raw}"`);
+  }
+  const minor = parseToMinorUnits(number, currency);
+  return negative ? -minor : minor;
 }
 
 /** Like parseCell, but an unreadable cell counts as zero. */
@@ -274,6 +322,18 @@ function readableCell(raw: string, currency: CurrencyCode): number {
   } catch {
     return 0;
   }
+}
+
+const DIRECTION_WORDS = new Set([
+  'dr', 'cr', 'd', 'c', 'debit', 'credit', 'debited', 'credited', 'in', 'out', 'money in', 'money out'
+]);
+
+/** The column, other than the amount, that says in words which way the money went; or -1. */
+function findDirectionWordCol([headers, ...rows]: string[][], amount: number): number {
+  return headers.findIndex((_, i) => {
+    const values = rows.map((cols) => (cols[i] ?? '').toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    return i !== amount && values.length > 0 && values.every((v) => DIRECTION_WORDS.has(v));
+  });
 }
 
 function presetToAccount(preset: Exclude<CsvPreset, 'auto'>): string {
@@ -330,6 +390,13 @@ export function parseCsvForImport(
 
   // With one amount column, a minus sign is the only thing that marks money out.
   if (columns.amount >= 0) {
+    const words = findDirectionWordCol(matrix, columns.amount);
+    if (words >= 0) {
+      return stopped(
+        `This file marks money in and out with words in "${matrix[0][words]}", which Pondo cannot read yet. Put a minus sign on money out, or use separate "Debit" and "Credit" columns.`
+      );
+    }
+
     const values = matrix.slice(1).map((cols) => readableCell(cols[columns.amount] ?? '', currency));
     if (values.some((v) => v > 0) && !values.some((v) => v < 0)) {
       return stopped(
@@ -353,6 +420,12 @@ export function parseCsvForImport(
     try {
       const isoDate = normalizeDate(cols[columns.date] ?? '');
       if (!isoDate) {
+        skippedErrors++;
+        continue;
+      }
+
+      const rowCurrency = (cols[columns.currency] ?? '').trim();
+      if (rowCurrency && !/^(php|₱|pesos?|philippine pesos?)$/i.test(rowCurrency)) {
         skippedErrors++;
         continue;
       }
@@ -384,7 +457,17 @@ export function parseCsvForImport(
         account
       });
 
-      const isDuplicate = existingFingerprints.has(fingerprint) || seenInBatch.has(fingerprint);
+      // The same row as v1.0 would have saved it, so that importing an old file again adds nothing.
+      const v1Fingerprint = computeTransactionFingerprint({
+        date: isoDate,
+        type,
+        amountMinor,
+        merchant: cols[columns.v1Description] || 'Imported Entry',
+        account
+      });
+
+      const isDuplicate =
+        existingFingerprints.has(fingerprint) || existingFingerprints.has(v1Fingerprint) || seenInBatch.has(fingerprint);
       seenInBatch.add(fingerprint);
 
       const transaction: Transaction = {

@@ -46,5 +46,32 @@ New tests were written first and failed before each fix.
 - A browser with no working storage at all cannot open Pondo, because nothing could be saved.
 - People using v1.0 in a browser will not get these fixes until task 09 updates the offline cache.
 
+## Sprint 1b: fixes after the review
+Date: 2026-12-24. Tasks 10 to 12. Other currencies were removed by the user's decision.
+
+### Delivered
+| Finding | Result |
+| --- | --- |
+| 1. The currency lock trapped old ledgers | No menu and no lock. Old peso amounts show correctly. Entries typed in another currency keep their number, with one message. |
+| 2. Lost descriptions and entries | Descriptions are kept wherever the column is, and both purchases import |
+| 3. Doubled imports | Files imported in v1.0 are recognised |
+| 4. Wrong amounts from some files | Account numbers, debit/credit words, other currencies and "12,50" are refused or skipped with a reason |
+| 5. Blank page | Records the screen cannot show lead to the Retry screen |
+| 6. Old records coming back | An older numbered fallback is removed after a good save |
+
+### Evidence
+| Check | Command | Result |
+| --- | --- | --- |
+| Automated tests | `npm test` | 337 of 337 pass |
+| Type check and build | `npm run build` | No errors |
+| Comparison with v1.0 | 16 CSV files run through the real v1.0 code, kept in `tests/fixtures` | Same descriptions, accounts and duplicate marks |
+| A real v1.0 ledger left on yen, with one yen entry | Made in v1.0 and opened in the new version in Chrome | ₱100.50 and ₱5,000.00 shown, converted once, message shown once |
+| Undo, "Remarks" import, DR/CR file, "12,50", damaged amount | Chrome, desktop and phone sizes | All as designed, no page errors |
+
+### Still open
+- Bucket limits typed while v1.0 was set to yen may be 100 times too small. Pondo cannot tell, so it asks the person to check.
+- Two identical purchases on one day, with the same description, still look like duplicates.
+- The points under "Not proven yet" in Sprint 1 still apply.
+
 ## Small fixes
 None.

@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
 import { DEFAULT_ACCOUNTS } from '../domain/defaults';
 import { formatMinorUnits, parseToMinorUnits } from '../domain/money';
-import type { CurrencyCode, Envelope, ScheduledItem, Transaction, TransactionType } from '../domain/types';
+import type { Envelope, ScheduledItem, Transaction, TransactionType } from '../domain/types';
 import { EnvelopeIcon, IconCalendar, IconCheck, IconClock, IconPlus, IconWallet } from './Icons';
 
 interface Props {
   selectedMonth: string; // YYYY-MM
-  currency: CurrencyCode;
   envelopes: readonly Envelope[];
   transactions: readonly Transaction[];
   scheduledItems: readonly ScheduledItem[];
@@ -20,7 +19,6 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function CashflowCalendar({
   selectedMonth,
-  currency,
   envelopes,
   transactions,
   scheduledItems,
@@ -82,7 +80,7 @@ export function CashflowCalendar({
     e.preventDefault();
     setSchedError(null);
     try {
-      const minor = parseToMinorUnits(schedAmount, currency);
+      const minor = parseToMinorUnits(schedAmount);
       if (minor <= 0) {
         setSchedError('Enter an amount greater than zero.');
         return;
@@ -273,7 +271,7 @@ export function CashflowCalendar({
                   </div>
                   <div className="tx-right">
                     <span className={`tx-amount mono ${item.type === 'income' ? 'txt-green' : 'txt-amber'}`}>
-                      {formatMinorUnits(item.amountMinor, currency)}
+                      {formatMinorUnits(item.amountMinor)}
                     </span>
                     <button
                       type="button"
@@ -320,7 +318,7 @@ export function CashflowCalendar({
                   </div>
                   <span className={`tx-amount mono ${tx.type === 'income' ? 'txt-green' : 'txt-coral'}`}>
                     {tx.type === 'income' ? '+' : '−'}
-                    {formatMinorUnits(tx.amountMinor, currency)}
+                    {formatMinorUnits(tx.amountMinor)}
                   </span>
                 </div>
               ))}

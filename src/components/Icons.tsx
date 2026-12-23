@@ -84,9 +84,6 @@ export const IconSearch = (p: IconProps) => (
 export const IconSliders = (p: IconProps) => (
   <Svg {...p}><path d="M4 7h16M4 17h16" /><circle cx="9" cy="7" r="2.2" fill="var(--surface)" /><circle cx="15" cy="17" r="2.2" fill="var(--surface)" /></Svg>
 );
-export const IconGlobe = (p: IconProps) => (
-  <Svg {...p}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></Svg>
-);
 export const IconMessage = (p: IconProps) => (
   <Svg {...p}><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 1 1 18 0Z" /></Svg>
 );

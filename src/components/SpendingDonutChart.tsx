@@ -1,18 +1,17 @@
 import { useState } from 'react';
 import { formatMinorUnits } from '../domain/money';
-import type { CurrencyCode, EnvelopeRollup } from '../domain/types';
+import type { EnvelopeRollup } from '../domain/types';
 import { EnvelopeIcon, IconWallet } from './Icons';
 
 interface Props {
   rollups: readonly EnvelopeRollup[];
   totalExpenseMinor: number;
-  currency: CurrencyCode;
 }
 
 /**
  * Interactive Material 3 Expressive Donut Chart with clean SVG icons.
  */
-export function SpendingDonutChart({ rollups, totalExpenseMinor, currency }: Props) {
+export function SpendingDonutChart({ rollups, totalExpenseMinor }: Props) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const activeSlices = rollups.filter((r) => r.spentMinor > 0);
@@ -81,12 +80,12 @@ export function SpendingDonutChart({ rollups, totalExpenseMinor, currency }: Pro
                 </span>
                 <strong className="donut-big">{focused.pct}%</strong>
                 <span className="donut-sub">{focused.item.envelope.name.split(' ')[0]}</span>
-                <span className="donut-amt">{formatMinorUnits(focused.item.spentMinor, currency)}</span>
+                <span className="donut-amt">{formatMinorUnits(focused.item.spentMinor)}</span>
               </>
             ) : (
               <>
                 <span className="donut-icon"><IconWallet size={18} /></span>
-                <strong className="donut-big">{formatMinorUnits(totalExpenseMinor, currency)}</strong>
+                <strong className="donut-big">{formatMinorUnits(totalExpenseMinor)}</strong>
                 <span className="donut-sub">Spent this month</span>
               </>
             )}
