@@ -45,6 +45,17 @@ The database name, store and keys do not change, so v1.0 data opens as it is.
   - two columns fit the same job equally well, or
   - there is one amount column and no negative values, because money in and money out cannot be told apart.
 
+### Update after the Sprint 1 review: pesos only
+This replaces the currency rule above. It was the user's decision on 2026-12-24.
+
+- The currency menus and the lock are removed. Pondo reads, shows and saves pesos.
+- **Old ledgers set to another currency** open as pesos. In v1.0, changing the currency changed only the label, so entries marked PHP already hold the right amount.
+- **Entries that were typed in another currency** keep the number the person saw: ¥5,000 becomes ₱5,000.00, and $10.00 becomes ₱10.00. Pondo says so once, and Undo keeps the records from before. Nothing is converted by exchange rate.
+- **Bucket limits and bills** have no currency of their own, so they stay as stored. The message asks the person to check them.
+- The same rules apply when restoring an old backup.
+- Commas must separate thousands. "1,234.50" is fine, and "12,50" is refused instead of being read as 1,250.
+- **CSV:** description and account columns are chosen exactly as in v1.0, so nothing is lost and old imports are still recognised as duplicates. Files in another currency, and files with a debit/credit word column, are refused with a reason. Account and reference numbers are never amounts.
+
 ## How we test it
 | Test point | What it catches | What it misses |
 | --- | --- | --- |
@@ -84,4 +95,5 @@ The last row is **fault 9**, found while planning. It joins the scope with this 
 | Sprint | Tasks | Result |
 | --- | --- | --- |
 | 1: Safe app | 01 to 06 | Faults 1 to 7 fixed on the branch |
+| 1b: Fixes after the review | 10 to 12 | The findings in Chapter 5 fixed, pesos only |
 | 2: Safe releases | 07 to 09 | Faults 8 and 9 fixed, then one release |

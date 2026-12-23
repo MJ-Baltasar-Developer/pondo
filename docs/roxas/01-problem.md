@@ -46,7 +46,11 @@ The developer and their family, who use Pondo in the **browser** and as the **An
 
 Work happens on a branch. It merges to `main` only after the user accepts the sprint, because every push to `main` republishes the downloads.
 
+> **Changed on 2026-12-24, after the Sprint 1 review:** Pondo uses **pesos only** for now. This replaces point 6 (the currency lock) and the yen part of fault 5. The goals for USD, EUR and JPY no longer apply.
+
 ## Out of scope
+Other currencies, for now.
+
 New features, redesigns, cloud sync, currency conversion, choosing CSV columns by hand, guessing day/month order in CSV dates, and repairing wrong amounts that are already saved.
 
 ## Assumptions

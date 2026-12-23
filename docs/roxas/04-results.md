@@ -36,13 +36,13 @@ New tests were written first and failed before each fix.
 ### Changes from the plan
 - CSV rows with dates that do not exist, such as month 25, count as unreadable.
 - Restore accepts odd values that v1.0 itself could save, so old backups are not refused.
-- Two similar description or account columns do not stop an import, because no amount depends on them.
+- Two similar description or account columns do not stop an import. **Corrected after evaluation:** descriptions also decide what counts as a duplicate, so this can matter. See Chapter 5, findings 2 and 3.
 - The phone header wraps, so the currency menu is no longer cut off.
 
 ### Not proven yet
 - The installed Android app, screen readers, and browsers other than Chrome.
 - Real CSV files from GCash, Maya, BPI, or BDO.
-- Files with a separate DR/CR column and no minus signs are refused.
+- Files with a separate DR/CR column and no minus signs are refused. **Corrected after evaluation:** a single minus sign gets past this rule. See Chapter 5, finding 4b.
 - A browser with no working storage at all cannot open Pondo, because nothing could be saved.
 - People using v1.0 in a browser will not get these fixes until task 09 updates the offline cache.
 
