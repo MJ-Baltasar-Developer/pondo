@@ -18,7 +18,7 @@ export function RunwayGauge({ runwayMonths, netBalanceMinor, essentialBurnMinor,
   const [cutPct, setCutPct] = useState(0);
 
   const adjustedBurn =
-    essentialBurnMinor > 0 ? Math.max(100, Math.round(essentialBurnMinor * (1 - cutPct / 100))) : 0;
+    essentialBurnMinor > 0 ? Math.max(1, Math.round(essentialBurnMinor * (1 - cutPct / 100))) : 0;
 
   const effectiveRunway =
     cutPct === 0

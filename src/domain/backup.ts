@@ -1,0 +1,106 @@
+import type { StoredLedgerState } from '../storage/db';
+import { CURRENCIES } from './money';
+
+export type BackupResult =
+  | { ok: true; state: StoredLedgerState; entries: number; bills: number; exportedAt?: string }
+  | { ok: false; message: string };
+
+type Item = Record<string, unknown>;
+/** A field's name in words, and whether its value is acceptable. */
+type Rule = [string, (item: Item) => boolean];
+
+const NOT_A_BACKUP = 'This file is not a Pondo backup.';
+
+// v1.0 could save all of these, so they must restore: a day or month that does not exist (CSV import),
+// an empty date (cleared date box), and "-NaN" or a one-digit month (calendar with a cleared or typed month).
+const DATE = /^$|^\d{4,6}-\d{2}-\d{2}$|^\d{4}-\d-\d{2}$|-NaN$/;
+
+const isObject = (value: unknown): value is Item => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isText = (value: unknown) => typeof value === 'string';
+const isId = (value: unknown) => typeof value === 'string' && value !== '';
+const isWhole = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0;
+const isCurrency = (value: unknown) => typeof value === 'string' && Object.hasOwn(CURRENCIES, value);
+const isType = (value: unknown) => value === 'income' || value === 'expense';
+
+const ENTRY_RULES: Rule[] = [
+  ['an id', (t) => isId(t.id)],
+  ['a type', (t) => isType(t.type)],
+  // Zero is allowed: v1.0's CSV import made zero entries from cells such as "0.0".
+  ['an amount', (t) => isWhole(t.amountMinor)],
+  ['a date', (t) => typeof t.date === 'string' && DATE.test(t.date)],
+  ['a currency', (t) => isCurrency(t.currency)],
+  ['a name', (t) => isText(t.merchant)],
+  ['an account', (t) => isText(t.account)],
+  ['a bucket', (t) => isText(t.envelopeId)],
+  ['a created time', (t) => t.createdAt === undefined || isText(t.createdAt)]
+];
+
+const BUCKET_RULES: Rule[] = [
+  ['an id', (e) => isId(e.id)],
+  ['a name', (e) => isText(e.name)],
+  ['a limit', (e) => isWhole(e.monthlyLimitMinor)]
+];
+
+const BILL_RULES: Rule[] = [
+  ['an id', (s) => isId(s.id)],
+  ['a name', (s) => isText(s.title)],
+  // `null` is what v1.0 saved for a bill scheduled while the month box was empty.
+  ['a due day', (s) => s.dueDay === null || (isWhole(s.dueDay) && (s.dueDay as number) >= 1 && (s.dueDay as number) <= 31)],
+  ['a type', (s) => isType(s.type)],
+  ['an amount', (s) => isWhole(s.amountMinor)]
+];
+
+/** The first thing wrong with a list, as a message, or `null`. */
+function findFault(list: unknown[], label: string, rules: Rule[]): string | null {
+  const ids = new Set<unknown>();
+  for (const [index, item] of list.entries()) {
+    const where = `${label} ${index + 1}`;
+    if (!isObject(item)) return `${where} can't be read.`;
+    const broken = rules.find(([, accepts]) => !accepts(item));
+    if (broken) return `${where} has ${broken[0]} we can't read.`;
+    if (ids.has(item.id)) return `${where} has the same id as an earlier one.`;
+    ids.add(item.id);
+  }
+  return null;
+}
+
+/** Checks the whole file before anything is used. */
+export function parseBackup(text: string): BackupResult {
+  const refuse = (message: string): BackupResult => ({ ok: false, message });
+  let file: unknown;
+  try {
+    file = JSON.parse(text.replace(/^\uFEFF/, ''));
+  } catch {
+    return refuse(NOT_A_BACKUP);
+  }
+  if (!isObject(file) || file.schemaVersion !== 1) return refuse(NOT_A_BACKUP);
+
+  const { currency = 'PHP', envelopes, transactions, scheduledItems = [], exportedAt } = file;
+  if (!isCurrency(currency)) return refuse("This backup uses a currency we don't know.");
+  if (!Array.isArray(transactions)) return refuse('The list of entries is missing from this file.');
+  if (!Array.isArray(envelopes)) return refuse('The list of buckets is missing from this file.');
+  if (!Array.isArray(scheduledItems)) return refuse("The scheduled bills in this file can't be read.");
+
+  const fault =
+    findFault(transactions, 'Entry', ENTRY_RULES) ??
+    findFault(envelopes, 'Bucket', BUCKET_RULES) ??
+    findFault(scheduledItems, 'Scheduled bill', BILL_RULES);
+  if (fault) return refuse(fault);
+
+  const state = {
+    schemaVersion: 1,
+    currency,
+    envelopes,
+    // Entries are sorted by created time, so one without it gets an empty one.
+    transactions: transactions.map((t: Item) => (t.createdAt === undefined ? { ...t, createdAt: '' } : t)),
+    scheduledItems
+  } as unknown as StoredLedgerState;
+
+  return {
+    ok: true,
+    state,
+    entries: transactions.length,
+    bills: scheduledItems.length,
+    ...(typeof exportedAt === 'string' && !Number.isNaN(Date.parse(exportedAt)) && { exportedAt })
+  };
+}

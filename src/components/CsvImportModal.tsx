@@ -86,6 +86,15 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
           onChange={(e) => setCsvText(e.target.value)}
         />
 
+        {preview.problem && (
+          <p className="story-pill amber" role="alert" style={{ whiteSpace: 'normal' }}>{preview.problem}</p>
+        )}
+        {preview.skippedErrors > 0 && (
+          <p className="story-pill amber" role="status" style={{ whiteSpace: 'normal' }}>
+            {preview.skippedErrors} {preview.skippedErrors === 1 ? 'row' : 'rows'} could not be read and will not be imported
+          </p>
+        )}
+
         {preview.rows.length > 0 && (
           <div className="import-preview">
             <div className="import-stats">

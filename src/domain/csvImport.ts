@@ -14,6 +14,8 @@ export interface CsvImportPreview {
   newCount: number;
   duplicateCount: number;
   skippedErrors: number;
+  /** Why nothing can be imported from this file, in words for the user. */
+  problem?: string;
 }
 
 /** Deterministic FNV-1a 32-bit hex fingerprint for duplicate detection. */
@@ -82,6 +84,17 @@ const MONTHS: Record<string, string> = {
 
 /** Normalizes common PH bank/e-wallet date strings into ISO YYYY-MM-DD. */
 export function normalizeDate(raw: string): string | null {
+  const iso = readDate(raw);
+  return iso && dateExists(iso) ? iso : null;
+}
+
+/** False for month 13, 31 February and the like. */
+function dateExists(iso: string): boolean {
+  const date = new Date(`${iso}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso);
+}
+
+function readDate(raw: string): string | null {
   const s = raw.trim().split(/\s+/)[0]; // drop trailing time component if present
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
 
@@ -121,13 +134,146 @@ export function detectCsvPreset(headers: string[]): Exclude<CsvPreset, 'auto'> {
   return 'generic';
 }
 
-function findCol(headers: string[], candidates: string[]): number {
-  const lower = headers.map((h) => h.toLowerCase().trim());
-  for (const c of candidates) {
-    const idx = lower.findIndex((h) => h === c || h.includes(c));
-    if (idx !== -1) return idx;
+interface Header {
+  label: string;
+  words: string[];
+}
+
+/** One test per rank, best first. A column matching an earlier test beats one matching a later test. */
+type Ranks = ((header: Header) => boolean)[];
+
+function readHeader(label: string): Header {
+  const spaced = label.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2'); // "TransactionDate" is two words
+  return { label, words: spaced.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean) };
+}
+
+function hasPhrase({ words }: Header, phrases: string[]): boolean {
+  const text = ` ${words.join(' ')} `;
+  return phrases.some((p) => text.includes(` ${p} `));
+}
+
+/** Whether the header is just the phrase, ignoring a currency code or the word "amount". */
+function isPhrase({ words }: Header, phrases: string[]): boolean {
+  return phrases.includes(words.filter((w) => !/^(php|usd|eur|jpy|amount)$/.test(w)).join(' '));
+}
+
+const MONEY_OUT = ['debit', 'debits', 'withdrawal', 'withdrawals', 'expense', 'expenses', 'money out', 'cash out', 'paid out'];
+const MONEY_IN = ['credit', 'credits', 'deposit', 'deposits', 'income', 'money in', 'cash in', 'paid in'];
+
+const isDate = (h: Header) => hasPhrase(h, ['date']);
+const isBalance = (h: Header) => hasPhrase(h, ['balance']);
+const canHoldMoney = (h: Header) => !isDate(h) && !isBalance(h);
+// "in" and "out" are too common to count unless they are the whole header.
+const saysOut = (h: Header) => hasPhrase(h, MONEY_OUT) || h.words.join(' ') === 'out';
+const saysIn = (h: Header) => hasPhrase(h, MONEY_IN) || h.words.join(' ') === 'in';
+// A header naming both directions, such as "Debit/Credit", is neither.
+const isMoneyOut = (h: Header) => canHoldMoney(h) && saysOut(h) && !saysIn(h);
+const isMoneyIn = (h: Header) => canHoldMoney(h) && saysIn(h) && !saysOut(h);
+/** Not a date, a balance or one side of a money pair. */
+const isOther = (h: Header) => canHoldMoney(h) && !isMoneyOut(h) && !isMoneyIn(h);
+
+const DATE_RANKS: Ranks = [
+  (h) => hasPhrase(h, ['transaction date', 'date and time']),
+  (h) => h.words.join(' ') === 'date',
+  (h) => hasPhrase(h, ['posting date']),
+  isDate
+];
+
+const directionRanks = (fits: (h: Header) => boolean, phrases: string[]): Ranks => [
+  (h) => fits(h) && (isPhrase(h, phrases) || h.words.length === 1),
+  fits
+];
+
+const AMOUNT_RANKS: Ranks = [
+  (h) => isOther(h) && hasPhrase(h, ['amount']) && isPhrase(h, ['', 'transaction']),
+  (h) => isOther(h) && hasPhrase(h, ['amount']),
+  (h) => isOther(h) && hasPhrase(h, ['value', 'total']),
+  (h) => isOther(h) && hasPhrase(h, ['php'])
+];
+
+/** Description and account: an exact name wins, then the order of the words listed. */
+const textRanks = (names: string[]): Ranks => [
+  (h) => isOther(h) && names.includes(h.words.join(' ')),
+  ...names.map((name) => (h: Header) => isOther(h) && hasPhrase(h, [name]))
+];
+
+const DESCRIPTION_RANKS = textRanks(['description', 'merchant', 'details', 'particulars', 'narrative', 'note', 'notes', 'name']);
+const ACCOUNT_RANKS = textRanks(['account', 'wallet', 'bank']);
+
+/**
+ * Returns the column index, or -1 when none fits. When two fit equally well it throws if the column
+ * has a `job` that must not be guessed (date or money), and otherwise takes the first.
+ */
+function findCol(headers: Header[], ranks: Ranks, job?: string): number {
+  for (const fits of ranks) {
+    const hits = headers.flatMap((h, i) => (fits(h) ? [i] : []));
+    if (hits.length === 1 || (hits.length > 1 && !job)) return hits[0];
+    if (hits.length > 1) {
+      const names = hits.map((i) => `"${headers[i].label}"`).join(' and ');
+      throw new ColumnProblem(
+        `The columns ${names} could both be the ${job}. Rename or remove one, then try again.`
+      );
+    }
   }
   return -1;
+}
+
+class ColumnProblem extends Error {}
+
+/** Decides which column does which job, or throws a ColumnProblem. */
+function mapColumns(labels: string[]) {
+  const headers = labels.map(readHeader);
+  const date = findCol(headers, DATE_RANKS, 'date');
+  if (date < 0) {
+    throw new ColumnProblem('There is no date column. The first line needs a column named "Date".');
+  }
+
+  const hasOut = headers.some(isMoneyOut);
+  const hasIn = headers.some(isMoneyIn);
+  let debit = -1;
+  let credit = -1;
+  let amount = -1;
+  if (hasOut && hasIn) {
+    debit = findCol(headers, directionRanks(isMoneyOut, MONEY_OUT), 'money-out column');
+    credit = findCol(headers, directionRanks(isMoneyIn, MONEY_IN), 'money-in column');
+  } else {
+    amount = findCol(headers, AMOUNT_RANKS, 'amount');
+    if (amount < 0) {
+      const missing = hasOut
+        ? 'The money-in column is missing (for example "Credit" or "Deposit").'
+        : hasIn
+          ? 'The money-out column is missing (for example "Debit" or "Withdrawal").'
+          : 'Add an "Amount" column, or both a "Debit" and a "Credit" column.';
+      throw new ColumnProblem(`There is no amount column to read. ${missing}`);
+    }
+  }
+
+  return {
+    date,
+    debit,
+    credit,
+    amount,
+    description: findCol(headers, DESCRIPTION_RANKS),
+    account: findCol(headers, ACCOUNT_RANKS)
+  };
+}
+
+/** Reads a signed amount cell. An empty cell or a lone dash is zero. */
+function parseCell(raw: string, currency: CurrencyCode): number {
+  const s = raw.replace(/PHP|[₱$€¥\s]/gi, '');
+  if (s === '' || s === '-') return 0;
+  // Accounting negatives: (1,234.50) and 1,234.50-
+  const negative = s.match(/^\(([\d.,]+)\)$/) ?? s.match(/^([\d.,]+)-$/);
+  return negative ? -parseToMinorUnits(negative[1], currency) : parseToMinorUnits(s, currency);
+}
+
+/** Like parseCell, but an unreadable cell counts as zero. */
+function readableCell(raw: string, currency: CurrencyCode): number {
+  try {
+    return parseCell(raw, currency);
+  } catch {
+    return 0;
+  }
 }
 
 function presetToAccount(preset: Exclude<CsvPreset, 'auto'>): string {
@@ -162,26 +308,35 @@ export function parseCsvForImport(
   existingTransactions: readonly Transaction[]
 ): CsvImportPreview {
   const matrix = parseCsvMatrix(csvText);
-  if (matrix.length < 2) {
-    return {
-      detectedPreset: preset === 'auto' ? 'generic' : preset,
-      rows: [],
-      newCount: 0,
-      duplicateCount: 0,
-      skippedErrors: 0
-    };
+  const detectedPreset = preset === 'auto' ? detectCsvPreset(matrix[0] ?? []) : preset;
+  const stopped = (problem?: string): CsvImportPreview => ({
+    detectedPreset,
+    rows: [],
+    newCount: 0,
+    duplicateCount: 0,
+    skippedErrors: 0,
+    problem
+  });
+  if (matrix.length === 0) return stopped();
+
+  const defaultAccount = presetToAccount(detectedPreset);
+  let columns: ReturnType<typeof mapColumns>;
+  try {
+    columns = mapColumns(matrix[0]);
+  } catch (error) {
+    if (error instanceof ColumnProblem) return stopped(error.message);
+    throw error;
   }
 
-  const headers = matrix[0];
-  const detectedPreset = preset === 'auto' ? detectCsvPreset(headers) : preset;
-  const defaultAccount = presetToAccount(detectedPreset);
-
-  const dateIdx = findCol(headers, ['date and time', 'transaction date', 'posting date', 'date']);
-  const descIdx = findCol(headers, ['description', 'merchant', 'details', 'particulars', 'narrative', 'note', 'name']);
-  const debitIdx = findCol(headers, ['debit', 'withdrawal', 'out', 'expense']);
-  const creditIdx = findCol(headers, ['credit', 'deposit', 'in', 'income']);
-  const amountIdx = findCol(headers, ['amount', 'value', 'php', 'total']);
-  const accountIdx = findCol(headers, ['account', 'wallet', 'bank']);
+  // With one amount column, a minus sign is the only thing that marks money out.
+  if (columns.amount >= 0) {
+    const values = matrix.slice(1).map((cols) => readableCell(cols[columns.amount] ?? '', currency));
+    if (values.some((v) => v > 0) && !values.some((v) => v < 0)) {
+      return stopped(
+        `No amount in "${matrix[0][columns.amount]}" is negative, so money in and money out cannot be told apart. Put a minus sign on money out, or use separate "Debit" and "Credit" columns.`
+      );
+    }
+  }
 
   const existingFingerprints = new Set<string>(
     existingTransactions.map((t) => t.fingerprint ?? computeTransactionFingerprint(t))
@@ -196,46 +351,30 @@ export function parseCsvForImport(
   for (let r = 1; r < matrix.length; r++) {
     const cols = matrix[r];
     try {
-      const rawDate = dateIdx >= 0 ? cols[dateIdx] : cols[0];
-      const isoDate = normalizeDate(rawDate ?? '');
+      const isoDate = normalizeDate(cols[columns.date] ?? '');
       if (!isoDate) {
         skippedErrors++;
         continue;
       }
 
-      const rawDesc = (descIdx >= 0 ? cols[descIdx] : cols[1]) || 'Imported Entry';
-      const account = (accountIdx >= 0 && cols[accountIdx]) ? cols[accountIdx] : defaultAccount;
+      const rawDesc = cols[columns.description] || 'Imported Entry';
+      const account = cols[columns.account] || defaultAccount;
 
-      let type: TransactionType = 'expense';
-      let amountMinor = 0;
-
-      if (debitIdx >= 0 || creditIdx >= 0) {
-        const debitRaw = debitIdx >= 0 ? (cols[debitIdx] ?? '').replace(/PHP/gi, '').trim() : '';
-        const creditRaw = creditIdx >= 0 ? (cols[creditIdx] ?? '').replace(/PHP/gi, '').trim() : '';
-        if (creditRaw && creditRaw !== '0' && creditRaw !== '0.00' && creditRaw !== '-') {
-          type = 'income';
-          amountMinor = Math.abs(parseToMinorUnits(creditRaw, currency));
-        } else if (debitRaw && debitRaw !== '0' && debitRaw !== '0.00' && debitRaw !== '-') {
-          type = 'expense';
-          amountMinor = Math.abs(parseToMinorUnits(debitRaw, currency));
-        } else {
-          skippedErrors++;
-          continue;
-        }
+      let signed: number;
+      if (columns.amount >= 0) {
+        signed = parseCell(cols[columns.amount] ?? '', currency);
       } else {
-        const rawAmt = (amountIdx >= 0 ? cols[amountIdx] : cols[2] ?? '').replace(/PHP/gi, '').trim();
-        if (!rawAmt) {
-          skippedErrors++;
-          continue;
-        }
-        const signed = parseToMinorUnits(rawAmt, currency);
-        if (signed === 0) {
-          skippedErrors++;
-          continue;
-        }
-        type = signed > 0 ? 'income' : 'expense';
-        amountMinor = Math.abs(signed);
+        const moneyOut = Math.abs(parseCell(cols[columns.debit] ?? '', currency));
+        const moneyIn = Math.abs(parseCell(cols[columns.credit] ?? '', currency));
+        // Both filled in: there is no telling which one is meant.
+        signed = moneyOut && moneyIn ? 0 : moneyIn - moneyOut;
       }
+      if (signed === 0) {
+        skippedErrors++;
+        continue;
+      }
+      const type: TransactionType = signed > 0 ? 'income' : 'expense';
+      const amountMinor = Math.abs(signed);
 
       const fingerprint = computeTransactionFingerprint({
         date: isoDate,

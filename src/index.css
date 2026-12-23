@@ -2147,3 +2147,104 @@ kbd {
     box-shadow: none;
   }
 }
+
+/* Shown when the records could not be opened or saved */
+.storage-problem {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.storage-problem-card {
+  width: min(420px, 100%);
+}
+
+.storage-problem-card h1 {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.storage-problem-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.storage-notice {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, calc(100% - 24px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--tone-coral-ink);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+  z-index: 95;
+}
+
+/* "Entry deleted" with Undo. Sits above the bottom navigation on small screens. */
+.undo-toast {
+  position: fixed;
+  bottom: 76px; /* clear of .toast-pill */
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 8px 8px 18px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+  z-index: 50;
+}
+
+@media (max-width: 900px) {
+  .undo-toast {
+    bottom: 92px;
+  }
+}
+
+/* Inside /app: above the dock and beside the add button */
+.phone-frame .undo-toast {
+  position: absolute;
+  left: 12px;
+  right: 82px;
+  bottom: 92px;
+  transform: none;
+  justify-content: space-between;
+}
+
+/* Why the currency menu is disabled */
+.lock-note {
+  /* Fills its own row without making the header wider. */
+  width: 0;
+  min-width: 100%;
+  font-size: 11.5px;
+  color: var(--muted);
+  text-align: right;
+}
+
+.phone-frame .lock-note {
+  margin: 0 4px 10px;
+  text-align: left;
+}
+
+/* Keeps the currency menu on the screen on narrow phones. */
+.phone-header,
+.phone-header-ctrls {
+  flex-wrap: wrap;
+}

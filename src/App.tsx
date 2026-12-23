@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import pondoLogo from './assets/pondo-logo.png';
 import { ActivityPulseChart } from './components/ActivityPulseChart';
+import { BackupPicker } from './components/BackupPicker';
 import { CashflowCalendar } from './components/CashflowCalendar';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { CsvImportModal } from './components/CsvImportModal';
 import { LandingPage } from './components/LandingPage';
 import { TutorialOverlay } from './components/TutorialOverlay';
+import { UndoToast } from './components/UndoToast';
 import {
   EnvelopeIcon,
   IconArrowRight,
@@ -31,6 +34,7 @@ import { LocalHelperView } from './components/LocalHelperView';
 import { MoneyFlowDiagram } from './components/MoneyFlowDiagram';
 import { RunwayGauge } from './components/RunwayGauge';
 import { SpendingDonutChart } from './components/SpendingDonutChart';
+import { StorageProblem, type StorageTrouble } from './components/StorageProblem';
 import { WalletSplitBar } from './components/WalletSplitBar';
 import {
   createStarterTransactions,
@@ -39,17 +43,43 @@ import {
   DEFAULT_SCHEDULED_ITEMS
 } from './domain/defaults';
 import { computeLedgerSummary } from './domain/ledger';
-import { CURRENCIES, formatMinorUnits, parseToMinorUnits } from './domain/money';
+import { parseBackup, type BackupResult } from './domain/backup';
+import { changeCurrency, countAddedSince, hasRealEntries, loadSample, startFresh } from './domain/ledgerActions';
+import { CURRENCIES, formatForInput, formatMinorUnits, parseToMinorUnits } from './domain/money';
 import type { CurrencyCode, Envelope, ScheduledItem, Transaction, TransactionType } from './domain/types';
-import { buildSnapshot, loadLedgerState, saveLedgerState } from './storage/db';
+import {
+  buildSnapshot,
+  createLedgerSaver,
+  loadLedgerState,
+  resolveConflict,
+  restoreOverDamaged,
+  useOtherCopy
+} from './storage/db';
+import type { DamagedValue, LedgerCopy, SaveBase, StoredLedgerState, UndoRecord } from './storage/db';
 
 type ThemeMode = 'light' | 'dark';
+type StorageStatus = { kind: 'loading' } | { kind: 'ready' } | { kind: 'viewing-backup' } | StorageTrouble;
 type NavTab = 'overview' | 'calendar' | 'insights' | 'envelopes' | 'ledger' | 'helper';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
+
+const UNDO_LABELS: Record<string, string> = {
+  'start-fresh': 'Undo Start Fresh',
+  'sample-data': 'Undo Try Sample Data',
+  conflict: 'Switch to the other copy',
+  restore: 'Undo Restore',
+  undo: 'Undo the last Undo'
+};
+
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+const LOCK_REASON_ID = 'currency-lock-reason';
+const LOCK_REASON = 'Currency is locked because you have entries. Start Fresh to change it.';
 
 const BUCKET_COLORS = ['#10b981', '#4285f4', '#f59e0b', '#f43f5e', '#a142f4', '#06b6d4'];
 
@@ -136,7 +166,24 @@ export default function App() {
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [statusToast, setStatusToast] = useState<string | null>(null);
 
-  const [hydrated, setHydrated] = useState(false);
+  const [storage, setStorage] = useState<StorageStatus>({ kind: 'loading' });
+  const [storageBusy, setStorageBusy] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [saveProblem, setSaveProblem] = useState<'stale' | 'failed' | null>(null);
+  // Exists only after a load has worked, so nothing can be saved before that.
+  const saverRef = useRef<ReturnType<typeof createLedgerSaver> | null>(null);
+  // The values last handed to the saver (or loaded), to tell real changes from a fresh load.
+  const savedValuesRef = useRef<unknown[] | null>(null);
+  const askedToPersistRef = useRef(false);
+  const [question, setQuestion] = useState<'start-fresh' | 'sample-data' | 'restore' | 'undo' | null>(null);
+  const [restoreFile, setRestoreFile] = useState<Extract<BackupResult, { ok: true }> | null>(null);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+  const restorePickerRef = useRef<HTMLInputElement>(null);
+  const [undoCopy, setUndoCopy] = useState<UndoRecord | null>(null);
+  const [undoInMemory, setUndoInMemory] = useState(false);
+  // Handed to the saver by the save effect, so it travels in the same save as the new records.
+  const pendingUndoRef = useRef<UndoRecord | null>(null);
+  const [deleted, setDeleted] = useState<{ tx: Transaction; index: number } | null>(null);
   const [currency, setCurrency] = useState<CurrencyCode>('PHP');
   const [envelopes, setEnvelopes] = useState<Envelope[]>(DEFAULT_ENVELOPES);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -257,31 +304,116 @@ export default function App() {
     }
   }, [theme]);
 
-  // Hydrate from IndexedDB on mount
+  function showRecords(saved: StoredLedgerState) {
+    setDeleted(null);
+    const items = saved.scheduledItems ?? DEFAULT_SCHEDULED_ITEMS;
+    savedValuesRef.current = [saved.currency, saved.envelopes, saved.transactions, items];
+    setCurrency(saved.currency);
+    setEnvelopes(saved.envelopes);
+    setTransactions(saved.transactions);
+    setScheduledItems(items);
+  }
+
+  function startSaving(base: SaveBase) {
+    saverRef.current = createLedgerSaver(base, (result, undoWaiting) => {
+      setUndoInMemory(undoWaiting);
+      if (result.status === 'saved') setSaveProblem(null);
+      else setSaveProblem(result.status);
+    });
+    setStorage({ kind: 'ready' });
+  }
+
+  // Load saved records on mount, and again on Retry
   useEffect(() => {
     let active = true;
-    loadLedgerState().then((saved) => {
+    loadLedgerState().then((result) => {
       if (!active) return;
-      if (saved) {
-        setCurrency(saved.currency);
-        setEnvelopes(saved.envelopes);
-        setTransactions(saved.transactions);
-        if (saved.scheduledItems) setScheduledItems(saved.scheduledItems);
+      setStorageBusy(false);
+      if (result.status === 'failed') {
+        const { backup, damaged, damagedValue } = result;
+        setStorage({ kind: 'failed', backup, damaged, damagedValue });
+      } else if (result.status === 'conflict') {
+        setStorage({ kind: 'conflict', copies: result.copies });
       } else {
-        setTransactions(createStarterTransactions(todayIso()));
+        if (result.status === 'data') {
+          showRecords(result.state);
+        } else {
+          savedValuesRef.current = null;
+          setTransactions(createStarterTransactions(todayIso()));
+        }
+        pendingUndoRef.current = null;
+        setUndoCopy(result.previous ?? null);
+        setUndoInMemory(false);
+        startSaving(result.base);
       }
-      setHydrated(true);
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadAttempt]);
 
-  // Persist to IndexedDB whenever state changes
+  // Save whenever the records change
   useEffect(() => {
-    if (!hydrated) return;
-    void saveLedgerState({ schemaVersion: 1, currency, envelopes, transactions, scheduledItems });
-  }, [hydrated, currency, envelopes, transactions, scheduledItems]);
+    if (storage.kind !== 'ready' || !saverRef.current) return;
+    const values = [currency, envelopes, transactions, scheduledItems];
+    const previous = savedValuesRef.current;
+    if (previous?.every((value, i) => value === values[i])) return;
+    savedValuesRef.current = values;
+    // `previous` is null only for the first save of the sample data, which the user did not make.
+    if (previous && !askedToPersistRef.current) {
+      askedToPersistRef.current = true;
+      navigator.storage?.persist?.().catch(() => {});
+    }
+    const undo = pendingUndoRef.current ?? undefined;
+    pendingUndoRef.current = null;
+    void saverRef.current.save({ schemaVersion: 1, currency, envelopes, transactions, scheduledItems }, undo);
+  }, [storage.kind, currency, envelopes, transactions, scheduledItems]);
+
+  function handleRetryLoad() {
+    setStorageBusy(true);
+    if (storage.kind === 'viewing-backup') setStorage({ kind: 'failed' });
+    setLoadAttempt((n) => n + 1);
+  }
+
+  function handleOpenBackup(copy: LedgerCopy) {
+    showRecords(copy.state);
+    setStorage({ kind: 'viewing-backup' });
+  }
+
+  // Saves the user's pick of copy, then loads again; on failure the same screen says so.
+  function commitCopy(write: Promise<unknown>) {
+    setStorageBusy(true);
+    write.then(
+      () => setLoadAttempt((n) => n + 1),
+      () => {
+        setStorageBusy(false);
+        setStorage((prev) =>
+          prev.kind === 'conflict' || prev.kind === 'failed' ? { ...prev, choiceFailed: true } : prev
+        );
+      }
+    );
+  }
+
+  // The currency rule itself lives in the domain code; the menus are only disabled to show it.
+  const currencyLocked = hasRealEntries({ transactions });
+
+  function handleCurrencyChange(next: CurrencyCode) {
+    const state = changeCurrency(currentState(), next);
+    setDeleted(null);
+    setEditingEnvId(null);
+    setCurrency(state.currency);
+    setEnvelopes(state.envelopes);
+    setTransactions(state.transactions);
+    setScheduledItems(state.scheduledItems ?? []);
+  }
+
+  function handleChooseCopy(chosen: LedgerCopy, other: LedgerCopy) {
+    commitCopy(resolveConflict(chosen, other));
+  }
+
+  function handleUseOtherCopy(damaged: DamagedValue, good: LedgerCopy) {
+    commitCopy(useOtherCopy(damaged, good));
+  }
 
   // Global keyboard shortcut: press "N" to open quick entry, Escape to close
   useEffect(() => {
@@ -358,7 +490,19 @@ export default function App() {
   }
 
   function handleDelete(id: string) {
+    const index = transactions.findIndex((t) => t.id === id);
+    if (index < 0) return;
+    setDeleted({ tx: transactions[index], index });
     setTransactions((prev) => prev.filter((t) => t.id !== id));
+  }
+
+  function handleUndoDelete() {
+    if (!deleted) return;
+    const { tx, index } = deleted;
+    setTransactions((prev) =>
+      prev.some((t) => t.id === tx.id) ? prev : [...prev.slice(0, index), tx, ...prev.slice(index)]
+    );
+    setDeleted(null);
   }
 
   function handleSaveEnvelopeLimit(envId: string) {
@@ -384,26 +528,21 @@ export default function App() {
     showToast(`Imported ${newRows.length} new ${newRows.length === 1 ? 'entry' : 'entries'}!`);
   }
 
-  function handleRestoreJson(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    file.text().then((raw) => {
-      try {
-        const parsed = JSON.parse(raw);
-        if (parsed?.schemaVersion !== 1 || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.envelopes)) {
-          showToast('That file is not a valid Pondo backup.');
-          return;
+  // The whole file is checked first; nothing changes until the question is confirmed.
+  function handleRestoreFile(file: File) {
+    setRestoreError(null);
+    file.text().then(
+      (text) => {
+        const result = parseBackup(text);
+        if (result.ok) {
+          setRestoreFile(result);
+          setQuestion('restore');
+        } else {
+          setRestoreError(result.message);
         }
-        setCurrency(parsed.currency ?? 'PHP');
-        setEnvelopes(parsed.envelopes);
-        setTransactions(parsed.transactions);
-        if (Array.isArray(parsed.scheduledItems)) setScheduledItems(parsed.scheduledItems);
-        showToast(`Restored ${parsed.transactions.length} entries from your saved copy!`);
-      } catch {
-        showToast('Could not read that backup file.');
-      }
-    });
-    e.target.value = '';
+      },
+      () => setRestoreError('We could not read that file.')
+    );
   }
 
   function handleExportJson() {
@@ -417,14 +556,52 @@ export default function App() {
     URL.revokeObjectURL(url);
   }
 
-  function handleResetDemo() {
-    setEnvelopes(DEFAULT_ENVELOPES);
-    setTransactions(createStarterTransactions(todayIso()));
-    setScheduledItems(DEFAULT_SCHEDULED_ITEMS);
+  function currentState(): StoredLedgerState {
+    return { schemaVersion: 1, currency, envelopes, transactions, scheduledItems };
+  }
+
+  // Start Fresh, sample data and Undo: the state from before becomes the undo copy.
+  function replaceRecords(reason: string, next: StoredLedgerState) {
+    const before = { reason, savedAt: new Date().toISOString(), state: currentState() };
+    pendingUndoRef.current = before;
+    setUndoCopy(before);
+    setDeleted(null);
+    setCurrency(next.currency);
+    setEnvelopes(next.envelopes);
+    // A new array, so the save effect always runs and takes the undo copy with it.
+    setTransactions([...next.transactions]);
+    setScheduledItems(next.scheduledItems ?? DEFAULT_SCHEDULED_ITEMS);
   }
 
   function handleClearAll() {
-    setTransactions([]);
+    // Asking anyway would swap a useful undo copy for an empty one.
+    if (transactions.length === 0 && scheduledItems.length === 0) {
+      showToast('There is nothing to remove.');
+      return;
+    }
+    setQuestion('start-fresh');
+  }
+
+  function handleConfirm() {
+    setQuestion(null);
+    if (question === 'start-fresh') {
+      replaceRecords('start-fresh', startFresh(currentState()));
+      showToast('Started fresh. You can undo this.');
+    } else if (question === 'sample-data') {
+      replaceRecords('sample-data', loadSample(currentState(), todayIso()));
+      showToast('Sample data loaded. You can undo this.');
+    } else if (question === 'restore') {
+      if (!restoreFile) return;
+      if (storage.kind === 'failed') {
+        commitCopy(restoreOverDamaged(restoreFile.state));
+      } else {
+        replaceRecords('restore', restoreFile.state);
+        showToast('Restored from your saved copy. You can undo this.');
+      }
+    } else if (undoCopy) {
+      replaceRecords('undo', undoCopy.state);
+      showToast('Your records are back.');
+    }
   }
 
   function openQuickAdd(prefillDate?: string) {
@@ -455,6 +632,9 @@ export default function App() {
     };
     setTransactions((prev) => [logged, ...prev]);
   }
+
+  // No Undo while looking at a backup copy, or when nothing here is being saved.
+  const undoOffer = storage.kind === 'ready' && saveProblem !== 'stale' ? undoCopy : null;
 
   const pageContent = (
     <>
@@ -739,7 +919,7 @@ export default function App() {
                               className="limit-edit-btn inline-icon-btn"
                               onClick={() => {
                                 setEditingEnvId(envelope.id);
-                                setLimitDraft(String(envelope.monthlyLimitMinor / 100));
+                                setLimitDraft(formatForInput(envelope.monthlyLimitMinor, currency));
                               }}
                               title="Edit monthly limit"
                             >
@@ -884,16 +1064,29 @@ export default function App() {
               <button type="button" className="pill-btn inline-icon-btn" onClick={handleExportJson}>
                 <IconDownload size={14} /> Save a Copy
               </button>
-              <label className="pill-btn upload-label inline-icon-btn">
+              <button type="button" className="pill-btn inline-icon-btn" onClick={() => restorePickerRef.current?.click()}>
                 <IconUpload size={14} /> Restore a Copy
-                <input type="file" accept=".json,application/json" onChange={handleRestoreJson} hidden />
-              </label>
-              <button type="button" className="pill-btn inline-icon-btn" onClick={handleResetDemo}>
+              </button>
+              <BackupPicker inputRef={restorePickerRef} onPick={handleRestoreFile} />
+              <button type="button" className="pill-btn inline-icon-btn" onClick={() => setQuestion('sample-data')}>
                 <IconSparkles size={14} /> Try Sample Data
               </button>
               <button type="button" className="pill-btn danger-ghost inline-icon-btn" onClick={handleClearAll}>
                 <IconTrash size={14} /> Start Fresh
               </button>
+              {undoOffer && (
+                <>
+                  <button type="button" className="pill-btn" onClick={() => setQuestion('undo')}>
+                    {UNDO_LABELS[undoOffer.reason] ?? 'Undo'}
+                  </button>
+                  {undoInMemory && <span className="card-sub">This Undo works only until Pondo is closed.</span>}
+                </>
+              )}
+              {restoreError && (
+                <p className="error-banner" role="alert">
+                  {restoreError}
+                </p>
+              )}
             </div>
           </section>
         </div>
@@ -1001,6 +1194,63 @@ export default function App() {
     </div>
   );
 
+  function describeQuestion() {
+    if (question === 'start-fresh') {
+      const entries = plural(transactions.length, 'entry', 'entries');
+      const bills = plural(scheduledItems.length, 'scheduled bill', 'scheduled bills');
+      return {
+        title: 'Start Fresh?',
+        body: `This removes ${entries} and ${bills}. Your buckets and limits stay.`,
+        confirmLabel: 'Start Fresh'
+      };
+    }
+    if (question === 'sample-data') {
+      return {
+        title: 'Try Sample Data?',
+        body: 'This replaces your entries, bills and buckets with sample ones.',
+        confirmLabel: 'Try Sample Data'
+      };
+    }
+    if (question === 'restore') {
+      if (!restoreFile) return null;
+      const entries = plural(restoreFile.entries, 'entry', 'entries');
+      const bills = restoreFile.bills ? plural(restoreFile.bills, 'scheduled bill', 'scheduled bills') : 'no scheduled bills';
+      const saved = restoreFile.exportedAt
+        ? `, saved ${new Date(restoreFile.exportedAt).toLocaleString()}.`
+        : '. It does not say when it was saved.';
+      let replaces = `It replaces the ${plural(transactions.length, 'entry', 'entries')} here now.`;
+      if (storage.kind === 'failed') {
+        const other = storage.backup
+          ? ` It replaces the other copy (${plural(storage.backup.state.transactions.length, 'entry', 'entries')}), which Undo brings back.`
+          : '';
+        replaces = `Damaged records are set aside, not deleted.${other}`;
+      }
+      const noBills = restoreFile.bills ? '' : ' The file has no scheduled bills, so none will be kept.';
+      return {
+        title: 'Restore this copy?',
+        body: `This file holds ${entries} and ${bills}${saved} ${replaces}${noBills}`,
+        confirmLabel: 'Restore'
+      };
+    }
+    if (question !== 'undo' || !undoOffer) return null;
+    const added = countAddedSince(currentState(), undoOffer.state);
+    const replaced = added ? ` ${plural(added, 'entry', 'entries')} added since then will be replaced.` : '';
+    return {
+      title: `${UNDO_LABELS[undoOffer.reason] ?? 'Undo'}?`,
+      body: `This brings back your records from ${new Date(undoOffer.savedAt).toLocaleString()}.${replaced}`,
+      confirmLabel: undoOffer.reason === 'conflict' ? 'Switch copy' : 'Bring them back'
+    };
+  }
+
+  const asked = describeQuestion();
+  const confirmDialog = asked && (
+    <ConfirmDialog {...asked} onConfirm={handleConfirm} onCancel={() => setQuestion(null)} />
+  );
+
+  const undoToast = (
+    <UndoToast entryId={deleted?.tx.id ?? null} onUndo={handleUndoDelete} onClose={() => setDeleted(null)} />
+  );
+
   // LANDING / DOWNLOAD PAGE (/download or /landing)
   if (routeMode === 'landing') {
     return (
@@ -1065,6 +1315,45 @@ export default function App() {
     );
   }
 
+  if (storage.kind === 'failed' || storage.kind === 'conflict') {
+    return (
+      <>
+        <StorageProblem
+          trouble={storage}
+          busy={storageBusy}
+          onRetry={handleRetryLoad}
+          onOpenBackup={handleOpenBackup}
+          onChoose={handleChooseCopy}
+          onUseOther={handleUseOtherCopy}
+          onRestoreFile={handleRestoreFile}
+          restoreError={restoreError}
+        />
+        {confirmDialog}
+      </>
+    );
+  }
+
+  const storageNotice =
+    storage.kind === 'viewing-backup' ? (
+      <div className="storage-notice" role="alert">
+        <span>You are looking at the other copy. Changes here are not being saved.</span>
+        <button type="button" className="pill-btn" onClick={handleRetryLoad}>
+          Retry
+        </button>
+      </div>
+    ) : saveProblem === 'stale' ? (
+      <div className="storage-notice" role="alert">
+        <span>Your records were changed somewhere else, such as another tab. Reload to see them. Changes here are not being saved.</span>
+        <button type="button" className="pill-btn" onClick={() => window.location.reload()}>
+          Reload
+        </button>
+      </div>
+    ) : saveProblem === 'failed' ? (
+      <div className="storage-notice" role="alert">
+        <span>Your last change was not saved. Use Save a Copy on the History page to keep it.</span>
+      </div>
+    ) : null;
+
   // MOBILE APP VIEW (/app route)
   if (mobileAppRoute) {
     return (
@@ -1112,9 +1401,11 @@ export default function App() {
               />
               <select
                 value={currency}
-                onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
                 className="mini-select"
                 aria-label="Currency"
+                disabled={currencyLocked}
+                aria-describedby={currencyLocked ? LOCK_REASON_ID : undefined}
               >
                 {Object.keys(CURRENCIES).map((c) => (
                   <option key={c} value={c}>
@@ -1125,7 +1416,14 @@ export default function App() {
             </div>
           </header>
 
-          <main className="phone-scroll">{pageContent}</main>
+          <main className="phone-scroll">
+            {currencyLocked && (
+              <p id={LOCK_REASON_ID} className="lock-note">
+                {LOCK_REASON}
+              </p>
+            )}
+            {pageContent}
+          </main>
 
           <button
             type="button"
@@ -1155,6 +1453,8 @@ export default function App() {
           </div>
 
           {quickEntryModal}
+          {confirmDialog}
+          {undoToast}
           {showTutorial && (
             <TutorialOverlay onClose={finishTutorial} onJumpTab={(tab) => setActiveTab(tab)} />
           )}
@@ -1167,6 +1467,7 @@ export default function App() {
             />
           )}
           {statusToast && <div className="toast-pill">{statusToast}</div>}
+          {storageNotice}
         </div>
       </div>
     );
@@ -1248,8 +1549,10 @@ export default function App() {
                 <IconGlobe size={14} />
                 <select
                   value={currency}
-                  onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                  onChange={(e) => handleCurrencyChange(e.target.value as CurrencyCode)}
                   aria-label="Currency"
+                  disabled={currencyLocked}
+                  aria-describedby={currencyLocked ? LOCK_REASON_ID : undefined}
                 >
                   {Object.keys(CURRENCIES).map((c) => (
                     <option key={c} value={c}>
@@ -1266,6 +1569,11 @@ export default function App() {
               >
                 {theme === 'light' ? <><IconMoon size={14} /> Dark</> : <><IconSun size={14} /> Light</>}
               </button>
+              {currencyLocked && (
+                <p id={LOCK_REASON_ID} className="lock-note">
+                  {LOCK_REASON}
+                </p>
+              )}
             </div>
           </header>
 
@@ -1291,6 +1599,8 @@ export default function App() {
       </div>
 
       {quickEntryModal}
+      {confirmDialog}
+      {undoToast}
       {showTutorial && (
         <TutorialOverlay onClose={finishTutorial} onJumpTab={(tab) => setActiveTab(tab)} />
       )}
@@ -1303,6 +1613,7 @@ export default function App() {
         />
       )}
       {statusToast && <div className="toast-pill">{statusToast}</div>}
+      {storageNotice}
     </div>
   );
 }

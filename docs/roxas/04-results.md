@@ -1,0 +1,50 @@
+# Chapter 4: Results
+
+## Prototypes
+None yet. The Android questions still need `/roxas:test` before Sprint 2.
+
+## Sprint 1: a safe app
+Date: 2026-12-24. Tasks 01 to 06, on the branch `fix/safe-records`.
+
+### Delivered
+| Fault | Result |
+| --- | --- |
+| 1. Start Fresh, Sample Data and deleting acted at once | They ask first and can be undone, even after closing the app. One deleted entry has a 10-second Undo. |
+| 2. Restore replaced everything | The whole file is checked first, then Pondo asks. Undo brings the old records back. |
+| 3. Sample data could replace real data | Records that cannot be read lead to a Retry screen, and nothing is saved over them |
+| 4. The fallback copy could be ignored | The newest copy opens. If Pondo cannot tell which is newest, it asks and keeps both. |
+| 5. Yen limits shrank | The edit box shows the right number in all four currencies |
+| 6. Changing currency only changed the label | Locked once there are real entries. Otherwise limits keep the same number. |
+| 7. CSV import picked wrong columns | Unclear files import nothing and say why |
+
+### Evidence
+| Check | Command | Result |
+| --- | --- | --- |
+| Automated tests | `npm test` | 224 of 224 pass, up from 15 |
+| Type check and build | `npm run build` | No errors |
+| Data from the real v1.0 | v1.0 built from commit 93bac13, one entry added by hand, then opened in the new version in Chrome | Stored record identical, entry shown |
+| Start Fresh, then Undo after a reload | Chrome, same data | Entries and bills restored exactly |
+| Delete and Undo, unclear CSV, yen limits, damaged records | Chrome, desktop and phone sizes | All as designed, no page errors |
+
+New tests were written first and failed before each fix.
+
+### Found and fixed during review
+- One damaged copy could lock people out for good. They can now use the other copy, or restore a file. The damaged one is kept.
+- With two quick big actions, the older Undo copy could win.
+- The currency note pushed the phone page down the screen, and two messages overlapped. Only the browser check showed these.
+
+### Changes from the plan
+- CSV rows with dates that do not exist, such as month 25, count as unreadable.
+- Restore accepts odd values that v1.0 itself could save, so old backups are not refused.
+- Two similar description or account columns do not stop an import, because no amount depends on them.
+- The phone header wraps, so the currency menu is no longer cut off.
+
+### Not proven yet
+- The installed Android app, screen readers, and browsers other than Chrome.
+- Real CSV files from GCash, Maya, BPI, or BDO.
+- Files with a separate DR/CR column and no minus signs are refused.
+- A browser with no working storage at all cannot open Pondo, because nothing could be saved.
+- People using v1.0 in a browser will not get these fixes until task 09 updates the offline cache.
+
+## Small fixes
+None.

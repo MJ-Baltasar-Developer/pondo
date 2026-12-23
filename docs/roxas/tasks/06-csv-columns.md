@@ -1,6 +1,6 @@
 # 06: CSV import that refuses to guess
 
-Status: todo
+Status: done
 Blocked by: none
 
 Fault 7. Design: Chapter 3, "Rules for money".
@@ -9,7 +9,7 @@ Fault 7. Design: Chapter 3, "Rules for money".
 Unclear files import nothing and say what is missing.
 
 ## Done when
-- [ ] "Posting Date" and "Running Balance" are never read as money in
-- [ ] Every stop rule in Chapter 3 has a test and a plain message
-- [ ] The sample GCash file and files with withdrawal and deposit columns still import correctly
-- [ ] Rows that cannot be read are counted and shown before importing
+- [x] "Posting Date" and "Running Balance" are never read as money in
+- [x] Every stop rule in Chapter 3 has a test and a plain message
+- [x] The sample GCash file and files with withdrawal and deposit columns still import correctly
+- [x] Rows that cannot be read are counted and shown before importing

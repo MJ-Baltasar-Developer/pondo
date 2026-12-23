@@ -52,6 +52,19 @@ export function parseToMinorUnits(input: string, currency: CurrencyCode = 'PHP')
 }
 
 /**
+ * Minor units as plain text for an edit box: 1000000 PHP is "10000", 1050 is "10.50".
+ * `parseToMinorUnits` reads it back as the same number.
+ */
+export function formatForInput(amountMinor: number, currency: CurrencyCode = 'PHP'): string {
+  const { decimals } = CURRENCIES[currency];
+  const abs = Math.abs(amountMinor);
+  const scale = 10 ** decimals;
+  const frac = abs % scale;
+  const sign = amountMinor < 0 ? '-' : '';
+  return `${sign}${Math.floor(abs / scale)}${frac ? `.${String(frac).padStart(decimals, '0')}` : ''}`;
+}
+
+/**
  * Formats integer minor units into a clean localized currency string.
  */
 export function formatMinorUnits(
