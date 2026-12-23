@@ -1,4 +1,4 @@
-import { parseToMinorUnits } from './money';
+import { OTHER_CURRENCIES, OTHER_CURRENCY_SIGN, parseToMinorUnits } from './money';
 import type { CurrencyCode, Transaction, TransactionType } from './types';
 
 export type CsvPreset = 'auto' | 'gcash' | 'maya' | 'bpi' | 'bdo' | 'generic';
@@ -228,13 +228,11 @@ function findCol(headers: Header[], ranks: Ranks, job: string): number {
 class ColumnProblem extends Error {}
 
 // Signs are looked for in the label as written; codes and names among its words.
-const OTHER_CURRENCY_SIGN = /[$€¥£₩₫฿₹]/;
-const OTHER_CURRENCIES = [
-  'usd', 'eur', 'jpy', 'sgd', 'gbp', 'aud', 'hkd', 'cad', 'chf', 'nzd', 'cny', 'rmb', 'twd', 'krw',
-  'thb', 'myr', 'idr', 'vnd', 'inr', 'aed', 'sar', 'qar', 'kwd', 'dollar', 'dollars', 'euro', 'euros', 'yen'
-];
 
-const CURRENCY_COLUMN = ['currency', 'ccy'];
+const CURRENCY_COLUMN = ['currency', 'ccy', 'curr', 'cur'];
+
+// Common names v1.0 did not know. It took the second column for these files.
+const MORE_DESCRIPTIONS = ['remarks', 'remark', 'memo', 'payee', 'purpose', 'reason', 'narration', 'comment', 'comments'];
 
 /** Throws when a column that will be read as money is in another currency. */
 function requirePesos(header: Header) {
@@ -285,8 +283,10 @@ function mapColumns(labels: string[]) {
   // Then the first column with no other job is used, if there is one.
   const isFree = (i: number) =>
     ![date, debit, credit, amount, account].includes(i) && isOther(headers[i]) && !hasPhrase(headers[i], CURRENCY_COLUMN);
+  const better = named < 0 ? headers.findIndex((h, i) => isFree(i) && hasPhrase(h, MORE_DESCRIPTIONS)) : -1;
   const free = headers.findIndex((_, i) => isFree(i));
-  const description = free < 0 || (headers[v1Description] && isFree(v1Description)) ? v1Description : free;
+  const description =
+    better >= 0 ? better : free < 0 || (headers[v1Description] && isFree(v1Description)) ? v1Description : free;
 
   return {
     date,
@@ -294,6 +294,7 @@ function mapColumns(labels: string[]) {
     credit,
     amount,
     description,
+    hasDescription: named >= 0 || better >= 0,
     v1Description,
     account,
     currency: headers.findIndex((h) => hasPhrase(h, CURRENCY_COLUMN))
@@ -308,7 +309,8 @@ function parseCell(raw: string, currency: CurrencyCode): number {
   const negative = s.match(/^\(([\d.,]+)\)$/) ?? s.match(/^([\d.,]+)-$/);
   const number = negative ? negative[1] : s;
   // Commas may only separate thousands: "12,50" and "1.234,50" must not become 1250 and 1.23.
-  if (!/^[+-]?([1-9]\d{0,2}(,\d{3})+|\d+)(\.\d*)?$/.test(number)) {
+  // More than two decimals are fine only as zeros: "1.234" may well mean 1,234.
+  if (!/^[+-]?([1-9]\d{0,2}(,\d{3})+|\d+)(\.\d{0,2}0*)?$/.test(number)) {
     throw new Error(`Unreadable amount: "${raw}"`);
   }
   const minor = parseToMinorUnits(number, currency);
@@ -324,15 +326,28 @@ function readableCell(raw: string, currency: CurrencyCode): number {
   }
 }
 
-const DIRECTION_WORDS = new Set([
-  'dr', 'cr', 'd', 'c', 'debit', 'credit', 'debited', 'credited', 'in', 'out', 'money in', 'money out'
-]);
+const words = (list: string) => new Set(list.split(', '));
+const OUT_WORDS = words('dr, debit, debits, debited, out, money out, cash out, paid out, withdrawal, withdrawals, withdraw, expense, expenses, outflow');
+const IN_WORDS = words('cr, credit, credits, credited, in, money in, cash in, paid in, deposit, deposits, income, inflow');
+const saysDirection = (v: string) => OUT_WORDS.has(v) || IN_WORDS.has(v) || v === 'd' || v === 'c';
 
-/** The column, other than the amount, that says in words which way the money went; or -1. */
-function findDirectionWordCol([headers, ...rows]: string[][], amount: number): number {
+/**
+ * The column, other than the amount, that says in words which way the money went; or -1. That is one
+ * with nothing but such words, or one where a word contradicts the sign of the amount beside it.
+ * A category such as "Income" beside a positive amount is no problem.
+ */
+function findDirectionWordCol([headers, ...rows]: string[][], amount: number, described: number, currency: CurrencyCode): number {
   return headers.findIndex((_, i) => {
-    const values = rows.map((cols) => (cols[i] ?? '').toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
-    return i !== amount && values.length > 0 && values.every((v) => DIRECTION_WORDS.has(v));
+    if (i === amount) return false;
+    const cells = rows
+      .map((cols) => ({
+        word: (cols[i] ?? '').toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim(),
+        value: readableCell(cols[amount] ?? '', currency)
+      }))
+      .filter((c) => c.word);
+    if (cells.length > 0 && cells.every((c) => saysDirection(c.word))) return true;
+    // A purchase can be described as "Deposit", so a real description column is not held to this.
+    return i !== described && cells.some((c) => (OUT_WORDS.has(c.word) && c.value > 0) || (IN_WORDS.has(c.word) && c.value < 0));
   });
 }
 
@@ -390,10 +405,11 @@ export function parseCsvForImport(
 
   // With one amount column, a minus sign is the only thing that marks money out.
   if (columns.amount >= 0) {
-    const words = findDirectionWordCol(matrix, columns.amount);
-    if (words >= 0) {
+    const described = columns.hasDescription ? columns.description : -1;
+    const wordCol = findDirectionWordCol(matrix, columns.amount, described, currency);
+    if (wordCol >= 0) {
       return stopped(
-        `This file marks money in and out with words in "${matrix[0][words]}", which Pondo cannot read yet. Put a minus sign on money out, or use separate "Debit" and "Credit" columns.`
+        `This file marks money in and out with words in "${matrix[0][wordCol]}", which Pondo cannot read yet. Put a minus sign on money out, or use separate "Debit" and "Credit" columns.`
       );
     }
 
@@ -405,10 +421,18 @@ export function parseCsvForImport(
     }
   }
 
-  const existingFingerprints = new Set<string>(
-    existingTransactions.map((t) => t.fingerprint ?? computeTransactionFingerprint(t))
-  );
-  const seenInBatch = new Set<string>();
+  // How many entries we already have of each kind. Every match uses one up, so a file with two equal
+  // purchases, which can both be real, is never cut down to one.
+  const unmatched = new Map<string, number>();
+  for (const t of existingTransactions) {
+    const key = t.fingerprint ?? computeTransactionFingerprint(t);
+    unmatched.set(key, (unmatched.get(key) ?? 0) + 1);
+  }
+  const useUp = (key: string): boolean => {
+    const left = unmatched.get(key) ?? 0;
+    if (left > 0) unmatched.set(key, left - 1);
+    return left > 0;
+  };
 
   const rows: ParsedImportRow[] = [];
   let newCount = 0;
@@ -466,9 +490,7 @@ export function parseCsvForImport(
         account
       });
 
-      const isDuplicate =
-        existingFingerprints.has(fingerprint) || existingFingerprints.has(v1Fingerprint) || seenInBatch.has(fingerprint);
-      seenInBatch.add(fingerprint);
+      const isDuplicate = useUp(fingerprint) || useUp(v1Fingerprint);
 
       const transaction: Transaction = {
         id: crypto.randomUUID(),

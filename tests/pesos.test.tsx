@@ -19,7 +19,7 @@ const MIXED = {
   ]
 };
 const NOTICE =
-  'Pondo now uses pesos only. 2 entries typed in another currency kept their number. Please check them, and your bucket limits.';
+  'Pondo now uses pesos only. 2 entries typed in another currency kept their number. Please check them, and your bucket limits and bills.';
 const SAVE_OLD = 'Save the old records to a file';
 
 beforeEach(() => {

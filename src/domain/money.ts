@@ -10,14 +10,21 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyMeta> = {
   PHP: { symbol: '₱', decimals: 2, locale: 'en-PH' }
 };
 
+// What marks an amount as something other than pesos.
+export const OTHER_CURRENCY_SIGN = /[$€¥£₩₫฿₹]/;
+export const OTHER_CURRENCIES = [
+  'usd', 'eur', 'jpy', 'sgd', 'gbp', 'aud', 'hkd', 'cad', 'chf', 'nzd', 'cny', 'rmb', 'twd', 'krw',
+  'thb', 'myr', 'idr', 'vnd', 'inr', 'aed', 'sar', 'qar', 'kwd', 'dollar', 'dollars', 'euro', 'euros', 'yen'
+];
+
 /**
  * Parses a human-entered monetary string (e.g. "1,250.50", "₱ 89.95", "450")
  * into exact signed integer minor units WITHOUT using floating-point multiplication.
  */
 export function parseToMinorUnits(input: string, currency: CurrencyCode = 'PHP'): number {
   const { decimals } = CURRENCIES[currency];
-  if (/[$€¥]/.test(input)) {
-    throw new Error(`Pondo uses pesos only. Type the amount without $, € or ¥: "${input}"`);
+  if (OTHER_CURRENCY_SIGN.test(input)) {
+    throw new Error(`Pondo uses pesos only. Type the amount without another currency's sign: "${input}"`);
   }
   const cleaned = input.replace(/[₱\s]/g, '');
   if (!cleaned) {

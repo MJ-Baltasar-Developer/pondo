@@ -59,6 +59,8 @@ Date: 2026-12-24. Tasks 10 to 12. Other currencies were removed by the user's de
 | 5. Blank page | Records the screen cannot show lead to the Retry screen |
 | 6. Old records coming back | An older numbered fallback is removed after a good save |
 
+> **Corrected after evaluation:** the results for findings 2, 3 and 4 are only partly true. Descriptions can still be lost when another unknown column comes first, files imported on yen are not recognised, and some words for money in and out still get through. See Chapter 5, Sprint 1b.
+
 ### Evidence
 | Check | Command | Result |
 | --- | --- | --- |
@@ -70,8 +72,22 @@ Date: 2026-12-24. Tasks 10 to 12. Other currencies were removed by the user's de
 
 ### Still open
 - Bucket limits typed while v1.0 was set to yen may be 100 times too small. Pondo cannot tell, so it asks the person to check.
-- Two identical purchases on one day, with the same description, still look like duplicates.
 - The points under "Not proven yet" in Sprint 1 still apply.
+
+### Second round: task 13
+Date: 2026-12-24. All seven findings of the second review.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| New tests, before the fixes | `npx vitest run tests/review2.test.ts` | 25 of 33 failed, showing every finding |
+| All tests, after | `npm test` | 370 of 370 pass |
+| Type check and build | `npm run build` | No errors |
+| Real v1.0 ledger left on yen, two equal purchases beside a "Branch" column, "Cash Out/Cash In" file | Chrome | All as designed, no page errors |
+
+Limits of these fixes:
+- A bill that was deleted or changed after it was logged on yen no longer matches, so its entry is still multiplied by 100. The message asks people to check.
+- If v1.0 is used after the very first save of the new version went to the fallback, Pondo cannot tell that the main copy changed.
+- A file pasted twice into one import box is imported twice. The preview shows it.
 
 ## Small fixes
 None.

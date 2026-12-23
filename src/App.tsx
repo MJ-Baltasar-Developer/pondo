@@ -82,13 +82,13 @@ function plural(count: number, one: string, many: string): string {
 function relabelledNote(count: number): string {
   if (!count) return '';
   const entries = count === 1 ? '1 entry in it was' : `${count} entries in it were`;
-  return ` ${entries} typed in another currency. The number stays the same, in pesos. Please check, and check your bucket limits.`;
+  return ` ${entries} typed in another currency. The number stays the same, in pesos. Please check, and check your bucket limits and bills.`;
 }
 
 function describePesoChange(relabelled: number): string {
   if (!relabelled) return 'Pondo now uses pesos only. These records were set to yen, so please check your bucket limits and bills.';
   const [entries, their, them] = relabelled === 1 ? ['1 entry', 'its', 'it'] : [`${relabelled} entries`, 'their', 'them'];
-  return `Pondo now uses pesos only. ${entries} typed in another currency kept ${their} number. Please check ${them}, and your bucket limits.`;
+  return `Pondo now uses pesos only. ${entries} typed in another currency kept ${their} number. Please check ${them}, and your bucket limits and bills.`;
 }
 
 function downloadSnapshot(state: StoredLedgerState, name: string) {

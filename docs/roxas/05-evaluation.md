@@ -32,9 +32,41 @@ The review found the core sound: saves and undo copies are written together, out
 **Fix.** Keep the work, and fix findings 1 to 4 before anything reaches `main`. Findings 5 and 6 are small enough to fix at the same time.
 
 ### Decision
-On 2026-12-24 the user chose **pesos only** instead of repairing the currency lock. Tasks 10 to 12 cover that and the other findings. All six findings are fixed; see Sprint 1b in Chapter 4. The fixes have not had their own independent review yet.
+On 2026-12-24 the user chose **pesos only** instead of repairing the currency lock. Tasks 10 to 12 cover that and the other findings. The review of those fixes is below.
 
 ### Retro
 1. **Compare old and new directly.** Findings 1, 2 and 3 appear only when v1.0 data or v1.0 results meet the new code. A test that runs the same CSV files through both versions would have caught two of them.
 2. **Keep the browser check.** It found three layout faults that 224 tests missed, but it lives in a temporary folder. It should become part of the project.
 3. **Start a fresh builder for each task.** One builder did five tasks, and its context grew to about 231,000 tokens. Shorter sessions cost less.
+
+## Sprint 1b
+Reviewed: bae0478 to 8b167c1, on 2026-12-24, by a second independent evaluator (Opus). The main session ran findings 1 to 4, and the helper text part of 6, again. All were confirmed.
+
+### Are the earlier findings fixed?
+| Earlier finding | Status |
+| --- | --- |
+| 1. Currency lock | Fixed for the reported case. New findings 1 and 4 remain. |
+| 2. Lost descriptions and entries | Partly |
+| 3. Doubled imports | Fixed for peso files, not for files imported on yen |
+| 4a, 4c, 4d. Account numbers, commas, other currencies | Fixed as reported |
+| 4b. Debit/credit words | Partly |
+| 5. Blank page | Fixed |
+| 6. Older records coming back | Reported case fixed, one rare variant remains |
+
+### Findings
+| # | Severity | Problem | Who it can affect |
+| --- | --- | --- | --- |
+| 1 | High | CSV entries imported while v1.0 was set to yen are not recognised after the change to pesos, so importing the file again doubles them. New in Sprint 1b. | People who used yen |
+| 2 | High | If another unknown column, such as "Status" or "Branch", comes before "Remarks", it becomes the description. Two purchases of the same amount on one day then look the same, and the second is dropped. v1.0 did this too. | Anyone importing such a file |
+| 3 | Medium | Files that mark direction with "Cash Out/Cash In", "Withdrawal/Deposit", "Expense/Income", or a mix with "Reversal" still import spending as income if any row has a minus sign. v1.0 did this too. | Anyone importing such a file |
+| 4 | Medium | A bill logged while v1.0 was set to yen was already stored in centavos, and is now multiplied by 100: ₱1,699 becomes ₱169,900. New in Sprint 1b. | People who used yen |
+| 5 | Low | If the last save went to the fallback copy and v1.0 is used after it, the v1.0 entry can be hidden | Rare |
+| 6 | Low | The helper reads "12 USD" and "£10" as pesos. A CSV column named "Curr" is ignored, and "-1.234" is read as ₱1.23. | Rare |
+| 7 | Low | A yen amount too large to convert offers only Retry | Very unlikely, read only |
+
+### Verdict
+**Fix** findings 1 to 4 before anything reaches `main`. All seven were then fixed in task 13, which still needs its own review. Normal peso ledgers are safe: they open unchanged and are not rewritten.
+
+### Retro
+1. **Fix the cause, not the example.** Findings 2 and 3 came back because the fixes covered the reported words only. Dropping "duplicate" rows inside one file is the real cause of finding 2: a statement can list two equal purchases.
+2. **Change data and its fingerprint together.** Findings 1 and 4 come from converting an amount without asking what else depends on it or how it was made.

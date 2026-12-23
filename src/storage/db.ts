@@ -22,6 +22,8 @@ export interface StoredLedgerState {
 export interface StoredRecord extends StoredLedgerState {
   rev?: number;
   savedAt?: string;
+  /** Only on a fallback: the `rev` the main copy had when this was written. */
+  basedOn?: number;
 }
 
 export interface UndoCopy {
@@ -38,6 +40,7 @@ export interface LedgerCopy {
   state: StoredLedgerState;
   rev: number;
   savedAt?: string;
+  basedOn?: number;
 }
 
 /** `rev` is the newest number we have seen or written; `mainRev` is what IndexedDB should still hold. */
@@ -122,7 +125,8 @@ const isAmount = (value: unknown) => Number.isSafeInteger(value);
 function isShowableEntry(t: unknown): boolean {
   return (
     isObject(t) &&
-    isAmount(t.amountMinor) &&
+    // Yen amounts are multiplied by 100 after loading.
+    isAmount(t.currency === 'JPY' ? (t.amountMinor as number) * 100 : t.amountMinor) &&
     typeof t.date === 'string' &&
     typeof t.merchant === 'string' &&
     typeof t.account === 'string' &&
@@ -161,8 +165,8 @@ function withCreatedTimes(state: StoredLedgerState): StoredLedgerState {
 
 function toCopy(source: LedgerCopy['source'], value: unknown): LedgerCopy {
   if (!isStoredRecord(value)) throw new Error(`The ${source} copy has an unexpected shape.`);
-  const { rev = 0, savedAt, ...state } = value;
-  return { source, state: withCreatedTimes(state), rev, savedAt };
+  const { rev = 0, savedAt, basedOn, ...state } = value;
+  return { source, state: withCreatedTimes(state), rev, savedAt, ...(basedOn !== undefined && { basedOn }) };
 }
 
 async function readRaw(key: string): Promise<unknown> {
@@ -246,6 +250,11 @@ export async function loadLedgerState(): Promise<LoadResult> {
 
   // Equal numbers with different contents cannot be ordered, so the user decides.
   if (a && b && a.rev === b.rev && !sameContents(a.state, b.state)) {
+    return { status: 'conflict', copies: [a, b] };
+  }
+
+  // The main copy changed after this fallback was written, as v1.0 does without raising the number.
+  if (a && b && b.rev > a.rev && b.basedOn !== undefined && b.basedOn !== a.rev && !sameContents(a.state, b.state)) {
     return { status: 'conflict', copies: [a, b] };
   }
 
@@ -465,7 +474,7 @@ export async function saveLedgerState(
     try {
       // Reading first also stops us from writing over a fallback we cannot understand.
       if ((readBackupCopy()?.rev ?? 0) > base.rev) return { status: 'stale' };
-      localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify(toRecord(state, rev)));
+      localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify({ ...toRecord(state, rev), basedOn: base.mainRev }));
       return { status: 'saved', place: 'backup', base: { rev, mainRev: base.mainRev } };
     } catch {
       return { status: 'failed' };

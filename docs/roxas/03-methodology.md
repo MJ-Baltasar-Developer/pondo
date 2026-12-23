@@ -56,6 +56,13 @@ This replaces the currency rule above. It was the user's decision on 2026-12-24.
 - Commas must separate thousands. "1,234.50" is fine, and "12,50" is refused instead of being read as 1,250.
 - **CSV:** description and account columns are chosen exactly as in v1.0, so nothing is lost and old imports are still recognised as duplicates. Files in another currency, and files with a debit/credit word column, are refused with a reason. Account and reference numbers are never amounts.
 
+**After the second review:**
+- **Duplicates:** only rows that match an entry Pondo already has are skipped, and each entry can match one row. Equal rows inside one file are all imported, because a statement can list two equal purchases.
+- **Descriptions:** common names such as "Remarks" and "Memo" are known. Rows are also compared the way v1.0 would have saved them, so old imports are still recognised.
+- **Words for money in and out:** a file is refused if a column holds nothing but such words, or if one word contradicts the sign beside it. A category such as "Income" beside a positive amount is fine.
+- **Logged bills:** an entry marked JPY that matches a bill's title, type and amount is already in centavos, and is not multiplied.
+- **Fallback copies** record which main copy they were based on. If the main copy changed since, Pondo asks which one to open.
+
 ## How we test it
 | Test point | What it catches | What it misses |
 | --- | --- | --- |
@@ -89,11 +96,10 @@ The last row is **fault 9**, found while planning. It joins the scope with this 
 - The Philippine CSV presets have never been checked against real files. A real export with private details removed would help.
 - Losing the signing key brings the uninstall problem back.
 - Android developer verification may reach the Philippines during 2027. It does not block this work. The user decides later whether to open the free limited account.
-- Not fixed here: two identical purchases on one day look like duplicates in CSV import. The preview shows them, but they are not imported.
 
 ## Sprint plan
 | Sprint | Tasks | Result |
 | --- | --- | --- |
 | 1: Safe app | 01 to 06 | Faults 1 to 7 fixed on the branch |
-| 1b: Fixes after the review | 10 to 12 | The findings in Chapter 5 fixed, pesos only |
+| 1b: Fixes after the reviews | 10 to 13 | The findings in Chapter 5 fixed, pesos only |
 | 2: Safe releases | 07 to 09 | Faults 8 and 9 fixed, then one release |

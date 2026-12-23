@@ -1,5 +1,9 @@
-import { parseToMinorUnits, formatMinorUnits } from './money';
+import { formatMinorUnits, OTHER_CURRENCIES, OTHER_CURRENCY_SIGN, parseToMinorUnits } from './money';
 import type { LedgerSummary, ScheduledItem, Transaction, TransactionType } from './types';
+
+// Another currency right beside the amount, as a sign, code or name.
+const FOREIGN_BEFORE = new RegExp(`(?:${OTHER_CURRENCY_SIGN.source}|\\b(?:${OTHER_CURRENCIES.join('|')}))\\s*$`, 'i');
+const FOREIGN_AFTER = new RegExp(`^\\s*(?:${OTHER_CURRENCY_SIGN.source}|(?:${OTHER_CURRENCIES.join('|')})\\b)`, 'i');
 
 export interface ParsedQuickText {
   merchant: string;
@@ -43,6 +47,11 @@ export function parseReceiptOrText(
   // The whole first number, so that "12,50" is refused rather than read as 12. Foreign signs are kept for the same reason.
   const amtMatch = text.match(/(?:(?:[₱$€¥]|PHP)\s*)?\d+(?:[.,]\d+)*[$€¥]?/i);
   if (!amtMatch) return null;
+  const before = text.slice(0, amtMatch.index);
+  const after = text.slice(amtMatch.index! + amtMatch[0].length);
+  if (FOREIGN_BEFORE.test(before) || FOREIGN_AFTER.test(after)) {
+    throw new Error('Pondo uses pesos only. Write the amount in pesos.');
+  }
 
   const amountMinor = parseToMinorUnits(amtMatch[0].replace(/PHP/i, ''));
   if (amountMinor <= 0) return null;
