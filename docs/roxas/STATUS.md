@@ -1,7 +1,7 @@
 # Status: Pondo, data-loss and money bugs
 
 Updated: 2026-12-24 15:00
-Phase: new logo and download page added, one more test build and update test, then the final OK to release 1.0.1
+Phase: the user gave the final OK, 1.0.1 is being released
 Branch: fix/safe-records, from main at 93bac13
 Last evaluated commit: 7308ab4
 

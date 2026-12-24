@@ -200,5 +200,16 @@ Date: 2026-12-24. Asked for by the user before the release.
 
 **Found by the test step on GitHub (run 8):** the entry form moved the cursor to Amount 60 milliseconds after opening. Someone already typing the name could lose the entry. v1.0 has this too. The cursor now starts at Amount and is never moved later. With the 2 new tests, 409 of 409 pass.
 
+## Last tests before the release
+Date: 2026-12-24. GitHub run 9, commit 38926f1. Reported by the user.
+
+| Check | Result |
+| --- | --- |
+| Android: installed over the app from run 7 without uninstalling, entries kept | Passed |
+| Windows: entries kept, a new entry, Save a Copy | Passed |
+| New icon inside the Windows file | Read from the file: correct. Windows Explorer showed a remembered old picture. |
+
+**Not tested:** restoring a file after uninstalling the app.
+
 ## Small fixes
 None.
