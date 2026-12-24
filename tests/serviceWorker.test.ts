@@ -34,7 +34,8 @@ function openStore(name: string) {
 function publish(version: string) {
   site = {
     '/': html(page(version)),
-    '/app': html(page(version)),
+    // Cloudflare gives the page at other addresses only to the browser itself, not to this worker.
+    '/app': html('Not found', 404),
     [`/assets/${version}.js`]: js(version),
     [`/assets/${version}.css`]: js(version),
     '/manifest.webmanifest': js('{}'),
@@ -127,13 +128,22 @@ describe('the offline cache', () => {
   });
 
   it('uses the saved page when the server fails', async () => {
-    site['/app'] = html('Bad gateway', 502);
+    site['/'] = html('Bad gateway', 502);
     expect(await open()).toBe(page('one'));
+  });
+
+  it('uses the saved page when the host says "not found"', async () => {
+    site['/'] = html('Not found', 404);
+    expect(await open()).toBe(page('one'));
+  });
+
+  it('leaves a file opened by its own address alone', async () => {
+    expect(await load('/icon.svg', true)).toBeUndefined();
   });
 
   it('uses the saved page when the network is too slow', async () => {
     vi.useFakeTimers();
-    site['/app'] = () => new Promise(() => {});
+    site['/'] = () => new Promise(() => {});
     const request = { url: ORIGIN + '/app', method: 'GET', mode: 'navigate' };
     let answer: Promise<Response> | undefined;
     handlers.fetch({ request, respondWith: (p: Promise<Response>) => (answer = p), waitUntil: () => {} });

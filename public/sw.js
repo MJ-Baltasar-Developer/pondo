@@ -30,9 +30,10 @@ async function getAsset(request) {
 
 /** The network's answer, or the saved copy when the network fails or is slow. */
 async function newestFirst(event, key, save) {
+  // Asks for the key, not the address in the request: Cloudflare answers "not found" for /app here.
   const saved = async () => (await caches.open(CACHE_NAME)).match(key);
   // no-cache: ask the server whether the browser's own copy is still current.
-  const online = fetch(event.request, { cache: 'no-cache' });
+  const online = fetch(key, { cache: 'no-cache' });
   event.waitUntil(online.then((res) => (res.ok ? save(res.clone()) : undefined)).catch(() => {}));
 
   let timer;
@@ -41,7 +42,7 @@ async function newestFirst(event, key, save) {
   });
   try {
     const res = (await Promise.race([online, slow])) || (await online);
-    return res.status >= 500 ? (await saved()) || res : res;
+    return res.ok ? res : (await saved()) || res;
   } catch (error) {
     const copy = await saved();
     if (copy) return copy;
@@ -77,11 +78,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  if (request.mode === 'navigate') {
+  const isFile = /\.\w+$/.test(url.pathname);
+  if (request.mode === 'navigate' && !isFile) {
     event.respondWith(newestFirst(event, PAGE, (res) => (isPage(res) ? savePage(res) : undefined)));
   } else if (url.pathname.startsWith('/assets/')) {
     event.respondWith(getAsset(request).catch(() => fetch(request)));
-  } else if (EXTRAS.includes(url.pathname)) {
+  } else if (EXTRAS.includes(url.pathname) && request.mode !== 'navigate') {
     event.respondWith(
       newestFirst(event, url.pathname, async (res) => (await caches.open(CACHE_NAME)).put(url.pathname, res))
     );

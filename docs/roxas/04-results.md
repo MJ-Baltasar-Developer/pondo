@@ -118,6 +118,8 @@ Online, Pondo now opens the newest page. The saved copy is used offline, when th
 | Type check and build | `npm run build` | No errors |
 | Real v1.0 build, then this version, offline, a later release, and a network that never answers | Chrome | All as designed, and v1.0's sample records unchanged |
 
+**Found on the Cloudflare test website, and fixed the same day:** from the second visit on, `/app` said "Not found". Cloudflare gives the page at `/app` only to the browser itself, not to the offline code. The offline code now always asks for `/`. The local test server had been too forgiving; it is now as strict. 395 of 395 tests pass.
+
 **Limit:** the first visit after the release still shows v1.0, because v1.0's own cache answers it. The next visit shows the new version. Later releases show at once.
 
 ## Sprint 2, started early: signed Android builds (part of task 08)
