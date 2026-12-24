@@ -137,5 +137,16 @@ Date: 2026-12-24.
 
 **Not proven yet:** a full build on GitHub with the real key, and an update on a real phone. The APK is now a release build, which removes unused code, so the phone test must cover the whole app. Capacitor versions are still not fixed; that is task 07.
 
+## Tests of 1.0.1 by people
+Date: 2026-12-24. Files from GitHub run 6, commit d1a7e0e. Reported by the user.
+
+| Where | Who | Result |
+| --- | --- | --- |
+| Test website: entries stay, Save a Copy, Start Fresh, Restore a Copy | The user | Passed |
+| Windows app: the same checks | The user | Passed |
+| Android app on a real phone: the test list the user sent | The user's brother | Passed |
+
+**Not tested:** installing a second signed Android build over this one, and restoring a copy made in v1.0 on a phone. The phone model and Android version were not noted.
+
 ## Small fixes
 None.
