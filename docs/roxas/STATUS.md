@@ -17,6 +17,9 @@ Tasks 01 to 06 and 10 to 13 are done and pushed on this branch. Task 14 (confirm
 ## Next step
 The user decided on 2026-12-24 to release web, Windows and Android together. The family has already uninstalled v1.0. The signing key is created and added to GitHub. Run the build on this branch, test both apps, get the user's approval, then merge to `main`. Checks for the notes are in task 09.
 
+After 1.0.1, decided by the user on 2026-12-24: fix the wording first (sentence case, plain chart names, one word per thing, readable dates), then plan a simpler Home. Findings are in `docs/look-and-feel-review.md`. Use `/roxas:plan` for both.
+
 ## Waiting on the user
+- Test the 1.0.1 Windows and Android files from GitHub run 5 (commit db830dc).
 - A family member's Android phone, to test the APK: install, add an entry, save a copy, restore it.
 - Later: decide on Google's free limited account for developer verification.
