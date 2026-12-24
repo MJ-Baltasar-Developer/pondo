@@ -3,6 +3,7 @@ import pondoLogo from './assets/pondo-logo.svg';
 import { ActivityPulseChart } from './components/ActivityPulseChart';
 import { BackupPicker } from './components/BackupPicker';
 import { CashflowCalendar } from './components/CashflowCalendar';
+import { HomeView } from './components/HomeView';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { CsvImportModal } from './components/CsvImportModal';
 import { DownloadPage } from './components/DownloadPage';
@@ -10,12 +11,10 @@ import { TutorialOverlay } from './components/TutorialOverlay';
 import { UndoToast } from './components/UndoToast';
 import {
   EnvelopeIcon,
-  IconArrowRight,
   IconBuckets,
   IconCalendar,
   IconCharts,
   IconCheck,
-  IconClock,
   IconDownload,
   IconEdit,
   IconHistory,
@@ -42,7 +41,7 @@ import {
   DEFAULT_SCHEDULED_ITEMS
 } from './domain/defaults';
 import { computeLedgerSummary } from './domain/ledger';
-import { formatDay, formatMonth, formatSavedAt, matchesDay } from './domain/dates';
+import { formatDay, formatMonth, formatSavedAt, matchesDay, todayIso } from './domain/dates';
 import { parseBackup, type BackupResult } from './domain/backup';
 import { countAddedSince, loadSample, startFresh } from './domain/ledgerActions';
 import { formatForInput, formatMinorUnits, parseToMinorUnits } from './domain/money';
@@ -111,21 +110,6 @@ const NAV_ITEMS: { id: NavTab; label: string; Icon: (p: { size?: number }) => Re
   { id: 'ledger', label: 'History', Icon: IconHistory },
   { id: 'helper', label: 'Helper', Icon: IconSparkles }
 ];
-
-function getFriendlyGreeting(): { title: string; subtitle: string } {
-  const hr = new Date().getHours();
-  if (hr < 12) return { title: 'Good morning', subtitle: 'A quick check-in keeps your day light and stress-free.' };
-  if (hr < 18) return { title: 'Good afternoon', subtitle: 'Hope your day is going smoothly — here is your money at a glance.' };
-  return { title: 'Good evening', subtitle: 'Nice work today. Tap any card below whenever you want to check in.' };
-}
-
-function todayIso(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
 
 function getInitialTheme(): ThemeMode {
   try {
@@ -440,20 +424,23 @@ export default function App() {
     [transactions, envelopes, selectedMonth]
   );
 
+  const latestFirst = useMemo(
+    () => [...transactions].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt.localeCompare(a.createdAt))),
+    [transactions]
+  );
+
   const filteredTransactions = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return [...transactions]
-      .filter((t) => {
-        if (filterAccount !== 'ALL' && t.account !== filterAccount) return false;
-        if (!q) return true;
-        return (
-          t.merchant.toLowerCase().includes(q) ||
-          t.account.toLowerCase().includes(q) ||
-          matchesDay(t.date, q)
-        );
-      })
-      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt.localeCompare(a.createdAt)));
-  }, [transactions, search, filterAccount]);
+    return latestFirst.filter((t) => {
+      if (filterAccount !== 'ALL' && t.account !== filterAccount) return false;
+      if (!q) return true;
+      return (
+        t.merchant.toLowerCase().includes(q) ||
+        t.account.toLowerCase().includes(q) ||
+        matchesDay(t.date, q)
+      );
+    });
+  }, [latestFirst, search, filterAccount]);
 
   const envelopeMap = useMemo(() => new Map(envelopes.map((e) => [e.id, e])), [envelopes]);
 
@@ -648,108 +635,16 @@ export default function App() {
 
   const pageContent = (
     <>
-      {/* PAGE 1: SIMPLE WELCOMING HOME WITH TAB PREVIEW CARDS */}
-      {activeTab === 'overview' && (() => {
-        const greeting = getFriendlyGreeting();
-        const savedPct =
-          summary.monthIncomeMinor > 0
-            ? Math.max(0, Math.round(((summary.monthIncomeMinor - summary.monthExpenseMinor) / summary.monthIncomeMinor) * 100))
-            : 0;
-        const healthyBuckets = summary.envelopeRollups.filter((r) => !r.isOverBudget).length;
-        const nextBill = scheduledItems.find((s) => s.type === 'expense');
-
-        return (
-          <div className="view-stack">
-            {/* Warm Friendly Greeting Card */}
-            <section className="greeting-banner">
-              <div>
-                <h2 className="greeting-title">{greeting.title}</h2>
-                <p className="greeting-sub">{greeting.subtitle}</p>
-              </div>
-              <div className="greeting-balance-box">
-                <span className="hero-eyebrow">What you have</span>
-                <div className="hero-big-num">{formatMinorUnits(summary.netBalanceMinor)}</div>
-                <button type="button" className="btn-cta sm inline-icon-btn" onClick={() => openQuickAdd()}>
-                  <IconPlus size={14} /> Add entry
-                </button>
-              </div>
-            </section>
-
-            {/* Simple Visual Tab Preview Cards */}
-            <section className="home-hub-grid" aria-label="Explore Pondo">
-              <button type="button" className="hub-card tone-blue" onClick={() => setActiveTab('insights')}>
-                <div className="hub-top">
-                  <span className="hub-icon"><IconCharts size={22} /></span>
-                  <span className="hub-arrow"><IconArrowRight size={17} /></span>
-                </div>
-                <h3>Charts</h3>
-                <p>See money in and out, spending by bucket, and how long your money would last.</p>
-                <div className="hub-visual-pill">
-                  <span>{summary.monthIncomeMinor > 0 ? `${savedPct}% left this month` : 'No money in this month yet'}</span>
-                  <div className="hub-mini-bar">
-                    <div style={{ width: `${Math.min(100, savedPct)}%` }} />
-                  </div>
-                </div>
-              </button>
-
-              <button type="button" className="hub-card tone-amber" onClick={() => setActiveTab('calendar')}>
-                <div className="hub-top">
-                  <span className="hub-icon"><IconCalendar size={22} /></span>
-                  <span className="hub-arrow"><IconArrowRight size={17} /></span>
-                </div>
-                <h3>Calendar</h3>
-                <p>See when bills are due and paydays arrive, or add an entry on any day.</p>
-                <div className="hub-visual-pill">
-                  <span className="inline-icon-text">
-                    <IconClock size={13} />
-                    {nextBill
-                      ? `${nextBill.title} · day ${nextBill.dueDay}`
-                      : plural(scheduledItems.length, 'bill or payday', 'bills or paydays')}
-                  </span>
-                </div>
-              </button>
-
-              <button type="button" className="hub-card tone-green" onClick={() => setActiveTab('envelopes')}>
-                <div className="hub-top">
-                  <span className="hub-icon"><IconBuckets size={22} /></span>
-                  <span className="hub-arrow"><IconArrowRight size={17} /></span>
-                </div>
-                <h3>Buckets</h3>
-                <p>Check how much room is left for food, bills, commute, and treats.</p>
-                <div className="hub-visual-pill">
-                  <span>
-                    {healthyBuckets} of {summary.envelopeRollups.length} buckets on track
-                  </span>
-                </div>
-              </button>
-
-              <button type="button" className="hub-card tone-coral" onClick={() => setActiveTab('ledger')}>
-                <div className="hub-top">
-                  <span className="hub-icon"><IconHistory size={22} /></span>
-                  <span className="hub-arrow"><IconArrowRight size={17} /></span>
-                </div>
-                <h3>History</h3>
-                <p>Search entries, import a CSV statement, or save a copy.</p>
-                <div className="hub-visual-pill">
-                  <span>{plural(transactions.length, 'entry', 'entries')} on this device</span>
-                </div>
-              </button>
-
-              <button type="button" className="hub-card tone-purple" onClick={() => setActiveTab('helper')}>
-                <div className="hub-top">
-                  <span className="hub-icon"><IconSparkles size={22} /></span>
-                  <span className="hub-arrow"><IconArrowRight size={17} /></span>
-                </div>
-                <h3>Helper</h3>
-                <p>Type an entry like a text, or ask about your money.</p>
-                <div className="hub-visual-pill">
-                  <span>Works offline</span>
-                </div>
-              </button>
-            </section>
-          </div>
-        );
-      })()}
+      {/* PAGE 1: HOME */}
+      {activeTab === 'overview' && (
+        <HomeView
+          summary={summary}
+          latestFirst={latestFirst}
+          scheduledItems={scheduledItems}
+          onAdd={() => openQuickAdd()}
+          onOpen={setActiveTab}
+        />
+      )}
 
       {/* PAGE 2: INTERACTIVE CASH-FLOW CALENDAR */}
       {activeTab === 'calendar' && (
@@ -1362,6 +1257,37 @@ export default function App() {
     </div>
   );
 
+  const themeButton = (look: string) => (
+    <button
+      type="button"
+      className={`${look} inline-icon-btn`}
+      onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+    >
+      {theme === 'light' ? <><IconMoon size={14} /> Dark mode</> : <><IconSun size={14} /> Light mode</>}
+    </button>
+  );
+
+  const dock = (
+    <>
+      <nav className="ios-floating-dock" aria-label="Mobile navigation">
+        {NAV_ITEMS.map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            className={`ios-dock-btn ${activeTab === id ? 'active' : ''}`}
+            onClick={() => setActiveTab(id)}
+          >
+            <Icon size={18} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+      <button type="button" className="dock-add" onClick={() => openQuickAdd()} title="Add entry" aria-label="Add entry">
+        <IconPlus size={24} />
+      </button>
+    </>
+  );
+
   // MOBILE APP VIEW (/app route)
   if (mobileAppRoute) {
     return (
@@ -1370,13 +1296,6 @@ export default function App() {
           <div className="mobile-route-bar">
             <span className="offline-chip inline-icon-text"><IconPhone size={13} /> Phone view</span>
             <div className="mobile-route-actions">
-              <button
-                type="button"
-                className="pill-btn theme-btn inline-icon-btn"
-                onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-              >
-                {theme === 'light' ? <><IconMoon size={14} /> Dark</> : <><IconSun size={14} /> Light</>}
-              </button>
               <button type="button" className="pill-btn inline-icon-btn" onClick={toggleMobileAppRoute}>
                 <IconMonitor size={14} /> Computer view
               </button>
@@ -1400,6 +1319,7 @@ export default function App() {
               >
                 Guided tour
               </button>
+              {themeButton('mini-select')}
               <input
                 type="month"
                 value={selectedMonth}
@@ -1414,32 +1334,8 @@ export default function App() {
             {pageContent}
           </main>
 
-          <button
-            type="button"
-            className="phone-fab"
-            onClick={() => openQuickAdd()}
-            title="Add entry"
-            aria-label="Add entry"
-          >
-            <IconPlus size={22} />
-          </button>
-
-          {/* iOS-Style Floating Frosted-Glass Mini-Window Tab Dock */}
-          <div className="ios-dock-wrap">
-            <nav className="ios-floating-dock" aria-label="Mobile navigation">
-              {NAV_ITEMS.map(({ id, label, Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={`ios-dock-btn ${activeTab === id ? 'active' : ''}`}
-                  onClick={() => setActiveTab(id)}
-                >
-                  <Icon size={18} />
-                  <span>{label}</span>
-                </button>
-              ))}
-            </nav>
-          </div>
+          {/* Floating menu with the add button beside it */}
+          <div className="ios-dock-wrap">{dock}</div>
 
           {quickEntryModal}
           {confirmDialog}
@@ -1534,13 +1430,7 @@ export default function App() {
                 />
               </label>
 
-              <button
-                type="button"
-                className="pill-btn theme-btn inline-icon-btn"
-                onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-              >
-                {theme === 'light' ? <><IconMoon size={14} /> Dark</> : <><IconSun size={14} /> Light</>}
-              </button>
+              {themeButton('pill-btn theme-btn')}
             </div>
           </header>
 
@@ -1549,21 +1439,7 @@ export default function App() {
       </div>
 
       {/* Responsive iOS-Style Floating Bottom Dock on small screens */}
-      <div className="mobile-responsive-dock">
-        <nav className="ios-floating-dock" aria-label="Mobile navigation">
-          {NAV_ITEMS.map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              className={`ios-dock-btn ${activeTab === id ? 'active' : ''}`}
-              onClick={() => setActiveTab(id)}
-            >
-              <Icon size={18} />
-              <span>{label}</span>
-            </button>
-          ))}
-        </nav>
-      </div>
+      <div className="mobile-responsive-dock">{dock}</div>
 
       {quickEntryModal}
       {confirmDialog}

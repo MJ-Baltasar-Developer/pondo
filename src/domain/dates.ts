@@ -15,6 +15,26 @@ export function formatDay(isoDate: string): string {
   return `${month.slice(0, 3)} ${day}, ${match[1]}`;
 }
 
+/** "2026-12-24" as "Dec 24", for lists where the year is clear. Anything unreadable is shown as it is. */
+export function formatShortDay(isoDate: string): string {
+  return formatDay(isoDate).replace(/, \d{4}$/, '');
+}
+
+/** The device's date today, as YYYY-MM-DD. */
+export function todayIso(): string {
+  return toIso(new Date());
+}
+
+export function addDays(isoDate: string, days: number): string {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return toIso(new Date(year, month - 1, day + days));
+}
+
+function toIso(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 /** "2026-12" as "December 2026". Anything unreadable is shown as it is. */
 export function formatMonth(monthKey: string): string {
   const match = /^(\d{4})-(\d{2})$/.exec(monthKey);

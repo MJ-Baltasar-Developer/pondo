@@ -78,3 +78,31 @@ Researched 2026-12-24 by one researcher, from help pages and standards. The apps
 
 ## The gap we fill
 Charts and money words that a family member understands without a tour.
+
+# Part 3: A simpler Home
+
+Researched 2026-12-25 by one researcher, from help pages, blogs and source code. The apps were not opened. Links marked † were opened again by the main session. Evidence about too much at once is in `docs/look-and-feel-review.md` and is not repeated here.
+
+## Questions we asked
+1. What do similar apps show on their first screen, and how do they show upcoming bills?
+2. Is there guidance on a Home that repeats the menu, on short "recent" lists, and on empty screens?
+
+## Similar products
+| Product | First screen | Upcoming bills there | Source |
+| --- | --- | --- | --- |
+| Monzo | Balances, then latest and upcoming payments, then savings pots | Grouped into one line to save space, and hidden when there are none | [Help](https://monzo.com/ie/help/using-monzo/help-home-screen)†, [blog](https://monzo.com/blog/how-we-unified-our-customers-activity-on-the-new-home-screen)† |
+| Copilot | Six blocks, including spending, budgets, upcoming and net this month | A list that scrolls sideways | [Dashboard](https://help.copilot.money/en/articles/6045480-dashboard-tab-overview)† |
+| Goodbudget | The envelopes themselves | Not confirmed | [Android guide](https://goodbudget.com/help/mobile-apps/get-started-android/) |
+| Actual Budget, phone | The budget itself, no Home | A separate Schedules tab | [Menu code](https://raw.githubusercontent.com/actualbudget/actual/master/packages/desktop-client/src/components/mobile/MobileNavTabs.tsx) |
+
+- One Monzo user complained that Home shows ["just 4 recent transactions"](https://community.monzo.com/t/get-to-know-your-new-home-screen/151912)†. We found no guideline for the right number.
+- YNAB, PocketGuard, Money Manager and Wallet could not be checked properly: their help pages were blocked, incomplete or old.
+- How these apps show a missed bill, or a new empty account, was not found.
+
+## Technical findings
+- A Home that lists all the places to go suits apps where people do one task per visit, but they must return to it each time ([NN/g](https://www.nngroup.com/articles/mobile-navigation-patterns/)†). Pondo's menu is always visible, so its five cards only repeat it.
+- **Against us:** W3C advises calling out key tasks on the home page ([W3C](https://www.w3.org/TR/coga-usable/)†). Copilot has six blocks. Fewer is not proven better.
+- "Totally empty states cause confusion": say what is going on and offer the next step ([NN/g](https://www.nngroup.com/articles/empty-state-interface-design/)†).
+
+## The gap we fill
+A Home that answers three questions without scrolling: what do I have, what is coming, and what did I just add.

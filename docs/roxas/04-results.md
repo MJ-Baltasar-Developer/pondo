@@ -1,7 +1,13 @@
 # Chapter 4: Results
 
 ## Prototypes
-None yet. The Android questions still need `/roxas:test` before Sprint 2.
+### Does the new Home feel simpler?
+Date: 2026-12-25. Branch `proto/simpler-home`, made-up records, nothing saved. Never merge it.
+
+- **Tried:** today's Home beside three versions: A, three blocks (the plan); B, one number; C, one list with "Today" in the middle.
+- **Verdict by the user: keep A.** Whether a family member tried it was not said.
+- **The user also asked for** a visible button to switch between light and dark. The phone view had none: its only button was in a bar that installed apps and phones do not show.
+- **Seen in the pictures:** the round + covered amounts, pale yellow amounts were hard to read, and a minus sign could split from its amount. The plan was changed for these.
 
 ## Sprint 1: a safe app
 Date: 2026-12-24. Tasks 01 to 06, on the branch `fix/safe-records`.
@@ -274,6 +280,39 @@ Date: 2026-12-24, branch `fix/plain-wording`. All 6 findings, as the user asked.
 Date: 2026-12-25. The user reported that the test passed on a phone and that the entries were kept. The APK came from the GitHub run on `854db50`. The phone model and Android version were not noted. The user then gave the final OK for `main`.
 
 Before the merge, 511 of 511 tests pass, with the type check, build and release script tests. The last fixes had no independent review.
+
+## Sprint 4: a simpler Home
+Date: 2026-12-25. Tasks 20 to 25, on the branch `feat/simpler-home`. Waiting for the user's acceptance. Not reviewed by anyone independent yet.
+
+### Delivered
+| Task | Result |
+| --- | --- |
+| 20 | Home shows the next three bills and paydays from today, and skips those already added to history |
+| 21 | + sits beside the menu, in the same row, on every page |
+| 22 | Home has three blocks. The five cards and their styles are gone. |
+| 23 | Long names use more lines. Large amounts and buttons go below the name when there is no room. |
+| 25 | "Dark mode" or "Light mode" in the header of every page, also in the installed phone app |
+| 24 | Checks, tour text, both download page pictures and a draft of the release notes. Open: the version number, and trying it on a phone. |
+
+### Evidence
+| Check | Result |
+| --- | --- |
+| Tests | 545 of 545 pass, 34 of them new. 26 of the 27 new Home, + and light/dark tests failed before the work; the date tests failed because the code did not exist. |
+| Type check and build | No errors |
+| Coming up | Six due days on each day of two years, one a leap year |
+| Chrome, 108 screens: six pages at nine sizes from 360 to 1280 pixels, with sample data in light, and very long names and large amounts in dark | No sideways scrolling, nothing under the menu, no cut names, one light/dark button, choice kept after reloading |
+| Chrome, 44 screens and forms, 1,404 keyboard stops | No problems |
+| Home at 390x844 with sample data | What you have and Coming up are fully visible. At 360x640, Coming up needs scrolling. |
+
+### Found on the way
+- In Calendar, "Add to history" left almost no room for a bill's name on phones. 1.0.2 has this too. Fixed.
+- The phone header's buttons were 25 pixels high. They are now 36.
+- If Pondo stays open overnight, Home reads the date again when someone comes back.
+
+### Changed from the plan
+- The user added task 25. The main session built all tasks itself, because they share the same files.
+
+**Not tested:** a real phone, and a family member.
 
 ## Small fixes
 None.

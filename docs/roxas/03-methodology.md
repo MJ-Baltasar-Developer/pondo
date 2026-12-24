@@ -193,3 +193,99 @@ A simpler Home (next plan), layout, colours, the logo, other languages, and rena
 | 17 | Plain charts, Home, tour and helper | 16 |
 | 18 | Named controls and a visible keyboard outline | 16 |
 | 19 | Whole-app check, download page, brand guide, release notes | 15 to 18 |
+
+# Part 3: A simpler Home (planned 2026-12-25)
+
+Status: approved by the user on 2026-12-25. The clickable trial was done the same day, and the user kept the three blocks. Rules 10 and 12 come from the trial. Parts 1 and 2 are the plans for 1.0.1 and 1.0.2.
+
+## Problem and goal
+Home spends most of its space on five cards that repeat the menu. A friend said there were "too many things all at once". The Calendar card is also wrong: it shows the earliest bill of the month, even after its day has passed. On December 25 it showed the bill of day 20.
+
+| Goal | Measure |
+| --- | --- |
+| Home shows money, not menus | No card repeats the menu. At most three blocks, plus a warning only when needed. |
+| The important part needs no scrolling | On a 390x844 phone with sample data, what you have and what is coming up are fully visible |
+| Coming up is true | Tests for passed days, month and year ends, day 31, and bills already in History |
+| Adding an entry stays easy | "Add entry" is visible on every page at every window width |
+| It feels simpler | The user and one family member try it and accept it |
+
+## The new Home
+```
+ Good evening
+ What you have
+ ₱41,519.75
+ December 2026: in ₱52,000.00, out ₱10,480.25, left ₱41,519.75
+
+ (only when needed)  2 buckets are over their limit  >
+
+ Coming up                              Open calendar
+ Today    Fiber internet               -₱1,699.00
+ Jan 15   Mid-month payday            +₱26,000.00
+ Jan 20   Meralco electric bill        -₱3,500.00
+
+ Latest entries                               See all
+ Dec 24   Grab                           -₱280.00
+ ... three in total
+                                                 ( + )
+ Home  Calendar  Charts  Buckets  History  Helper
+```
+The amounts are examples.
+
+## Rules
+1. **What you have** counts every entry, as now. The line below it follows the month chosen at the top, and says when more went out than came in.
+2. **Coming up** always starts from today, whatever month is chosen. It shows the next three bills and paydays by date. A bill due today stays all day.
+3. **A bill already in History is skipped** and its next month is used. "Already" means an entry with the same name, the same type and the same due date, which is what "Add to history" makes.
+4. **Home never says a bill is unpaid, late or paid.** Pondo cannot know: someone may have typed the entry with another name.
+5. Day 31 in a shorter month means its last day, as in the Calendar.
+6. **Latest entries** are the first three in History's order.
+7. **Buckets** appear only when at least one is over its limit in the chosen month.
+8. **No entries yet:** one sentence and an "Add entry" button in place of the month line and the empty list. Coming up still shows if there are bills.
+9. The greeting stays as one short line. The sentence below it goes, because it talks about tapping cards.
+10. On phones and narrow windows, a + button sits beside the menu, in the same row, on every page. It never covers the page. "Add entry" leaves Home's top card, except when there are no entries.
+11. Long names go on to a second line instead of being cut, on Home, in History and in the chart list. A minus sign stays with its amount.
+12. **Light and dark:** one button with an icon and words, "Dark mode" or "Light mode", always in the header: on phones, in the installed app and on computers. The choice is remembered, as before.
+
+## Architecture
+| Part | Job |
+| --- | --- |
+| `src/domain/upcoming.ts` (new) | Finds the next dates. Gets today's date from outside, so it can be tested. |
+| `src/components/HomeView.tsx` (new) | The new Home. Takes over that part of `src/App.tsx`. |
+| `src/App.tsx` | Passes the data in, and shows the + button |
+| `src/index.css` | New layout. The styles of the old cards go. |
+
+No new packages. Nothing saved changes, and nothing is written when Home opens.
+
+## How we test it
+| Test point | What it catches | What it misses |
+| --- | --- | --- |
+| `upcoming.ts` on every day of two years, one of them a leap year | Wrong or passed dates | |
+| Home on the screen: sample data, no entries, no bills, overspent, over a limit, another month | Missing blocks, false sentences | Looks |
+| "Add entry" on every page, in both layouts | A lost button | Styles |
+| Real browser at 360, 390, 800 and 1280 pixels, light and dark, keyboard | Hidden or covered controls | Real phones |
+| Real phone, installed over the live version | Everything together | Other phones |
+
+## Decisions
+| Decision | Why | What would change our mind |
+| --- | --- | --- |
+| Remove all five cards | The menu is always visible | People cannot find Helper or "Save a copy" |
+| Three bills and three entries | Fits a phone. No guideline was found. | Family members ask for more |
+| Say nothing about missed bills | A wrong "unpaid" is worse than none | Bills and entries get linked one day |
+| Keep all six menu items | Removing a page is a bigger change | The family test |
+
+## Risks and unknowns
+- **Riskiest:** we did not know that this feels simpler. The user tried it and kept it. A family member still has to try it.
+- Home no longer mentions "Save a copy" or explains the Helper. The guided tour still does both.
+- A passed bill leaves Home the next day. It stays in the Calendar.
+
+## Out of scope
+The other pages (except long names), choosing your own blocks, reminders, marking bills as paid, the colours and the logo.
+
+## Sprint plan
+| Task | Result | Blocked by |
+| --- | --- | --- |
+| 20 | Home shows the bill that is really next | none |
+| 21 | + button everywhere | none |
+| 22 | The new Home | 20, 21 |
+| 23 | Long names are readable | 22 |
+| 25 | Light and dark button on phones (asked by the user on 2026-12-25) | none |
+| 24 | Whole check, tour, pictures and release text | 20 to 23, 25 |

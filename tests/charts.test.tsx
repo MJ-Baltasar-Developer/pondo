@@ -37,10 +37,10 @@ it('does not ask for money in as if nothing was spent', async () => {
   expect(await show('insights', [out(50000)])).toContain('You spent ₱500.00 this month, with no money in yet.');
 });
 
-it('says nothing about what is left on Home before money comes in', async () => {
+it('says nothing is left on Home before money comes in', async () => {
   const text = await show('overview', [out(50000)]);
-  expect(text).toContain('No money in this month yet');
-  expect(text).not.toContain('0% left');
+  expect(text).toContain('₱500.00 more went out than came in');
+  expect(text).not.toContain('Left');
 });
 
 it('counts spending from a deleted bucket, and never shows its id', async () => {
