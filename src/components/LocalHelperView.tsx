@@ -22,7 +22,7 @@ const QUICK_PROMPTS = [
   'How am I doing this month?',
   'How much is left for food?',
   'What bills are coming up?',
-  'What was my biggest expense?'
+  'What did I spend the most on?'
 ];
 
 export function LocalHelperView({
@@ -77,6 +77,10 @@ export function LocalHelperView({
     setReceiptText('');
   }
 
+  function bucketName(id: string): string {
+    return summary.envelopeRollups.find((r) => r.envelope.id === id)?.envelope.name ?? id;
+  }
+
   async function handleAsk(qText: string) {
     const trimmed = qText.trim();
     if (!trimmed) return;
@@ -104,19 +108,21 @@ export function LocalHelperView({
       <section className="surface-card">
         <div className="card-head">
           <div>
-            <span className="viz-kicker">SMART QUICK PARSER</span>
-            <h2 className="inline-icon-text"><IconSparkles size={18} /> Type It Like a Text</h2>
-            <p className="card-sub">Paste a GCash SMS or type a sentence — we’ll fill in the details offline</p>
+            <h2 className="inline-icon-text"><IconSparkles size={18} /> Type it like a text</h2>
+            <p className="card-sub">Paste a GCash text message or type a sentence, and Pondo fills in the entry</p>
           </div>
         </div>
 
-        <textarea
-          className="csv-textarea"
-          rows={3}
-          placeholder='Try: "Paid Meralco 3,250.50 via GCash" or "Jollibee lunch 245 Maya"'
-          value={receiptText}
-          onChange={(e) => setReceiptText(e.target.value)}
-        />
+        <label className="field">
+          <span>Your text</span>
+          <textarea
+            className="csv-textarea"
+            rows={3}
+            placeholder='Try: "Paid Meralco 3,250.50 via GCash" or "Jollibee lunch 245 Maya"'
+            value={receiptText}
+            onChange={(e) => setReceiptText(e.target.value)}
+          />
+        </label>
 
         <div className="preset-pills">
           <button
@@ -124,21 +130,21 @@ export function LocalHelperView({
             className="pill-btn inline-icon-btn"
             onClick={() => setReceiptText('Paid Meralco 3,250.50 via GCash')}
           >
-            <IconBills size={14} /> Sample Bill
+            <IconBills size={14} /> Sample bill
           </button>
           <button
             type="button"
             className="pill-btn inline-icon-btn"
             onClick={() => setReceiptText('Jollibee family lunch 680 Maya')}
           >
-            <IconFood size={14} /> Sample Food
+            <IconFood size={14} /> Sample food
           </button>
           <button
             type="button"
             className="pill-btn inline-icon-btn"
             onClick={() => setReceiptText('Received 15,000 freelance payout BPI')}
           >
-            <IconWallet size={14} /> Sample Income
+            <IconWallet size={14} /> Sample money in
           </button>
         </div>
 
@@ -156,16 +162,16 @@ export function LocalHelperView({
               <span>&bull;</span>
               <span className="wallet-chip">{parsed.account}</span>
               <span>&bull;</span>
-              <span>Bucket: {parsed.envelopeId}</span>
+              <span>{parsed.type === 'income' ? 'Money in' : `Bucket: ${bucketName(parsed.envelopeId)}`}</span>
             </div>
             <button type="button" className="btn-cta full inline-icon-btn" style={{ justifyContent: 'center' }} onClick={handleSaveParsed}>
-              <IconCheck size={15} /> Add to My Money
+              <IconCheck size={15} /> Add entry
             </button>
           </div>
         ) : problem ? (
           <p className="error-banner" role="alert">{problem}</p>
         ) : (
-          <p className="viz-story">Type any amount + note above to see an instant offline preview.</p>
+          <p className="viz-story">Type an amount and a note to see the entry here first.</p>
         )}
       </section>
 
@@ -173,12 +179,11 @@ export function LocalHelperView({
       <section className="surface-card">
         <div className="card-head">
           <div>
-            <span className="viz-kicker">BRANNYGOOSE LOCAL COMPANION</span>
-            <h2 className="inline-icon-text"><IconMessage size={18} /> Ask About Your Money</h2>
-            <p className="card-sub">Answers stay 100% private on your device</p>
+            <h2 className="inline-icon-text"><IconMessage size={18} /> Ask about your money</h2>
+            <p className="card-sub">Questions and answers stay on this device</p>
           </div>
           <span className={`story-pill ${ollamaModels ? 'green' : 'blue'}`}>
-            {ollamaModels ? 'Local AI Ready' : 'Instant Offline'}
+            {ollamaModels ? 'Local AI ready' : 'Works offline'}
           </span>
         </div>
 
@@ -208,13 +213,16 @@ export function LocalHelperView({
             void handleAsk(question);
           }}
         >
-          <input
-            type="text"
-            className="input-pill"
-            placeholder="Ask a question (e.g., How much is left for food?)"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-          />
+          <label className="field grow">
+            <span>Your question</span>
+            <input
+              type="text"
+              className="input-pill"
+              placeholder="e.g., How much is left for food?"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+            />
+          </label>
           <button type="submit" className="btn-cta sm" disabled={loadingAi}>
             {loadingAi ? '...' : 'Ask'}
           </button>

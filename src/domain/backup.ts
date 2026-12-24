@@ -78,12 +78,12 @@ export function parseBackup(text: string): BackupResult {
   if (!isKnownCurrency(currency)) return refuse("This backup uses a currency we don't know.");
   if (!Array.isArray(transactions)) return refuse('The list of entries is missing from this file.');
   if (!Array.isArray(envelopes)) return refuse('The list of buckets is missing from this file.');
-  if (!Array.isArray(scheduledItems)) return refuse("The scheduled bills in this file can't be read.");
+  if (!Array.isArray(scheduledItems)) return refuse("The bills and paydays in this file can't be read.");
 
   const fault =
     findFault(transactions, 'Entry', ENTRY_RULES) ??
     findFault(envelopes, 'Bucket', BUCKET_RULES) ??
-    findFault(scheduledItems, 'Scheduled bill', BILL_RULES);
+    findFault(scheduledItems, 'Bill or payday', BILL_RULES);
   if (fault) return refuse(fault);
 
   const state = {

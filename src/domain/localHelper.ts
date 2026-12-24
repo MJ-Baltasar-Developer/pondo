@@ -87,7 +87,7 @@ export function parseReceiptOrText(
     .replace(/\s+/g, ' ')
     .trim();
 
-  const merchant = cleaned.length >= 2 ? cleaned.slice(0, 48) : (type === 'income' ? 'Quick Income' : 'Quick Expense');
+  const merchant = cleaned.length >= 2 ? cleaned.slice(0, 48) : (type === 'income' ? 'Money in' : 'Money out');
 
   return {
     merchant,
@@ -100,7 +100,7 @@ export function parseReceiptOrText(
 }
 
 /**
- * 100% offline plain-English money Q&A engine (BrannyGoose deterministic fallback).
+ * 100% offline plain-English money Q&A engine.
  */
 export function answerMoneyQuestionOffline(
   question: string,
@@ -112,14 +112,17 @@ export function answerMoneyQuestionOffline(
 
   if (/bill|due|upcoming|payday|schedule/.test(q)) {
     const bills = scheduledItems.filter((s) => s.type === 'expense');
-    if (bills.length === 0) return 'You have no upcoming bills scheduled right now. You can add them anytime in the Calendar tab!';
+    if (bills.length === 0) return 'You have no bills scheduled. You can add them in Calendar.';
     const list = bills
-      .map((b) => `${b.title} (${formatMinorUnits(b.amountMinor)} on Day ${b.dueDay})`)
+      .map((b) => `${b.title} (${formatMinorUnits(b.amountMinor)} on day ${b.dueDay})`)
       .join(', ');
-    return `Here are your scheduled monthly bills: ${list}.`;
+    return `Your monthly bills: ${list}.`;
   }
 
-  if (/food|grocer|eat|bill|transport|commute|saving|learning|want|bucket|left/.test(q)) {
+  // Before the buckets, because "savings" in this question is not the savings bucket.
+  const asksHowLong = /\b(how long|will|would)\b.*\blast\b(?! (month|week|year))/.test(q);
+
+  if (!asksHowLong && /food|grocer|eat|bill|transport|commute|saving|learning|want|bucket|left/.test(q)) {
     const matched = summary.envelopeRollups.find((r) =>
       q.includes(r.envelope.id) || r.envelope.name.toLowerCase().split(/\s+/).some((w) => w.length > 3 && q.includes(w))
     );
@@ -131,18 +134,18 @@ export function answerMoneyQuestionOffline(
     }
   }
 
-  if (/cushion|runway|safe|emergency|months/.test(q)) {
+  if (asksHowLong || /cushion|runway|safe|emergency|months/.test(q)) {
     if (summary.runwayMonths === null) {
-      return `You have ${formatMinorUnits(summary.netBalanceMinor)} safe with no monthly bills logged yet.`;
+      return `You have ${formatMinorUnits(summary.netBalanceMinor)}. Mark a bucket as Needs and give it a limit to see how long it would last.`;
     }
-    return `Your current balance of ${formatMinorUnits(summary.netBalanceMinor)} gives you about ${summary.runwayMonths.toFixed(1)} months of rainy-day safety cushion.`;
+    return `You have ${formatMinorUnits(summary.netBalanceMinor)}. That would cover about ${summary.runwayMonths.toFixed(1)} months of needs.`;
   }
 
   if (/biggest|most|top|highest/.test(q)) {
     const expenses = transactions.filter((t) => t.type === 'expense');
-    if (expenses.length === 0) return 'You have not logged any expenses yet!';
+    if (expenses.length === 0) return 'You have no money out yet.';
     const top = [...expenses].sort((a, b) => b.amountMinor - a.amountMinor)[0];
-    return `Your biggest single expense so far is ${top.merchant} for ${formatMinorUnits(top.amountMinor)} (${top.account} on ${formatDay(top.date)}).`;
+    return `The most you spent at once was ${top.merchant}, for ${formatMinorUnits(top.amountMinor)} (${top.account} on ${formatDay(top.date)}).`;
   }
 
   // Friendly overall month check-in
@@ -150,7 +153,7 @@ export function answerMoneyQuestionOffline(
     summary.monthIncomeMinor > 0
       ? Math.max(0, Math.round(((summary.monthIncomeMinor - summary.monthExpenseMinor) / summary.monthIncomeMinor) * 100))
       : 0;
-  return `This month you brought in ${formatMinorUnits(summary.monthIncomeMinor)} and spent ${formatMinorUnits(summary.monthExpenseMinor)} (${savedPct}% kept safe). Your total balance right now is ${formatMinorUnits(summary.netBalanceMinor)}.`;
+  return `This month, money in was ${formatMinorUnits(summary.monthIncomeMinor)} and money out was ${formatMinorUnits(summary.monthExpenseMinor)} (${savedPct}% left). In total you have ${formatMinorUnits(summary.netBalanceMinor)}.`;
 }
 
 /** Optional local Ollama health check (gracefully returns null when unavailable). */
@@ -176,9 +179,9 @@ export async function askLocalOllama(
 ): Promise<string> {
   const context = `User's private monthly summary (${summary.month}):
 - Balance: ${formatMinorUnits(summary.netBalanceMinor)}
-- Money In: ${formatMinorUnits(summary.monthIncomeMinor)}
-- Money Spent: ${formatMinorUnits(summary.monthExpenseMinor)}
-- Safety Cushion: ${summary.runwayMonths === null ? 'Unlimited' : `${summary.runwayMonths} months`}
+- Money in: ${formatMinorUnits(summary.monthIncomeMinor)}
+- Money out: ${formatMinorUnits(summary.monthExpenseMinor)}
+- Months of needs covered: ${summary.runwayMonths === null ? 'unknown' : `${summary.runwayMonths} months`}
 - Buckets: ${summary.envelopeRollups.map((r) => `${r.envelope.name}: spent ${formatMinorUnits(r.spentMinor)} of ${formatMinorUnits(r.envelope.monthlyLimitMinor)}`).join('; ')}`;
 
   const res = await fetch('http://localhost:11434/api/generate', {

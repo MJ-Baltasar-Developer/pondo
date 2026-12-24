@@ -50,7 +50,7 @@ async function saveACopy() {
   render(<App />);
   const user = userEvent.setup();
   await screen.findByText('Piña ₱');
-  await user.click(screen.getByRole('button', { name: 'Save a Copy' }));
+  await user.click(screen.getByRole('button', { name: 'Save a copy' }));
   return user;
 }
 
@@ -96,8 +96,8 @@ describe('picking files', () => {
     render(<App />);
     await screen.findByText('Piña ₱');
     expect(screen.getByLabelText('Backup file').hasAttribute('accept')).toBe(limited);
-    await userEvent.setup().click(screen.getByRole('button', { name: /Import Bank/ }));
-    expect(screen.getByLabelText(/Choose CSV File/).hasAttribute('accept')).toBe(limited);
+    await userEvent.setup().click(screen.getByRole('button', { name: /Import a bank/ }));
+    expect(screen.getByLabelText(/Choose CSV file/).hasAttribute('accept')).toBe(limited);
   });
 });
 

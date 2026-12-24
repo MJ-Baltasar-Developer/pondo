@@ -63,8 +63,8 @@ describe('the app screen', () => {
     const user = start();
     await user.click(await deleteEntry('Palengke run'));
     await waitFor(async () => expect(await readMain()).toMatchObject({ rev: 1, transactions: [] }));
-    await user.click(screen.getByRole('button', { name: /Try Sample Data/ }));
-    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Try Sample Data' }));
+    await user.click(screen.getByRole('button', { name: /Try sample data/ }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Try sample data' }));
     await waitFor(async () => expect((await readMain())?.rev).toBe(2));
     expect(screen.queryByRole('alert')).toBeNull();
     expect(persist).toHaveBeenCalledTimes(1);
@@ -193,7 +193,7 @@ describe('the app screen', () => {
     start();
     expect(screen.queryAllByRole('button')).toEqual([]);
     expect(screen.getByText('Opening your records…')).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Save a Copy' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Save a copy' })).toBeTruthy();
     expect(screen.queryByText('Opening your records…')).toBeNull();
   });
 

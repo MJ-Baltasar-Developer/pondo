@@ -214,5 +214,32 @@ Date: 2026-12-24. GitHub run 9, commit 38926f1. Reported by the user.
 ## Release of 1.0.1
 Date: 2026-12-24, commit a980750, GitHub run 10. Checked from the public links: the website, `/app` on repeat visits, the download page, the version of both apps, and the permanent key on the Android app. All passed.
 
+## Sprint 3: Plain wording (tasks 15 to 19)
+Date: 2026-12-24, branch `fix/plain-wording`. Task 15 is commit 1c3d821, pushed. Tasks 16 to 19 are committed after it and wait for the user's acceptance.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| All tests | `npm test` | 452 of 452 pass (409 before, 43 new). Task 15 alone: 421 of 421 |
+| Type check and build | `npx tsc --noEmit`, `npx vite build` | Pass |
+| 44 screens at 390 and 1280 pixels, light and dark | Headless Chrome, script not kept in the project | No buttons, labels or messages cut off |
+| 1,376 stops with the Tab key | Same script | An outline at each stop. The button inside date boxes was checked by eye. |
+
+`tests/wording.test.tsx` opens every page and the main forms on both layouts. It fails on an old word, a raw date, stray capitals, or a control without a name.
+
+**Added by the user:** History search finds the date as shown, such as "Dec 24" or "December 2026", and still finds 2026-12-24.
+
+**Asked for by the user after trying it:** the helper answers "How long would my money last?", and questions count "2 entries, plus 2 bills or paydays".
+
+**Found while checking, and fixed**
+- In dark mode the calendar button in date boxes was black on black.
+- Longer dates wrapped in the CSV preview on a phone.
+- "Choose CSV file" could not be reached with the keyboard.
+- The helper showed a bucket's internal id instead of its name.
+- Close, delete and remove buttons were read out as "×".
+
+**Changed from the plan:** the general outline rule already existed in `tokens.css`. Three lines were blocking it, so they were removed instead of adding a new rule.
+
+**Still open:** long names in History and in the chart list are cut short, as before. That is layout, for the next plan. Not tried on a real phone. The version number and `release-apps.yml` still say 1.0.1.
+
 ## Small fixes
 None.

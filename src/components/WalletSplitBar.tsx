@@ -14,7 +14,7 @@ interface Props {
 }
 
 /**
- * Playful horizontal stacked capsule bar showing spending volume by wallet/bank.
+ * Playful horizontal stacked capsule bar showing spending by account, over all time.
  */
 export function WalletSplitBar({ transactions }: Props) {
   const expenses = transactions.filter((t) => t.type === 'expense');
@@ -38,17 +38,17 @@ export function WalletSplitBar({ transactions }: Props) {
     <div className="viz-card">
       <div className="viz-header">
         <div>
-          <span className="viz-kicker">WALLET ACTIVITY</span>
-          <h3>Where You Pay From</h3>
+          <h3>Spending by account</h3>
+          <p className="card-sub">All time</p>
         </div>
-        <span className="story-pill neutral">{rows.length} wallets</span>
+        <span className="story-pill neutral">{rows.length} {rows.length === 1 ? 'account' : 'accounts'}</span>
       </div>
 
       {rows.length === 0 ? (
-        <p className="viz-story">Log an expense to see your GCash, Maya, BPI, BDO, and Cash split.</p>
+        <p className="viz-story">Add money out to see which accounts you spend from.</p>
       ) : (
         <>
-          <div className="wallet-bar-track" role="img" aria-label="Spending split by wallet">
+          <div className="wallet-bar-track" role="img" aria-label="Spending by account chart">
             {rows.map((r) => (
               <div
                 key={r.account}

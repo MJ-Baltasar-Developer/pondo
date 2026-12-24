@@ -1,13 +1,14 @@
 # Status: Pondo, data-loss and money bugs
 
-Updated: 2026-12-24 20:05
-Phase: 1.0.1 released on 2026-12-24, wording fixes are next
-Branch: fix/safe-records, merged to main at a980750
+Updated: 2026-12-24 21:20
+Phase: 1.0.1 released on 2026-12-24. Wording built, waiting for the user to try it
+Branch: fix/plain-wording: task 15 at 1c3d821, then tasks 16 to 19, pushed. 1.0.1 is main at a980750
 Last evaluated commit: 7308ab4
 
 - [x] Chapter 1: Problem
 - [x] Chapter 2: Related work
 - [x] Chapter 3: Methodology
+- [x] Chapters 2 and 3, Part 2: Plain wording, approved by the user on 2026-12-24
 - [ ] Chapter 4: Results
 - [ ] Chapter 5: Evaluation
 
@@ -15,12 +16,15 @@ Last evaluated commit: 7308ab4
 Tasks 01 to 06 and 10 to 13 are done and pushed on this branch. Task 14 (confirm money in and out) is built, reviewed and fixed. The browser update part of task 09 and the phone-free part of task 08 were built early. Pondo uses pesos only. Results are in `04-results.md`, reviews in `05-evaluation.md`. `main` is 1.0.1. The earlier SDLC documents in `docs/01` to `docs/05` cover v1.0.
 
 ## Next step
+Tasks 15 to 18 are done and 19 waits for the user. Results are in `04-results.md`, Sprint 3. After the user accepts: `/roxas:evaluate`. For the release, raise the version to 1.0.2 and point `release-apps.yml` to `docs/release-notes-1.0.2.md`.
+
 1.0.1 is live on the website, the download page and both apps, and was checked from the public links. Any push to `main` publishes again, so start new work on a new branch.
 
 ## Waiting on the user
+- Try the new words and accept the sprint. Tasks 16 to 19 are committed but not accepted yet.
+- Optional: what did the friend mean by "not widely acceptable in finance"?
 
 ## Later
-- After 1.0.1 (decided 2026-12-24): fix the wording: sentence case, plain chart names, one word per thing, readable dates. Findings are in `docs/look-and-feel-review.md`. Use `/roxas:plan`. Include the text boxes labelled only by their hint text (8 reported by a code scan) and the missing keyboard outline at `src/index.css:278`.
 - After the wording: plan a simpler Home with `/roxas:plan`.
 - No date yet: decide on Google's free limited account for developer verification.
 

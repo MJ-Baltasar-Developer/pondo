@@ -84,7 +84,7 @@ describe('a bad backup', () => {
     ['an unknown currency', { ...GOOD, currency: 'BTC' }, /currency/],
     ['no entries list', { ...GOOD, transactions: undefined }, /entries is missing/],
     ['no buckets list', { ...GOOD, envelopes: undefined }, /buckets is missing/],
-    ['bills that are not a list', { ...GOOD, scheduledItems: 5 }, /scheduled bills/]
+    ['bills that are not a list', { ...GOOD, scheduledItems: 5 }, /bills and paydays/]
   ])('refuses %s', (_name, value, expected) => {
     expect(message(value)).toMatch(expected);
   });
@@ -129,6 +129,6 @@ describe('a bad backup', () => {
     ['a text amount', { amountMinor: '5' }],
     ['no title', { title: undefined }]
   ])('names the bill with %s', (_name, patch) => {
-    expect(message({ ...GOOD, scheduledItems: [{ ...bill, ...patch }] })).toMatch(/^Scheduled bill 1 /);
+    expect(message({ ...GOOD, scheduledItems: [{ ...bill, ...patch }] })).toMatch(/^Bill or payday 1 /);
   });
 });

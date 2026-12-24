@@ -9,31 +9,31 @@ interface Props {
 
 const STEPS = [
   {
-    kicker: 'STEP 1 OF 4 // WELCOME',
+    kicker: 'Step 1 of 4',
     title: 'Meet Pondo, your calm offline money helper',
-    body: 'Everything you log stays 100% private on your phone or PC — no accounts, no cloud tracking, and zero subscriptions.',
-    tip: 'Use Save a Copy in History anytime to move your data between your phone and laptop.',
+    body: 'What you add stays on your phone or computer. There is no sign-up, no cloud and no subscription.',
+    tip: 'Use "Save a copy" in History anytime to move your data between your phone and laptop.',
     tab: 'overview' as const
   },
   {
-    kicker: 'STEP 2 OF 4 // VISUAL CLARITY',
+    kicker: 'Step 2 of 4',
     title: 'See where your money goes at a glance',
-    body: 'Open Charts to watch your Money River, Spending Donut, 30-day Daily Money Pulse, and Rainy-Day Battery update live.',
-    tip: 'Try the "What if I trim monthly needs?" slider on the Rainy-Day Battery to see how saving grows your cushion.',
+    body: 'Open Charts to see money in and out, spending by bucket, money by day, and how long your money would last.',
+    tip: 'Move the slider under "How long your money would last" to see what spending less does.',
     tab: 'insights' as const
   },
   {
-    kicker: 'STEP 3 OF 4 // BILLS & BUCKETS',
+    kicker: 'Step 3 of 4',
     title: 'Never miss a bill or overspend a bucket',
-    body: 'Use Calendar to schedule recurring bills and paydays (and tap Log when paid), and Buckets to set custom monthly spending limits.',
-    tip: 'You can tap any bucket limit to edit it inline, or create your own custom buckets.',
+    body: 'Use Calendar to schedule monthly bills and paydays (tap "Add to history" when one happens), and Buckets to set monthly limits.',
+    tip: 'You can tap any bucket limit to change it, or create your own buckets.',
     tab: 'calendar' as const
   },
   {
-    kicker: 'STEP 4 OF 4 // QUICK ENTRY & HELPER',
-    title: 'Log in 5 seconds — or type it like a text',
-    body: 'Tap + Add Entry anywhere, import GCash/Maya/BPI/BDO CSV statements in History, or visit Helper to type "Paid Meralco 3,250 via GCash".',
-    tip: 'You can replay this guide anytime from the Guide button.',
+    kicker: 'Step 4 of 4',
+    title: 'Add an entry, or type it like a text',
+    body: 'Tap "Add entry" on any page, import GCash, Maya, BPI or BDO CSV statements in History, or open Helper and type "Paid Meralco 3,250 via GCash".',
+    tip: 'You can replay this guide anytime with "Guided tour".',
     tab: 'helper' as const
   }
 ];
@@ -59,7 +59,7 @@ export function TutorialOverlay({ onClose, onJumpTab }: Props) {
         className="sheet-card tutorial-card"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
-        aria-label="Pondo Guided Tutorial"
+        aria-label="Guided tour"
       >
         <div className="tutorial-top">
           <img src={pondoLogo} alt="Pondo mascot helper" className="tutorial-mascot" />
@@ -67,7 +67,7 @@ export function TutorialOverlay({ onClose, onJumpTab }: Props) {
             <span className="viz-kicker">{step.kicker}</span>
             <h3>{step.title}</h3>
           </div>
-          <button type="button" className="btn-remove" onClick={onClose} aria-label="Skip tutorial">
+          <button type="button" className="btn-remove" onClick={onClose} aria-label="Skip the tour">
             &times;
           </button>
         </div>
@@ -84,11 +84,13 @@ export function TutorialOverlay({ onClose, onJumpTab }: Props) {
           <span>{step.tip}</span>
         </div>
 
-        <div className="tutorial-dots" aria-hidden="true">
+        <div className="tutorial-dots">
           {STEPS.map((_, idx) => (
             <button
               key={idx}
               type="button"
+              aria-label={`Step ${idx + 1}`}
+              aria-current={idx === stepIdx ? 'step' : undefined}
               className={`tut-dot ${idx === stepIdx ? 'active' : ''}`}
               onClick={() => {
                 setStepIdx(idx);
@@ -105,11 +107,11 @@ export function TutorialOverlay({ onClose, onJumpTab }: Props) {
           <button type="button" className="btn-cta sm inline-icon-btn" onClick={handleNext}>
             {isLast ? (
               <>
-                <IconCheck size={14} /> Start Using Pondo
+                <IconCheck size={14} /> Start using Pondo
               </>
             ) : (
               <>
-                Next Tip <IconArrowRight size={14} />
+                Next <IconArrowRight size={14} />
               </>
             )}
           </button>

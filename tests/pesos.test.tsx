@@ -132,7 +132,7 @@ describe('opening v1.0 records', () => {
     expect(await readMain('previous')).toEqual(kept);
 
     // Bringing back an older copy converts it too.
-    await user.click(button('Undo Start Fresh'));
+    await user.click(button('Undo start fresh'));
     const dialog = screen.getByRole('alertdialog');
     expect(dialog.textContent).toContain('2 entries');
     await user.click(within(dialog).getByRole('button', { name: 'Bring them back' }));
@@ -183,12 +183,12 @@ describe('bucket limits', () => {
     await user.click(await screen.findByTitle('Edit monthly limit'));
     await user.type(screen.getByDisplayValue('10000'), '{Control>}a{/Control}12,50{Enter}');
     expect(await screen.findByText(/can't read ".*" as an amount/)).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: /New Bucket/ }));
-    await user.type(screen.getByPlaceholderText(/Bucket name/), 'Pets');
+    await user.click(screen.getByRole('button', { name: /New bucket/ }));
+    await user.type(screen.getByLabelText('Bucket name'), 'Pets');
     const limit = screen.getByDisplayValue('3000');
     await user.clear(limit);
     await user.type(limit, '$5');
-    await user.click(screen.getByRole('button', { name: 'Create Bucket' }));
+    await user.click(screen.getByRole('button', { name: 'Create bucket' }));
     expect(await screen.findByText(/uses pesos/)).toBeTruthy();
     await settle();
     expect((await readMain())?.envelopes).toEqual(V1_RECORD.envelopes);

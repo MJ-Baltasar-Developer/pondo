@@ -9,8 +9,8 @@ interface Props {
 }
 
 /**
- * Playful 12-capsule visual "Safety Cushion" battery meter with an interactive
- * "What-If" savings slider so everyday users can see how cutting expenses grows their safety net.
+ * Shows how many months of needs the money left would cover, up to 12, with a slider to
+ * try spending less.
  */
 export function RunwayGauge({ runwayMonths, netBalanceMinor, essentialBurnMinor }: Props) {
   const [cutPct, setCutPct] = useState(0);
@@ -27,30 +27,30 @@ export function RunwayGauge({ runwayMonths, netBalanceMinor, essentialBurnMinor 
           ? 0
           : null;
 
-  const capped = effectiveRunway === null ? 12 : Math.min(12, Math.max(0, effectiveRunway));
+  const capped = effectiveRunway === null ? 0 : Math.min(12, Math.max(0, effectiveRunway));
   const filledCapsules = Math.round(capped);
 
-  let statusLabel = 'Peace of Mind';
+  let statusLabel = 'Nothing to compare yet';
   let tone = 'blue';
-  let helper = 'No monthly bills logged yet — your cushion is wide open!';
+  let helper = 'Mark a bucket as Needs and give it a limit to see this.';
 
   if (effectiveRunway !== null) {
     if (effectiveRunway >= 6) {
-      statusLabel = 'Super Safe';
+      statusLabel = '6 months or more';
       tone = 'blue';
-      helper = `Your savings can cover about ${effectiveRunway.toFixed(1)} months of daily needs.`;
+      helper = `Your money would cover about ${effectiveRunway.toFixed(1)} months of needs.`;
     } else if (effectiveRunway >= 3) {
-      statusLabel = 'Feeling Good';
+      statusLabel = '3 months or more';
       tone = 'green';
-      helper = `You have a comfy ${effectiveRunway.toFixed(1)}-month safety cushion!`;
+      helper = `Your money would cover about ${effectiveRunway.toFixed(1)} months of needs.`;
     } else if (effectiveRunway >= 1) {
-      statusLabel = 'Growing';
+      statusLabel = '1 month or more';
       tone = 'amber';
-      helper = `Covers ${effectiveRunway.toFixed(1)} months of needs — try sliding below to see how saving helps.`;
+      helper = `Your money would cover about ${effectiveRunway.toFixed(1)} months of needs. Move the slider to see what spending less does.`;
     } else {
-      statusLabel = 'Low Cushion';
+      statusLabel = 'Under 1 month';
       tone = 'red';
-      helper = 'Less than 1 month of daily needs covered right now.';
+      helper = 'Your money would cover less than 1 month of needs.';
     }
   }
 
@@ -58,23 +58,21 @@ export function RunwayGauge({ runwayMonths, netBalanceMinor, essentialBurnMinor 
     <div className="viz-card runway-card">
       <div className="viz-header">
         <div>
-          <span className="viz-kicker">SAFETY CUSHION</span>
-          <h3>Rainy-Day Battery</h3>
+          <h3>How long your money would last</h3>
         </div>
         <span className={`story-pill ${tone}`}>{statusLabel}</span>
       </div>
 
       <div className="runway-hero">
         <div className="runway-big">
-          {effectiveRunway === null ? '∞' : effectiveRunway.toFixed(1)}
-          <span>months</span>
+          {effectiveRunway !== null && <>{effectiveRunway.toFixed(1)}<span>months</span></>}
         </div>
         <div className="runway-burn">
-          Monthly needs: <strong>{formatMinorUnits(adjustedBurn || essentialBurnMinor)}</strong>
+          Needs per month: <strong>{formatMinorUnits(adjustedBurn || essentialBurnMinor)}</strong>
         </div>
       </div>
 
-      <div className="capsule-meter" role="img" aria-label={`Safety cushion: ${filledCapsules} of 12 months`}>
+      <div className="capsule-meter" role="img" aria-label={effectiveRunway === null ? 'Nothing to compare yet' : `Covers ${filledCapsules} of 12 months`}>
         {Array.from({ length: 12 }, (_, idx) => {
           const active = idx < filledCapsules;
           return <span key={idx} className={`capsule ${active ? `on ${tone}` : ''}`} />;
@@ -83,7 +81,7 @@ export function RunwayGauge({ runwayMonths, netBalanceMinor, essentialBurnMinor 
       <div className="capsule-scale">
         <span>0 mo</span>
         <span>3 mo goal</span>
-        <span>6 mo comfy</span>
+        <span>6 mo</span>
         <span>12+ mo</span>
       </div>
 
@@ -91,7 +89,7 @@ export function RunwayGauge({ runwayMonths, netBalanceMinor, essentialBurnMinor 
         <label className="whatif-slider">
           <div className="whatif-head">
             <span className="inline-icon-text">
-              <IconSliders size={14} /> What if I trim monthly needs by <strong>{cutPct}%</strong>?
+              <IconSliders size={14} /> What if I spend less on needs by <strong>{cutPct}%</strong>?
             </span>
             {cutPct > 0 && (
               <button type="button" className="reset-link" onClick={() => setCutPct(0)}>

@@ -75,7 +75,7 @@ export function StorageProblem({ trouble, busy, onRetry, onOpenBackup, onChoose,
                   If you saved a copy to a file, you can restore it. The damaged records are kept.
                 </p>
                 <button type="button" className="pill-btn full" onClick={() => pickerRef.current?.click()} disabled={busy}>
-                  Restore a saved copy
+                  Restore a copy
                 </button>
                 <BackupPicker inputRef={pickerRef} onPick={onRestoreFile} />
                 {restoreError && (

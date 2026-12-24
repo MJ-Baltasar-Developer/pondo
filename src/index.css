@@ -36,6 +36,7 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark; /* also makes the calendar button and its outline light */
   --bg: #0d1117;
   --surface: #161b22;
   --surface-soft: #1f2630;
@@ -275,7 +276,6 @@ button {
   border: none;
   color: var(--text);
   font: inherit;
-  outline: none;
   cursor: pointer;
 }
 
@@ -566,7 +566,6 @@ button {
 .mini-badge {
   font-size: 9px;
   font-weight: 800;
-  text-transform: uppercase;
   padding: 2px 6px;
   border-radius: 999px;
   background: var(--tone-blue-bg);
@@ -607,7 +606,7 @@ button {
 .env-row-foot { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; }
 
 /* Activity Feed & Filters */
-.filter-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+.filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
 .tx-feed { display: flex; flex-direction: column; gap: 8px; }
 .tx-row {
   display: flex;
@@ -714,7 +713,6 @@ button {
   padding: 10px 15px;
   font-size: 13.5px;
   font-weight: 500;
-  outline: none;
   width: 100%;
 }
 .input-pill:focus { border-color: var(--blue); background: var(--surface); }
@@ -1381,7 +1379,6 @@ kbd {
   font-family: 'JetBrains Mono', monospace;
   font-size: 11.5px;
   resize: vertical;
-  outline: none;
 }
 
 .csv-textarea:focus {
@@ -1628,7 +1625,7 @@ kbd {
 .ask-row {
   display: flex;
   gap: 8px;
-  align-items: center;
+  align-items: flex-end;
 }
 
 .helper-answer {
@@ -1780,7 +1777,7 @@ kbd {
   display: grid;
   grid-template-columns: 1.4fr 140px auto auto;
   gap: 10px;
-  align-items: center;
+  align-items: end;
   padding: 12px 14px;
   border-radius: 18px;
   background: var(--surface-soft);
@@ -2261,5 +2258,29 @@ kbd {
 .phone-header-ctrls {
   flex-wrap: wrap;
 }
+
+/* A name above each box that stays while typing. */
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field.grow { flex: 1; }
+.field > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+/* Still reachable by keyboard, unlike `hidden`. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The outline for all other controls is in tokens.css. */
+.upload-label:focus-within {
+  outline: 2.5px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Same height side by side, so the names above them line up. */
+.field > .input-pill { min-height: 42px; }
+.field > .input-pill.sm { min-height: 34px; }
 
 .day { white-space: nowrap; }

@@ -39,15 +39,14 @@ export function SpendingDonutChart({ rollups, totalExpenseMinor }: Props) {
     <div className="viz-card">
       <div className="viz-header">
         <div>
-          <span className="viz-kicker">SPENDING MIX</span>
-          <h3>Where It Went</h3>
+          <h3>Spending by bucket</h3>
         </div>
-        <span className="story-pill neutral">{activeSlices.length} active</span>
+        <span className="story-pill neutral">{activeSlices.length} {activeSlices.length === 1 ? 'bucket' : 'buckets'}</span>
       </div>
 
       <div className="donut-layout">
         <div className="donut-stage">
-          <svg viewBox="0 0 180 180" className="donut-svg" role="img" aria-label="Spending breakdown donut chart">
+          <svg viewBox="0 0 180 180" className="donut-svg" role="img" aria-label="Spending by bucket chart">
             <circle cx="90" cy="90" r={radius} fill="none" className="donut-track" strokeWidth="22" />
             {segments.map((seg) => {
               const isHovered = hoveredId === seg.item.envelope.id;
@@ -94,7 +93,7 @@ export function SpendingDonutChart({ rollups, totalExpenseMinor }: Props) {
 
         <div className="donut-legend">
           {segments.length === 0 ? (
-            <p className="viz-story">No expenses logged this month yet.</p>
+            <p className="viz-story">No money out this month yet.</p>
           ) : (
             segments.map((seg) => (
               <button

@@ -14,7 +14,7 @@ interface Props {
 }
 
 const PRESETS: { id: CsvPreset; label: string }[] = [
-  { id: 'auto', label: 'Auto-Detect' },
+  { id: 'auto', label: 'Auto-detect' },
   { id: 'gcash', label: 'GCash' },
   { id: 'maya', label: 'Maya' },
   { id: 'bpi', label: 'BPI' },
@@ -68,13 +68,13 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet-card import-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Import Statement">
+      <div className="sheet-card import-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Import a bank or e-wallet statement">
         <div className="sheet-head">
           <div>
-            <h3 className="inline-icon-text"><IconDownload size={18} /> Import Bank or Wallet Statement</h3>
+            <h3 className="inline-icon-text"><IconDownload size={18} /> Import a bank or e-wallet statement</h3>
             <p className="card-sub">Works offline — duplicates are automatically skipped</p>
           </div>
-          <button type="button" className="btn-remove" onClick={onClose}>
+          <button type="button" className="btn-remove" aria-label="Close" onClick={onClose}>
             &times;
           </button>
         </div>
@@ -94,21 +94,24 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
 
         <div className="import-upload-row">
           <label className="pill-btn upload-label inline-icon-btn">
-            <IconUpload size={14} /> Choose CSV File
-            <input type="file" accept={inPhoneApp() ? undefined : '.csv,text/csv'} onChange={handleFileChange} hidden />
+            <IconUpload size={14} /> Choose CSV file
+            <input type="file" accept={inPhoneApp() ? undefined : '.csv,text/csv'} onChange={handleFileChange} className="visually-hidden" />
           </label>
           <button type="button" className="pill-btn inline-icon-btn" onClick={() => changeText(SAMPLE_GCASH_CSV)}>
-            <IconSparkles size={14} /> Try Sample GCash CSV
+            <IconSparkles size={14} /> Try a sample GCash CSV
           </button>
         </div>
 
-        <textarea
-          className="csv-textarea"
-          rows={4}
-          placeholder="Or paste your CSV rows here (Date, Description, Debit, Credit or Amount)..."
-          value={csvText}
-          onChange={(e) => changeText(e.target.value)}
-        />
+        <label className="field">
+          <span>CSV text</span>
+          <textarea
+            className="csv-textarea"
+            rows={4}
+            placeholder="Or paste rows here: Date, Description, Debit, Credit or Amount"
+            value={csvText}
+            onChange={(e) => changeText(e.target.value)}
+          />
+        </label>
 
         {preview.problem && (
           <p className="story-pill amber" role="alert" style={{ whiteSpace: 'normal' }}>{preview.problem}</p>
@@ -126,7 +129,7 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
               {preview.duplicateCount > 0 && (
                 <span className="story-pill amber">{preview.duplicateCount} duplicates skipped</span>
               )}
-              <span className="story-pill neutral">Format: {preview.detectedPreset.toUpperCase()}</span>
+              <span className="story-pill neutral">Format: {PRESETS.find((p) => p.id === preview.detectedPreset)?.label}</span>
             </div>
 
             <div className="import-list" role="group" aria-label="Rows, with money in and money out">
@@ -184,8 +187,8 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
             onClick={handleCommit}
           >
             {preview.newCount > 0
-              ? `Import ${preview.newCount} New ${preview.newCount === 1 ? 'Entry' : 'Entries'}`
-              : 'Load a CSV to Preview'}
+              ? `Import ${preview.newCount} new ${preview.newCount === 1 ? 'entry' : 'entries'}`
+              : 'Add a CSV to see a preview'}
           </button>
         )}
       </div>

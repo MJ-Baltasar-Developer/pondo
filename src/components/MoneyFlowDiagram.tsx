@@ -6,7 +6,7 @@ interface Props {
 }
 
 /**
- * Playful, everyday-friendly SVG Money River diagram (no emojis).
+ * Money in, split into needs, other spending and what is left.
  */
 export function MoneyFlowDiagram({ summary }: Props) {
   const income = summary.monthIncomeMinor;
@@ -19,23 +19,23 @@ export function MoneyFlowDiagram({ summary }: Props) {
   const totalFlow = Math.max(income, summary.monthExpenseMinor, 1);
 
   const flows = [
-    { id: 'needs', label: 'Daily Needs', amount: needsSpent, color: '#4285F4', y: 44 },
-    { id: 'fun', label: 'Fun & Extras', amount: funSpent, color: '#A142F4', y: 112 },
-    { id: 'kept', label: 'Saved & Safe', amount: keptSafe, color: '#34A853', y: 180 }
+    { id: 'needs', label: 'Needs', amount: needsSpent, color: '#4285F4', y: 44 },
+    { id: 'fun', label: 'Other spending', amount: funSpent, color: '#A142F4', y: 112 },
+    { id: 'kept', label: 'Left', amount: keptSafe, color: '#34A853', y: 180 }
   ];
 
   const keptPct = income > 0 ? Math.max(0, Math.round((keptSafe / income) * 100)) : 0;
 
-  let story = 'Add your income to see your money river flow.';
+  let story = 'Add money in to see this chart.';
   if (income > 0) {
     if (keptSafe === 0 && summary.monthExpenseMinor > income) {
       story = 'You spent a little more than what came in this month.';
     } else if (keptPct >= 50) {
-      story = `You still have ${keptPct}% of this month's money safely kept.`;
+      story = `You still have ${keptPct}% of this month's money left.`;
     } else if (keptPct >= 20) {
-      story = `Nice balance — ${keptPct}% of your money is staying in savings.`;
+      story = `You have ${keptPct}% of this month's money left.`;
     } else {
-      story = `Getting close — ${keptPct}% of this month's money is left.`;
+      story = `Only ${keptPct}% of this month's money is left.`;
     }
   }
 
@@ -43,16 +43,15 @@ export function MoneyFlowDiagram({ summary }: Props) {
     <div className="viz-card">
       <div className="viz-header">
         <div>
-          <span className="viz-kicker">MONEY RIVER</span>
-          <h3>How Your Money Moves</h3>
+          <h3>Money in and out</h3>
         </div>
         <span className={`story-pill ${keptPct >= 20 ? 'good' : 'warn'}`}>
-          {income > 0 ? `${keptPct}% Saved` : 'Ready'}
+          {income > 0 ? `${keptPct}% left` : 'No money in yet'}
         </span>
       </div>
 
       <div className="sankey-wrap">
-        <svg viewBox="0 0 560 224" className="sankey-svg" role="img" aria-label="How your money moves diagram">
+        <svg viewBox="0 0 560 224" className="sankey-svg" role="img" aria-label="Money in and out chart">
           <defs>
             {flows.map((f) => (
               <linearGradient key={f.id} id={`grad-${f.id}`} x1="0%" y1="0%" x2="100%" y2="0%">
@@ -81,7 +80,7 @@ export function MoneyFlowDiagram({ summary }: Props) {
           <g transform="translate(8, 76)">
             <rect width="142" height="72" rx="20" className="sankey-node source" />
             <circle cx="18" cy="24" r="4.5" fill="#34A853" />
-            <text x="29" y="28" className="sankey-node-title">Money In</text>
+            <text x="29" y="28" className="sankey-node-title">Money in</text>
             <text x="16" y="52" className="sankey-node-amt">
               {formatMinorUnits(income)}
             </text>

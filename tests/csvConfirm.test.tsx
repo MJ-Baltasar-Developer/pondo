@@ -173,7 +173,7 @@ describe('the import window', () => {
   it('asks nothing for separate columns', async () => {
     const { user, onImport } = await open(SAMPLE_GCASH_CSV);
     expect(screen.queryByRole('button', { name: 'Swap in and out' })).toBeNull();
-    await user.click(button('Import 4 New Entries'));
+    await user.click(button('Import 4 new entries'));
     expect(imported(onImport)).toHaveLength(4);
   });
 });

@@ -3,8 +3,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import App from '../src/App';
 import { formatSavedAt } from '../src/domain/dates';
+import App from '../src/App';
 import { DEFAULT_SCHEDULED_ITEMS } from '../src/domain/defaults';
 import { breakIndexedDb, readMain, resetStorage, V1_RECORD, withMerchant, writeFallback, writeMain } from './support/storageFakes';
 
@@ -68,7 +68,7 @@ describe('restoring a saved copy', () => {
     for (let i = 0; i < 2; i++) {
       await user.upload(picker(), file(FILE));
       const text = (await dialog()).textContent;
-      expect(text).toContain('holds 1 entry and no scheduled bills');
+      expect(text).toContain('holds 1 entry and no bills or paydays');
       expect(text).toContain(formatSavedAt(FILE.exportedAt));
       expect(text).toContain('replaces the 1 entry here now');
       expect(text).toContain('none will be kept');
@@ -85,7 +85,7 @@ describe('restoring a saved copy', () => {
     expect(await screen.findByText('From the file')).toBeTruthy();
     await waitFor(async () => expect(await stored()).toMatchObject({ currency: 'PHP', scheduledItems: [] }));
 
-    await user.click(button('Undo Restore'));
+    await user.click(button('Undo restore'));
     await user.click(await inDialog('Bring them back'));
     await waitFor(async () => expect(await stored()).toEqual(RECORD));
   });
@@ -107,9 +107,9 @@ describe('restoring a saved copy', () => {
     Object.assign(URL, { createObjectURL: (b: Blob) => (blobs.push(b), 'blob:x'), revokeObjectURL: () => {} });
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     const user = await startWithRecords();
-    await user.click(button('Save a Copy'));
-    await user.click(button('Start Fresh'));
-    await user.click(await inDialog('Start Fresh'));
+    await user.click(button('Save a copy'));
+    await user.click(button('Start fresh'));
+    await user.click(await inDialog('Start fresh'));
     await user.upload(picker(), new File([await blobs[0].text()], 'copy.json', { type: 'application/json' }));
     await user.click(await inDialog('Restore'));
     await waitFor(async () => expect(await stored()).toEqual(RECORD));
@@ -117,13 +117,13 @@ describe('restoring a saved copy', () => {
 });
 
 describe('restoring from the problem screen', () => {
-  const offer = () => screen.queryByRole('button', { name: 'Restore a saved copy' });
+  const offer = () => screen.queryByRole('button', { name: 'Restore a copy' });
 
   it('works when both copies are damaged', async () => {
     await writeMain('junk');
     writeFallback('{junk');
     const user = start();
-    await screen.findByRole('button', { name: 'Restore a saved copy' });
+    await screen.findByRole('button', { name: 'Restore a copy' });
     await user.upload(picker(), file(FILE));
     expect((await dialog()).textContent).toContain('set aside, not deleted');
     await user.click(await inDialog('Restore'));
@@ -135,10 +135,10 @@ describe('restoring from the problem screen', () => {
     await writeMain('junk');
     writeFallback(withMerchant('other copy entry'));
     const user = start();
-    await screen.findByRole('button', { name: 'Restore a saved copy' });
+    await screen.findByRole('button', { name: 'Restore a copy' });
     await user.upload(picker(), file(FILE));
     await user.click(await inDialog('Restore'));
-    await user.click(await screen.findByRole('button', { name: 'Undo Restore' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo restore' }));
     await user.click(await inDialog('Bring them back'));
     expect(await screen.findByText('other copy entry')).toBeTruthy();
   });
@@ -146,7 +146,7 @@ describe('restoring from the problem screen', () => {
   it('shows why a bad file is refused', async () => {
     await writeMain('junk');
     const user = start();
-    await screen.findByRole('button', { name: 'Restore a saved copy' });
+    await screen.findByRole('button', { name: 'Restore a copy' });
     await user.upload(picker(), file('nope'));
     expect((await screen.findByRole('alert')).textContent).toMatch(/not a Pondo backup/);
     expect(await readMain()).toBe('junk');

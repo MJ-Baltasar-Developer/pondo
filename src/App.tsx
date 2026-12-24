@@ -64,15 +64,21 @@ type StorageStatus = { kind: 'loading' } | { kind: 'ready' } | { kind: 'viewing-
 type NavTab = 'overview' | 'calendar' | 'insights' | 'envelopes' | 'ledger' | 'helper';
 
 const UNDO_LABELS: Record<string, string> = {
-  'start-fresh': 'Undo Start Fresh',
-  'sample-data': 'Undo Try Sample Data',
+  'start-fresh': 'Undo start fresh',
+  'sample-data': 'Undo try sample data',
   conflict: 'Switch to the other copy',
-  restore: 'Undo Restore',
-  undo: 'Undo the last Undo'
+  restore: 'Undo restore',
+  undo: 'Undo the last undo'
 };
 
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
+}
+
+/** "2 entries, plus 2 bills or paydays", so that the two numbers do not run together. */
+function countRecords(entries: number, bills: number): string {
+  const counted = plural(entries, 'entry', 'entries');
+  return bills ? `${counted}, plus ${plural(bills, 'bill or payday', 'bills or paydays')}` : `${counted} and no bills or paydays`;
 }
 
 /** Added to a question when the records it brings in have entries typed in another currency. */
@@ -88,7 +94,14 @@ function describePesoChange(relabelled: number): string {
   return `Pondo now uses pesos only. ${entries} typed in another currency kept ${their} number. Please check ${them}, and your bucket limits and bills.`;
 }
 
-const BUCKET_COLORS = ['#10b981', '#4285f4', '#f59e0b', '#f43f5e', '#a142f4', '#06b6d4'];
+const BUCKET_COLORS = [
+  ['#10b981', 'Green'],
+  ['#4285f4', 'Blue'],
+  ['#f59e0b', 'Amber'],
+  ['#f43f5e', 'Red'],
+  ['#a142f4', 'Purple'],
+  ['#06b6d4', 'Teal']
+] as const;
 
 const NAV_ITEMS: { id: NavTab; label: string; Icon: (p: { size?: number }) => React.JSX.Element }[] = [
   { id: 'overview', label: 'Home', Icon: IconHome },
@@ -217,7 +230,7 @@ export default function App() {
   const [showNewBucket, setShowNewBucket] = useState(false);
   const [newBucketName, setNewBucketName] = useState('');
   const [newBucketLimit, setNewBucketLimit] = useState('3000');
-  const [newBucketColor, setNewBucketColor] = useState(BUCKET_COLORS[1]);
+  const [newBucketColor, setNewBucketColor] = useState<string>(BUCKET_COLORS[1][0]);
   const [newBucketEssential, setNewBucketEssential] = useState(false);
 
   // PWA Install prompt + Guided Tutorial state
@@ -657,10 +670,10 @@ export default function App() {
                 <p className="greeting-sub">{greeting.subtitle}</p>
               </div>
               <div className="greeting-balance-box">
-                <span className="hero-eyebrow">WHAT YOU HAVE</span>
+                <span className="hero-eyebrow">What you have</span>
                 <div className="hero-big-num">{formatMinorUnits(summary.netBalanceMinor)}</div>
                 <button type="button" className="btn-cta sm inline-icon-btn" onClick={() => openQuickAdd()}>
-                  <IconPlus size={14} /> Add Money or Expense
+                  <IconPlus size={14} /> Add entry
                 </button>
               </div>
             </section>
@@ -672,10 +685,10 @@ export default function App() {
                   <span className="hub-icon"><IconCharts size={22} /></span>
                   <span className="hub-arrow"><IconArrowRight size={17} /></span>
                 </div>
-                <h3>Charts &amp; Money Flow</h3>
-                <p>See your Money River, spending donut, daily pulse, and rainy-day battery.</p>
+                <h3>Charts</h3>
+                <p>See money in and out, spending by bucket, and how long your money would last.</p>
                 <div className="hub-visual-pill">
-                  <span>{savedPct}% saved this month</span>
+                  <span>{savedPct}% left this month</span>
                   <div className="hub-mini-bar">
                     <div style={{ width: `${Math.min(100, savedPct)}%` }} />
                   </div>
@@ -687,14 +700,14 @@ export default function App() {
                   <span className="hub-icon"><IconCalendar size={22} /></span>
                   <span className="hub-arrow"><IconArrowRight size={17} /></span>
                 </div>
-                <h3>Bills &amp; Payday Calendar</h3>
-                <p>See when bills are due, when paydays arrive, or log entries on any day.</p>
+                <h3>Calendar</h3>
+                <p>See when bills are due and paydays arrive, or add an entry on any day.</p>
                 <div className="hub-visual-pill">
                   <span className="inline-icon-text">
                     <IconClock size={13} />
                     {nextBill
-                      ? `${nextBill.title} · Day ${nextBill.dueDay}`
-                      : `${scheduledItems.length} reminders set`}
+                      ? `${nextBill.title} · day ${nextBill.dueDay}`
+                      : plural(scheduledItems.length, 'bill or payday', 'bills or paydays')}
                   </span>
                 </div>
               </button>
@@ -704,7 +717,7 @@ export default function App() {
                   <span className="hub-icon"><IconBuckets size={22} /></span>
                   <span className="hub-arrow"><IconArrowRight size={17} /></span>
                 </div>
-                <h3>Spending Buckets</h3>
+                <h3>Buckets</h3>
                 <p>Check how much room is left for food, bills, commute, and treats.</p>
                 <div className="hub-visual-pill">
                   <span>
@@ -718,10 +731,10 @@ export default function App() {
                   <span className="hub-icon"><IconHistory size={22} /></span>
                   <span className="hub-arrow"><IconArrowRight size={17} /></span>
                 </div>
-                <h3>History &amp; CSV Import</h3>
-                <p>Search past spending, import GCash/Maya/BPI statements, or save a copy.</p>
+                <h3>History</h3>
+                <p>Search entries, import a CSV statement, or save a copy.</p>
                 <div className="hub-visual-pill">
-                  <span>{transactions.length} entries saved on this device</span>
+                  <span>{plural(transactions.length, 'entry', 'entries')} on this device</span>
                 </div>
               </button>
 
@@ -730,10 +743,10 @@ export default function App() {
                   <span className="hub-icon"><IconSparkles size={22} /></span>
                   <span className="hub-arrow"><IconArrowRight size={17} /></span>
                 </div>
-                <h3>Offline Money Helper</h3>
-                <p>Type a receipt like a text or ask simple questions about your money privately.</p>
+                <h3>Helper</h3>
+                <p>Type an entry like a text, or ask about your money.</p>
                 <div className="hub-visual-pill">
-                  <span>Powered by BrannyGoose local-first DNA</span>
+                  <span>Works offline</span>
                 </div>
               </button>
             </section>
@@ -806,45 +819,52 @@ export default function App() {
           <section className="surface-card">
             <div className="card-head">
               <div>
-                <h2 className="inline-icon-text"><IconBuckets size={18} /> Monthly Spending Buckets ({formatMonth(selectedMonth)})</h2>
+                <h2 className="inline-icon-text"><IconBuckets size={18} /> Monthly buckets ({formatMonth(selectedMonth)})</h2>
                 <p className="card-sub">Tap any limit to adjust how much you want to spend</p>
               </div>
               <div className="cal-day-actions">
                 <button type="button" className="pill-btn inline-icon-btn" onClick={() => setShowNewBucket((v) => !v)}>
-                  <IconPlus size={14} /> {showNewBucket ? 'Cancel' : 'New Bucket'}
+                  <IconPlus size={14} /> {showNewBucket ? 'Cancel' : 'New bucket'}
                 </button>
                 <button type="button" className="btn-cta sm inline-icon-btn" onClick={() => openQuickAdd()}>
-                  <IconPlus size={14} /> Add Expense
+                  <IconPlus size={14} /> Add entry
                 </button>
               </div>
             </div>
 
             {showNewBucket && (
               <form className="new-bucket-form" onSubmit={handleCreateBucket}>
-                <input
-                  type="text"
-                  placeholder="Bucket name (e.g., Pet Care, Travel Fund)"
-                  value={newBucketName}
-                  onChange={(e) => setNewBucketName(e.target.value)}
-                  className="input-pill"
-                />
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="Monthly limit"
-                  value={newBucketLimit}
-                  onChange={(e) => setNewBucketLimit(e.target.value)}
-                  className="input-pill amt-input"
-                />
+                <label className="field">
+                  <span>Bucket name</span>
+                  <input
+                    type="text"
+                    placeholder="e.g., Pets, Travel"
+                    value={newBucketName}
+                    onChange={(e) => setNewBucketName(e.target.value)}
+                    className="input-pill"
+                  />
+                </label>
+                <label className="field">
+                  <span>Monthly limit</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="₱0.00"
+                    value={newBucketLimit}
+                    onChange={(e) => setNewBucketLimit(e.target.value)}
+                    className="input-pill amt-input"
+                  />
+                </label>
                 <div className="bucket-color-row">
-                  {BUCKET_COLORS.map((col) => (
+                  {BUCKET_COLORS.map(([col, colorName]) => (
                     <button
                       key={col}
                       type="button"
                       className={`color-dot-btn ${newBucketColor === col ? 'active' : ''}`}
                       style={{ background: col }}
                       onClick={() => setNewBucketColor(col)}
-                      aria-label={`Color ${col}`}
+                      aria-label={colorName}
+                      aria-pressed={newBucketColor === col}
                     />
                   ))}
                   <label className="essential-check">
@@ -853,10 +873,10 @@ export default function App() {
                       checked={newBucketEssential}
                       onChange={(e) => setNewBucketEssential(e.target.checked)}
                     />
-                    <span>Daily Need</span>
+                    <span>Needs</span>
                   </label>
                 </div>
-                <button type="submit" className="btn-cta sm">Create Bucket</button>
+                <button type="submit" className="btn-cta sm">Create bucket</button>
               </form>
             )}
 
@@ -883,7 +903,7 @@ export default function App() {
                           <div>
                             <div className="env-name-line">
                               <strong>{envelope.name}</strong>
-                              {envelope.isEssential && <span className="mini-badge">Essential</span>}
+                              {envelope.isEssential && <span className="mini-badge">Needs</span>}
                             </div>
                             <span className="env-mood">{mood}</span>
                           </div>
@@ -896,6 +916,7 @@ export default function App() {
                               <input
                                 type="text"
                                 inputMode="decimal"
+                                aria-label={`Monthly limit for ${envelope.name}`}
                                 value={limitDraft}
                                 onChange={(e) => setLimitDraft(e.target.value)}
                                 onKeyDown={(e) => {
@@ -904,7 +925,7 @@ export default function App() {
                                 }}
                                 autoFocus
                               />
-                              <button type="button" onClick={() => handleSaveEnvelopeLimit(envelope.id)}>
+                              <button type="button" aria-label="Save limit" onClick={() => handleSaveEnvelopeLimit(envelope.id)}>
                                 <IconCheck size={12} />
                               </button>
                             </div>
@@ -947,7 +968,8 @@ export default function App() {
                               type="button"
                               className="btn-remove"
                               onClick={() => handleDeleteBucket(envelope.id)}
-                              title="Delete custom bucket"
+                              title="Delete bucket"
+                              aria-label={`Delete ${envelope.name}`}
                             >
                               &times;
                             </button>
@@ -969,36 +991,42 @@ export default function App() {
           <section className="surface-card">
             <div className="card-head">
               <div>
-                <h2 className="inline-icon-text"><IconHistory size={18} /> Money History ({filteredTransactions.length})</h2>
-                <p className="card-sub">Search your past spending or save a personal copy</p>
+                <h2 className="inline-icon-text"><IconHistory size={18} /> History ({filteredTransactions.length})</h2>
+                <p className="card-sub">Search your past entries or save a copy</p>
               </div>
               <div className="filter-bar">
-                <input
-                  type="search"
-                  placeholder="Search merchant..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="input-pill sm"
-                />
-                <select
-                  value={filterAccount}
-                  onChange={(e) => setFilterAccount(e.target.value)}
-                  className="input-pill sm"
-                >
-                  <option value="ALL">All Wallets</option>
-                  {DEFAULT_ACCOUNTS.map((acc) => (
-                    <option key={acc} value={acc}>
-                      {acc}
-                    </option>
-                  ))}
-                </select>
+                <label className="field">
+                  <span>Search</span>
+                  <input
+                    type="search"
+                    placeholder="Merchant or note"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="input-pill sm"
+                  />
+                </label>
+                <label className="field">
+                  <span>Account</span>
+                  <select
+                    value={filterAccount}
+                    onChange={(e) => setFilterAccount(e.target.value)}
+                    className="input-pill sm"
+                  >
+                    <option value="ALL">All accounts</option>
+                    {DEFAULT_ACCOUNTS.map((acc) => (
+                      <option key={acc} value={acc}>
+                        {acc}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
             </div>
 
             {filteredTransactions.length === 0 ? (
               <div className="empty-box">
                 <IconHistory size={28} />
-                <p>No transactions match your filter.</p>
+                <p>No entries match your search.</p>
               </div>
             ) : (
               <div className="tx-feed">
@@ -1026,7 +1054,7 @@ export default function App() {
                             <span>&bull;</span>
                             <span className="wallet-chip">{tx.account}</span>
                             <span>&bull;</span>
-                            <span>{tx.type === 'income' ? 'Income' : (env?.name ?? tx.envelopeId)}</span>
+                            <span>{tx.type === 'income' ? 'Money in' : (env?.name ?? tx.envelopeId)}</span>
                           </div>
                         </div>
                       </div>
@@ -1054,20 +1082,20 @@ export default function App() {
 
             <div className="data-actions-bar">
               <button type="button" className="btn-cta sm inline-icon-btn" onClick={() => setImportModalOpen(true)}>
-                <IconDownload size={14} /> Import Bank / GCash CSV
+                <IconDownload size={14} /> Import a bank or e-wallet statement
               </button>
               <button type="button" className="pill-btn inline-icon-btn" onClick={handleExportJson}>
-                <IconDownload size={14} /> Save a Copy
+                <IconDownload size={14} /> Save a copy
               </button>
               <button type="button" className="pill-btn inline-icon-btn" onClick={() => restorePickerRef.current?.click()}>
-                <IconUpload size={14} /> Restore a Copy
+                <IconUpload size={14} /> Restore a copy
               </button>
               <BackupPicker inputRef={restorePickerRef} onPick={handleRestoreFile} />
               <button type="button" className="pill-btn inline-icon-btn" onClick={() => setQuestion('sample-data')}>
-                <IconSparkles size={14} /> Try Sample Data
+                <IconSparkles size={14} /> Try sample data
               </button>
               <button type="button" className="pill-btn danger-ghost inline-icon-btn" onClick={handleClearAll}>
-                <IconTrash size={14} /> Start Fresh
+                <IconTrash size={14} /> Start fresh
               </button>
               {undoOffer && (
                 <>
@@ -1081,7 +1109,7 @@ export default function App() {
                   {undoInMemory && <span className="card-sub">
                     {undoOffer.reason === 'pesos'
                       ? 'The old records are kept only until Pondo is closed.'
-                      : 'This Undo works only until Pondo is closed.'}
+                      : 'This undo works only until Pondo is closed.'}
                   </span>}
                 </>
               )}
@@ -1100,97 +1128,107 @@ export default function App() {
   // Reusable Quick-Add Bottom Sheet / Modal
   const quickEntryModal = quickSheetOpen && (
     <div className="sheet-backdrop" onClick={() => setQuickSheetOpen(false)}>
-      <div className="sheet-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Quick Entry">
+      <div className="sheet-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Add entry">
         <div className="sheet-head">
           <div>
-            <h3>Add Money or Expense</h3>
+            <h3>Add entry</h3>
             <p className="card-sub">Stays private on your device</p>
           </div>
-          <button type="button" className="btn-remove" onClick={() => setQuickSheetOpen(false)}>
+          <button type="button" className="btn-remove" aria-label="Close" onClick={() => setQuickSheetOpen(false)}>
             &times;
           </button>
         </div>
 
         <form className="sheet-form" onSubmit={handleAddTransaction}>
-          <div className="segmented full" role="group" aria-label="Transaction type">
+          <div className="segmented full" role="group" aria-label="Money in or out">
             <button
               type="button"
               className={txType === 'expense' ? 'active expense' : ''}
               onClick={() => setTxType('expense')}
             >
-              − Expense
+              − Money out
             </button>
             <button
               type="button"
               className={txType === 'income' ? 'active income' : ''}
               onClick={() => setTxType('income')}
             >
-              + Income
+              + Money in
             </button>
           </div>
 
-          <input
-            autoFocus
-            type="text"
-            inputMode="decimal"
-            placeholder="₱0.00"
-            value={amountInput}
-            onChange={(e) => setAmountInput(e.target.value)}
-            className="input-pill amt-input lg"
-            aria-label="Amount"
-          />
+          <label className="field">
+            <span>Amount</span>
+            <input
+              autoFocus
+              type="text"
+              inputMode="decimal"
+              placeholder="₱0.00"
+              value={amountInput}
+              onChange={(e) => setAmountInput(e.target.value)}
+              className="input-pill amt-input lg"
+            />
+          </label>
 
-          <input
-            type="text"
-            placeholder="Merchant or note (e.g., Meralco, Grab, Groceries)"
-            value={merchant}
-            onChange={(e) => setMerchant(e.target.value)}
-            className="input-pill"
-            aria-label="Merchant or note"
-          />
+          <label className="field">
+            <span>Merchant or note</span>
+            <input
+              type="text"
+              placeholder="e.g., Meralco, Grab, groceries"
+              value={merchant}
+              onChange={(e) => setMerchant(e.target.value)}
+              className="input-pill"
+            />
+          </label>
 
           <div className="sheet-row-2">
             {txType === 'expense' && (
+              <label className="field">
+                <span>Bucket</span>
+                <select
+                  value={envelopeId}
+                  onChange={(e) => setEnvelopeId(e.target.value)}
+                  className="input-pill"
+                >
+                  {envelopes.map((env) => (
+                    <option key={env.id} value={env.id}>
+                      {env.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            <label className="field">
+              <span>Account</span>
               <select
-                value={envelopeId}
-                onChange={(e) => setEnvelopeId(e.target.value)}
+                value={account}
+                onChange={(e) => setAccount(e.target.value)}
                 className="input-pill"
-                aria-label="Envelope"
               >
-                {envelopes.map((env) => (
-                  <option key={env.id} value={env.id}>
-                    {env.name}
+                {DEFAULT_ACCOUNTS.map((acc) => (
+                  <option key={acc} value={acc}>
+                    {acc}
                   </option>
                 ))}
               </select>
-            )}
-
-            <select
-              value={account}
-              onChange={(e) => setAccount(e.target.value)}
-              className="input-pill"
-              aria-label="Account"
-            >
-              {DEFAULT_ACCOUNTS.map((acc) => (
-                <option key={acc} value={acc}>
-                  {acc}
-                </option>
-              ))}
-            </select>
+            </label>
           </div>
 
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="input-pill"
-            aria-label="Date"
-          />
+          <label className="field">
+            <span>Date</span>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="input-pill"
+            />
+          </label>
 
           {formError && <p className="error-banner">{formError}</p>}
 
           <button type="submit" className="btn-cta full">
-            Save Entry
+            Save entry
           </button>
         </form>
       </div>
@@ -1199,25 +1237,21 @@ export default function App() {
 
   function describeQuestion() {
     if (question === 'start-fresh') {
-      const entries = plural(transactions.length, 'entry', 'entries');
-      const bills = plural(scheduledItems.length, 'scheduled bill', 'scheduled bills');
       return {
-        title: 'Start Fresh?',
-        body: `This removes ${entries} and ${bills}. Your buckets and limits stay.`,
-        confirmLabel: 'Start Fresh'
+        title: 'Start fresh?',
+        body: `This removes ${countRecords(transactions.length, scheduledItems.length)}. Your buckets and limits stay.`,
+        confirmLabel: 'Start fresh'
       };
     }
     if (question === 'sample-data') {
       return {
-        title: 'Try Sample Data?',
+        title: 'Try sample data?',
         body: 'This replaces your entries, bills and buckets with sample ones.',
-        confirmLabel: 'Try Sample Data'
+        confirmLabel: 'Try sample data'
       };
     }
     if (question === 'restore') {
       if (!restoreFile) return null;
-      const entries = plural(restoreFile.entries, 'entry', 'entries');
-      const bills = restoreFile.bills ? plural(restoreFile.bills, 'scheduled bill', 'scheduled bills') : 'no scheduled bills';
       const saved = restoreFile.exportedAt
         ? `, saved ${formatSavedAt(restoreFile.exportedAt)}.`
         : '. It does not say when it was saved.';
@@ -1228,11 +1262,11 @@ export default function App() {
           : '';
         replaces = `Damaged records are set aside, not deleted.${other}`;
       }
-      const noBills = restoreFile.bills ? '' : ' The file has no scheduled bills, so none will be kept.';
+      const noBills = restoreFile.bills ? '' : ' The file has no bills or paydays, so none will be kept.';
       const relabelled = relabelledNote(restoreFile.relabelled);
       return {
         title: 'Restore this copy?',
-        body: `This file holds ${entries} and ${bills}${saved} ${replaces}${noBills}${relabelled}`,
+        body: `This file holds ${countRecords(restoreFile.entries, restoreFile.bills)}${saved} ${replaces}${noBills}${relabelled}`,
         confirmLabel: 'Restore'
       };
     }
@@ -1309,7 +1343,7 @@ export default function App() {
       </div>
     ) : saveProblem === 'failed' ? (
       <div className="storage-notice" role="alert">
-        <span>Your last change was not saved. Use Save a Copy on the History page to keep it.</span>
+        <span>Your last change was not saved. Use "Save a copy" on the History page to keep it.</span>
       </div>
     ) : pesoNotice ? (
       <div className="storage-notice" role="alert">
@@ -1329,7 +1363,7 @@ export default function App() {
       <div className={`mobile-route-stage ${isInstalledApp ? 'standalone' : ''}`}>
         {!isInstalledApp && (
           <div className="mobile-route-bar">
-            <span className="offline-chip inline-icon-text"><IconPhone size={13} /> /app Mobile Preview</span>
+            <span className="offline-chip inline-icon-text"><IconPhone size={13} /> Phone view</span>
             <div className="mobile-route-actions">
               <button
                 type="button"
@@ -1339,7 +1373,7 @@ export default function App() {
                 {theme === 'light' ? <><IconMoon size={14} /> Dark</> : <><IconSun size={14} /> Light</>}
               </button>
               <button type="button" className="pill-btn inline-icon-btn" onClick={toggleMobileAppRoute}>
-                <IconMonitor size={14} /> Desktop (/)
+                <IconMonitor size={14} /> Computer view
               </button>
             </div>
           </div>
@@ -1359,7 +1393,7 @@ export default function App() {
                 onClick={() => setShowTutorial(true)}
                 title="Open guided tour"
               >
-                Guide
+                Guided tour
               </button>
               <input
                 type="month"
@@ -1379,15 +1413,15 @@ export default function App() {
             type="button"
             className="phone-fab"
             onClick={() => openQuickAdd()}
-            title="Add Entry"
-            aria-label="Add Entry"
+            title="Add entry"
+            aria-label="Add entry"
           >
             <IconPlus size={22} />
           </button>
 
           {/* iOS-Style Floating Frosted-Glass Mini-Window Tab Dock */}
           <div className="ios-dock-wrap">
-            <nav className="ios-floating-dock" aria-label="Mobile Navigation">
+            <nav className="ios-floating-dock" aria-label="Mobile navigation">
               {NAV_ITEMS.map(({ id, label, Icon }) => (
                 <button
                   key={id}
@@ -1434,17 +1468,17 @@ export default function App() {
 
       <div className="desktop-layout">
         {/* Material 3 Navigation Rail / Sidebar */}
-        <aside className="nav-rail" aria-label="Dashboard Navigation">
+        <aside className="nav-rail" aria-label="Dashboard navigation">
           <div className="rail-brand">
             <img src={pondoLogo} alt="Pondo logo" className="app-logo-img" />
             <div>
               <strong>Pondo</strong>
-              <span className="rail-sub">Private &amp; Offline</span>
+              <span className="rail-sub">Private &amp; offline</span>
             </div>
           </div>
 
           <button type="button" className="btn-cta rail-fab inline-icon-btn" onClick={() => openQuickAdd()}>
-            <IconPlus size={16} /> Add Entry
+            <IconPlus size={16} /> Add entry
           </button>
 
           <nav className="rail-links">
@@ -1463,11 +1497,11 @@ export default function App() {
 
           <div className="rail-footer">
             <button type="button" className="pill-btn full inline-icon-btn" style={{ justifyContent: 'center' }} onClick={() => setShowTutorial(true)}>
-              <IconSparkles size={15} /> Guided Tour
+              <IconSparkles size={15} /> Guided tour
             </button>
             {!isInstalledApp && (
               <button type="button" className="pill-btn full inline-icon-btn" style={{ justifyContent: 'center' }} onClick={toggleMobileAppRoute}>
-                <IconPhone size={15} /> Preview Phone View
+                <IconPhone size={15} /> Phone view
               </button>
             )}
           </div>
@@ -1479,7 +1513,7 @@ export default function App() {
             <div>
               <div className="brand-title-row">
                 <h1>{NAV_ITEMS.find((n) => n.id === activeTab)?.label}</h1>
-                <span className="offline-chip">● Private &amp; Offline</span>
+                <span className="offline-chip">● Private &amp; offline</span>
               </div>
               <p className="brand-sub">Simple, visual money tracking — stays right on your device</p>
             </div>
@@ -1511,7 +1545,7 @@ export default function App() {
 
       {/* Responsive iOS-Style Floating Bottom Dock on small screens */}
       <div className="mobile-responsive-dock">
-        <nav className="ios-floating-dock" aria-label="Mobile Navigation">
+        <nav className="ios-floating-dock" aria-label="Mobile navigation">
           {NAV_ITEMS.map(({ id, label, Icon }) => (
             <button
               key={id}

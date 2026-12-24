@@ -42,7 +42,7 @@ async function start() {
       <App />
     </StrictMode>
   );
-  await screen.findByRole('button', { name: 'Start Fresh' });
+  await screen.findByRole('button', { name: 'Start fresh' });
   return userEvent.setup();
 }
 
@@ -65,8 +65,8 @@ async function stored() {
 }
 
 async function confirmStartFresh(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(button('Start Fresh'));
-  await user.click(inDialog('Start Fresh'));
+  await user.click(button('Start fresh'));
+  await user.click(inDialog('Start fresh'));
 }
 
 describe('asking first', () => {
@@ -76,7 +76,7 @@ describe('asking first', () => {
     ['a click outside', (user: ReturnType<typeof userEvent.setup>) => user.click(dialog().parentElement!)]
   ])('changes nothing on %s', async (_name, dismiss) => {
     const user = await startWithRecords();
-    for (const name of ['Start Fresh', 'Try Sample Data']) {
+    for (const name of ['Start fresh', 'Try sample data']) {
       await user.click(button(name));
       await dismiss(user);
       expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -89,31 +89,31 @@ describe('asking first', () => {
 
   it('says what will happen, with real counts', async () => {
     const user = await startWithRecords();
-    await user.click(button('Start Fresh'));
-    expect(dialog().textContent).toContain('removes 2 entries and 2 scheduled bills. Your buckets and limits stay.');
+    await user.click(button('Start fresh'));
+    expect(dialog().textContent).toContain('removes 2 entries, plus 2 bills or paydays. Your buckets and limits stay.');
     await user.click(inDialog('Cancel'));
-    await user.click(button('Try Sample Data'));
+    await user.click(button('Try sample data'));
     expect(dialog().textContent).toContain('replaces your entries, bills and buckets with sample ones.');
   });
 
   it('is a labelled dialog that works by keyboard', async () => {
     const user = await startWithRecords();
-    button('Start Fresh').focus();
+    button('Start fresh').focus();
     await user.keyboard('{Enter}');
-    expect(screen.getByRole('alertdialog', { name: 'Start Fresh?' })).toBeTruthy();
+    expect(screen.getByRole('alertdialog', { name: 'Start fresh?' })).toBeTruthy();
     expect(dialog().getAttribute('aria-modal')).toBe('true');
     expect(document.getElementById(dialog().getAttribute('aria-describedby')!)?.textContent).toMatch(/removes/);
     expect(document.activeElement).toBe(inDialog('Cancel'));
     await user.tab();
-    expect(document.activeElement).toBe(inDialog('Start Fresh'));
+    expect(document.activeElement).toBe(inDialog('Start fresh'));
     await user.tab();
     expect(document.activeElement).toBe(inDialog('Cancel'));
     await user.tab({ shift: true });
-    expect(document.activeElement).toBe(inDialog('Start Fresh'));
+    expect(document.activeElement).toBe(inDialog('Start fresh'));
     await user.keyboard('n');
-    expect(screen.queryByRole('dialog', { name: 'Quick Entry' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Add entry' })).toBeNull();
     await user.keyboard('{Escape}');
-    expect(document.activeElement).toBe(button('Start Fresh'));
+    expect(document.activeElement).toBe(button('Start fresh'));
   });
 });
 
@@ -139,8 +139,8 @@ describe('Undo for big actions', () => {
   });
 
   it.each([
-    ['Start Fresh', 'Undo Start Fresh'],
-    ['Try Sample Data', 'Undo Try Sample Data']
+    ['Start fresh', 'Undo start fresh'],
+    ['Try sample data', 'Undo try sample data']
   ])('brings every record back after a reload (%s)', async (action, undo) => {
     let user = await startWithRecords();
     await user.click(button(action));
@@ -162,15 +162,15 @@ describe('Undo for big actions', () => {
     await user.keyboard('n');
     await user.type(screen.getByLabelText('Amount'), '50');
     await user.type(screen.getByLabelText('Merchant or note'), 'Taho');
-    await user.click(button('Save Entry'));
+    await user.click(button('Save entry'));
 
-    await user.click(button('Undo Start Fresh'));
+    await user.click(button('Undo start fresh'));
     expect(dialog().textContent).toContain('1 entry added since then will be replaced.');
     await user.click(inDialog('Bring them back'));
     expect(screen.queryByText('Taho')).toBeNull();
     expect(screen.getByText('Palengke run')).toBeTruthy();
 
-    await user.click(button('Undo the last Undo'));
+    await user.click(button('Undo the last undo'));
     await user.click(inDialog('Bring them back'));
     expect(screen.getByText('Taho')).toBeTruthy();
     expect(screen.queryByText('Palengke run')).toBeNull();
@@ -193,12 +193,12 @@ describe('Undo for big actions', () => {
     const broken = breakIndexedDb();
     await confirmStartFresh(user);
     expect(await screen.findByText(/only until Pondo is closed/)).toBeTruthy();
-    expect(button('Undo Start Fresh')).toBeTruthy();
+    expect(button('Undo start fresh')).toBeTruthy();
     broken.mockRestore();
     await user.keyboard('n');
     await user.type(screen.getByLabelText('Amount'), '50');
     await user.type(screen.getByLabelText('Merchant or note'), 'Taho');
-    await user.click(button('Save Entry'));
+    await user.click(button('Save entry'));
     await waitFor(async () => expect(await readMain('previous')).toMatchObject({ reason: 'start-fresh' }));
     await waitFor(() => expect(screen.queryByText(/only until Pondo is closed/)).toBeNull());
   });
@@ -289,8 +289,8 @@ describe('Undo for one deleted entry', () => {
   it('goes away when a big action happens', async () => {
     await startWithFakeClock();
     remove('Palengke run');
-    fireEvent.click(button('Start Fresh'));
-    fireEvent.click(inDialog('Start Fresh'));
+    fireEvent.click(button('Start fresh'));
+    fireEvent.click(inDialog('Start fresh'));
     expect(message().textContent).not.toContain('Entry deleted');
   });
 });

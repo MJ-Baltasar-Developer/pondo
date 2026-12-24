@@ -68,11 +68,10 @@ export function ActivityPulseChart({
     <div className="viz-card">
       <div className="viz-header">
         <div>
-          <span className="viz-kicker">THIS MONTH'S MONEY ACTIVITY</span>
-          <h3>Daily Money Pulse</h3>
+          <h3>Money by day</h3>
         </div>
         <button type="button" className="pill-btn inline-icon-btn" onClick={onOpenCalendar}>
-          <IconCalendar size={14} /> See Calendar
+          <IconCalendar size={14} /> See calendar
         </button>
       </div>
 
@@ -85,23 +84,23 @@ export function ActivityPulseChart({
               <span className="txt-green">+{formatMinorUnits(focused.income)} in </span>
             )}
             {focused.expense > 0 && (
-              <span className="txt-coral">−{formatMinorUnits(focused.expense)} spent </span>
+              <span className="txt-coral">−{formatMinorUnits(focused.expense)} out </span>
             )}
             {focused.labels.length > 0 ? (
               <span className="txt-muted">&bull; {focused.labels.slice(0, 2).join(', ')}</span>
             ) : (
-              <span className="txt-muted">Quiet day — no spending!</span>
+              <span className="txt-muted">Nothing on this day.</span>
             )}
           </>
         ) : (
           <span className="txt-muted">
-            Hover or tap any day bar to see money in (green), money spent (coral), and bill reminders (yellow).
+            Point at or tap a day to see money in (green), money out (red) and bills (yellow).
           </span>
         )}
       </div>
 
       {/* Visual Dual-Direction Activity Bars */}
-      <div className="pulse-chart" role="img" aria-label="Daily money activity chart">
+      <div className="pulse-chart" role="img" aria-label="Money by day chart">
         {daily.map((d) => {
           const inH = d.income > 0 ? Math.max(12, Math.round((d.income / maxVal) * 58)) : 0;
           const outH = d.expense > 0 ? Math.max(12, Math.round((d.expense / maxVal) * 58)) : 0;
@@ -121,8 +120,8 @@ export function ActivityPulseChart({
                 {inH > 0 && <span className="pulse-bar in" style={{ height: `${inH}px` }} />}
               </div>
               <div className="pulse-mid-line">
-                {d.billDue && <span className="pulse-pin amber" title="Bill due" />}
-                {!d.billDue && d.paydayDue && <span className="pulse-pin green" title="Expected payday" />}
+                {d.billDue && <span className="pulse-pin amber" title="Bill" />}
+                {!d.billDue && d.paydayDue && <span className="pulse-pin green" title="Payday" />}
               </div>
               <div className="pulse-down">
                 {outH > 0 && <span className="pulse-bar out" style={{ height: `${outH}px` }} />}
@@ -134,9 +133,9 @@ export function ActivityPulseChart({
       </div>
 
       <div className="pulse-legend">
-        <span><i className="cal-dot green" /> Money In</span>
-        <span><i className="cal-dot coral" /> Money Spent</span>
-        <span><i className="cal-dot amber" /> Upcoming Bill</span>
+        <span><i className="cal-dot green" /> Money in</span>
+        <span><i className="cal-dot coral" /> Money out</span>
+        <span><i className="cal-dot amber" /> Bill</span>
       </div>
     </div>
   );

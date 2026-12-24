@@ -42,7 +42,7 @@ export function CashflowCalendar({
   const safeSelectedDay = Math.min(selectedDay, daysInMonth);
   const selectedIso = `${selectedMonth}-${String(safeSelectedDay).padStart(2, '0')}`;
 
-  // Mini form to schedule a new bill or expected income
+  // Mini form to schedule a new bill or payday
   const [showSchedForm, setShowSchedForm] = useState(false);
   const [schedType, setSchedType] = useState<TransactionType>('expense');
   const [schedTitle, setSchedTitle] = useState('');
@@ -119,13 +119,13 @@ export function CashflowCalendar({
       <section className="surface-card">
         <div className="card-head">
           <div>
-            <h2 className="inline-icon-text"><IconCalendar size={18} /> Cash-Flow Calendar ({formatMonth(selectedMonth)})</h2>
-            <p className="card-sub">Tap any day to see bills due, expected paydays, or add an entry</p>
+            <h2 className="inline-icon-text"><IconCalendar size={18} /> Calendar ({formatMonth(selectedMonth)})</h2>
+            <p className="card-sub">Tap any day to see its bills and paydays, or to add an entry</p>
           </div>
           <div className="cal-legend">
-            <span><i className="cal-dot green" /> Income</span>
-            <span><i className="cal-dot coral" /> Expense</span>
-            <span><i className="cal-dot amber" /> Bill Due</span>
+            <span><i className="cal-dot green" /> Money in</span>
+            <span><i className="cal-dot coral" /> Money out</span>
+            <span><i className="cal-dot amber" /> Bill</span>
           </div>
         </div>
 
@@ -155,9 +155,9 @@ export function CashflowCalendar({
               >
                 <span className="cal-day-num">{day}</span>
                 <div className="cal-markers">
-                  {hasIncome && <span className="cal-dot green" title="Income / Payday" />}
-                  {hasExpense && <span className="cal-dot coral" title="Logged Expense" />}
-                  {hasBillDue && <span className="cal-dot amber" title="Scheduled Bill Due" />}
+                  {hasIncome && <span className="cal-dot green" title="Money in or payday" />}
+                  {hasExpense && <span className="cal-dot coral" title="Money out" />}
+                  {hasBillDue && <span className="cal-dot amber" title="Bill" />}
                 </div>
               </button>
             );
@@ -169,19 +169,19 @@ export function CashflowCalendar({
       <section className="surface-card cal-detail">
         <div className="card-head">
           <div>
-            <span className="viz-kicker">SELECTED DAY</span>
+            <span className="viz-kicker">Selected day</span>
             <h2>{formatDay(selectedIso)}</h2>
           </div>
           <div className="cal-day-actions">
             <button type="button" className="btn-cta sm inline-icon-btn" onClick={() => onQuickAddForDate(selectedIso)}>
-              <IconPlus size={14} /> Add Entry
+              <IconPlus size={14} /> Add entry
             </button>
             <button
               type="button"
               className="pill-btn inline-icon-btn"
               onClick={() => setShowSchedForm((prev) => !prev)}
             >
-              {showSchedForm ? 'Cancel' : <><IconClock size={14} /> Schedule Bill / Payday</>}
+              {showSchedForm ? 'Cancel' : <><IconClock size={14} /> Schedule a bill or payday</>}
             </button>
           </div>
         </div>
@@ -194,66 +194,78 @@ export function CashflowCalendar({
                 className={schedType === 'expense' ? 'active expense' : ''}
                 onClick={() => setSchedType('expense')}
               >
-                Bill Due
+                Bill
               </button>
               <button
                 type="button"
                 className={schedType === 'income' ? 'active income' : ''}
                 onClick={() => setSchedType('income')}
               >
-                Expected Income
+                Payday
               </button>
             </div>
-            <input
-              type="text"
-              placeholder={schedType === 'expense' ? 'Bill name (e.g., Meralco, Rent)' : 'Income source (e.g., Payday)'}
-              value={schedTitle}
-              onChange={(e) => setSchedTitle(e.target.value)}
-              className="input-pill"
-            />
-            <div className="sheet-row-2">
+            <label className="field">
+              <span>Name</span>
               <input
                 type="text"
-                inputMode="decimal"
-                placeholder="Amount"
-                value={schedAmount}
-                onChange={(e) => setSchedAmount(e.target.value)}
-                className="input-pill amt-input"
-              />
-              <select
-                value={schedAccount}
-                onChange={(e) => setSchedAccount(e.target.value)}
+                placeholder={schedType === 'expense' ? 'e.g., Meralco, rent' : 'e.g., Salary'}
+                value={schedTitle}
+                onChange={(e) => setSchedTitle(e.target.value)}
                 className="input-pill"
-              >
-                {DEFAULT_ACCOUNTS.map((acc) => (
-                  <option key={acc} value={acc}>{acc}</option>
-                ))}
-              </select>
+              />
+            </label>
+            <div className="sheet-row-2">
+              <label className="field">
+                <span>Amount</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="₱0.00"
+                  value={schedAmount}
+                  onChange={(e) => setSchedAmount(e.target.value)}
+                  className="input-pill amt-input"
+                />
+              </label>
+              <label className="field">
+                <span>Account</span>
+                <select
+                  value={schedAccount}
+                  onChange={(e) => setSchedAccount(e.target.value)}
+                  className="input-pill"
+                >
+                  {DEFAULT_ACCOUNTS.map((acc) => (
+                    <option key={acc} value={acc}>{acc}</option>
+                  ))}
+                </select>
+              </label>
             </div>
             {schedType === 'expense' && (
-              <select
-                value={schedEnv}
-                onChange={(e) => setSchedEnv(e.target.value)}
-                className="input-pill"
-              >
-                {envelopes.map((env) => (
-                  <option key={env.id} value={env.id}>
-                    {env.name}
-                  </option>
-                ))}
-              </select>
+              <label className="field">
+                <span>Bucket</span>
+                <select
+                  value={schedEnv}
+                  onChange={(e) => setSchedEnv(e.target.value)}
+                  className="input-pill"
+                >
+                  {envelopes.map((env) => (
+                    <option key={env.id} value={env.id}>
+                      {env.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
             {schedError && <p className="error-banner">{schedError}</p>}
             <button type="submit" className="btn-cta sm full">
-              Save Monthly Reminder on Day {safeSelectedDay}
+              Save for day {safeSelectedDay} of every month
             </button>
           </form>
         )}
 
-        {/* Scheduled Bills / Paydays for this Day */}
+        {/* Bills and paydays for this day */}
         {dayScheduled.length > 0 && (
           <div className="cal-section">
-            <span className="viz-kicker">SCHEDULED REMINDERS</span>
+            <span className="viz-kicker">Bills and paydays</span>
             <div className="tx-feed">
               {dayScheduled.map((item) => (
                 <div className="tx-row sched-row" key={item.id}>
@@ -278,15 +290,16 @@ export function CashflowCalendar({
                       type="button"
                       className="pill-btn mark-paid-btn inline-icon-btn"
                       onClick={() => onLogScheduledNow(item, selectedIso)}
-                      title="Log this reminder into your ledger"
+                      title="Add this to history"
                     >
-                      <IconCheck size={13} /> Log
+                      <IconCheck size={13} /> Add to history
                     </button>
                     <button
                       type="button"
                       className="btn-remove"
                       onClick={() => onDeleteScheduled(item.id)}
-                      title="Remove reminder"
+                      title="Remove"
+                      aria-label={`Remove ${item.title}`}
                     >
                       &times;
                     </button>
@@ -297,11 +310,11 @@ export function CashflowCalendar({
           </div>
         )}
 
-        {/* Logged Transactions for this Day */}
+        {/* Entries for this day */}
         <div className="cal-section">
-          <span className="viz-kicker">LOGGED ON THIS DAY ({dayTxs.length})</span>
+          <span className="viz-kicker">Entries on this day ({dayTxs.length})</span>
           {dayTxs.length === 0 ? (
-            <p className="viz-story">Nothing logged on {formatDay(selectedIso)} yet.</p>
+            <p className="viz-story">No entries on {formatDay(selectedIso)} yet.</p>
           ) : (
             <div className="tx-feed">
               {dayTxs.map((tx) => (

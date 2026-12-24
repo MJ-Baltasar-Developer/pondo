@@ -18,11 +18,11 @@ afterEach(() => {
 
 it.each([
   ['the N key', (user: ReturnType<typeof userEvent.setup>) => user.keyboard('n')],
-  ['the button', (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getAllByRole('button', { name: /Add Entry/ })[0])]
+  ['the button', (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getAllByRole('button', { name: /Add entry/ })[0])]
 ])('opened with %s, the form starts at Amount and never moves the cursor later', async (_name, open) => {
   render(<App />);
   const user = userEvent.setup();
-  await screen.findByRole('button', { name: 'Save a Copy' });
+  await screen.findByRole('button', { name: 'Save a copy' });
   await open(user);
   const amount = screen.getByLabelText('Amount') as HTMLInputElement;
   expect(document.activeElement).toBe(amount);

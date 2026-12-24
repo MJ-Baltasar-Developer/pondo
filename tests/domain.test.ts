@@ -155,7 +155,7 @@ describe('Sprint 2 Invariants — PH CSV Importer & Deterministic Deduplication'
 });
 
 import { answerMoneyQuestionOffline, parseReceiptOrText } from '../src/domain/localHelper';
-import { DEFAULT_SCHEDULED_ITEMS } from '../src/domain/defaults';
+import { createStarterTransactions, DEFAULT_SCHEDULED_ITEMS } from '../src/domain/defaults';
 
 describe('Sprint 3 Invariants — BrannyGoose Offline Receipt Parser & Money Q&A', () => {
   it('parses casual PH expense text into structured exact minor units offline', () => {
@@ -184,4 +184,31 @@ describe('Sprint 3 Invariants — BrannyGoose Offline Receipt Parser & Money Q&A
     const foodReply = answerMoneyQuestionOffline('How much is left for food?', summary, DEFAULT_SCHEDULED_ITEMS, []);
     expect(foodReply).toContain('Food & Groceries');
   });
+});
+
+describe('asking the helper how long the money would last', () => {
+  const money = (id: string, type: 'income' | 'expense', amountMinor: number) => ({
+    ...createStarterTransactions('2026-12-24')[0], id, type, amountMinor, envelopeId: type === 'income' ? 'income' : 'food'
+  });
+  // 4,000 left and 1,000 of needs this month: 4 months.
+  const summary = computeLedgerSummary([money('in', 'income', 500000), money('out', 'expense', 100000)], DEFAULT_ENVELOPES, '2026-12');
+  const ask = (question: string) => answerMoneyQuestionOffline(question, summary, DEFAULT_SCHEDULED_ITEMS, []);
+
+  it.each([
+    'How long would my money last?',
+    'how long will my savings last',
+    'Would my money last?',
+    'What is my cushion?',
+    'runway',
+    'Am I safe?',
+    'emergency',
+    'How many months do I have?'
+  ])('answers "%s" with the months of needs', (question) => {
+    expect(ask(question)).toContain('about 4.0 months of needs');
+  });
+
+  it.each(['How much did I spend last month?', 'How much is left for food?', 'What bills are coming up?', 'Would I have enough since last payday?'])(
+    'does not take "%s" for that question',
+    (question) => expect(ask(question)).not.toContain('months of needs')
+  );
 });
