@@ -330,5 +330,8 @@ Date: 2026-12-25, branch `feat/simpler-home`. All 5 findings, as the user asked.
 
 **Known and left alone:** an old bill without a day does not appear in Calendar, so it cannot be removed there. Entries that already have no real date stay as they are. In Firefox and Safari on a computer, the month box is a text box. That was only imitated in Chrome.
 
+## Phone check of 1.0.3
+Date: 2026-12-25. The user reported that the check of the last fixes passed. The newest APK on GitHub was built from `c9f0cdf`. The user then gave the final OK for `main`. The phone model was not noted, and the last fixes had no independent review.
+
 ## Small fixes
 None.
