@@ -10,6 +10,6 @@ The new Home is checked as a whole and ready for the user to try. Publishing nee
 - [x] All pages checked in a real browser at 360, 390, 800 and 1280 pixels, light and dark, and by keyboard
 - [x] The guided tour matches the new Home and still mentions "Save a copy" and the Helper
 - [x] Pictures on the download page are checked, and retaken if they changed
-- [ ] Release notes are written. The user picks the version number.
+- [x] Release notes are written. The user picks the version number.
 - [x] Results are in `04-results.md`
 - [ ] The user and one family member have tried it on a phone and accepted it

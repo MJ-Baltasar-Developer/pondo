@@ -292,7 +292,7 @@ Date: 2026-12-25. Tasks 20 to 25, on the branch `feat/simpler-home`. Waiting for
 | 22 | Home has three blocks. The five cards and their styles are gone. |
 | 23 | Long names use more lines. Large amounts and buttons go below the name when there is no room. |
 | 25 | "Dark mode" or "Light mode" in the header of every page, also in the installed phone app |
-| 24 | Checks, tour text, both download page pictures and a draft of the release notes. Open: the version number, and trying it on a phone. |
+| 24 | Checks, tour text, both download page pictures and a draft of the release notes. The user chose version 1.0.3. Open: trying it on a phone. |
 
 ### Evidence
 | Check | Result |
