@@ -110,9 +110,11 @@ export function answerMoneyQuestionOffline(
 ): string {
   const q = question.toLowerCase();
 
-  // First, because such a question can also mention bills or savings. "Last month" is not this question.
+  // First, because such a question can also mention bills or savings. Here "last" is what the money does,
+  // not "my last bill" or "my money last month".
   const asksHowLong =
-    /\b(how long|how many months|will|would|can|could)\b.*\blast\b(?! (time|night|month|week|year|bill|\w+day))/.test(q);
+    /\b(how long|how many months|will|would|can|could)\b.*\b(money|savings|cash|balance)\s+(still\s+)?last\b(?!\s+(time|night|month|week|year|\w+day)\b)/.test(q) ||
+    /\bhow long (will|would|can|could)\b.*\b(i|we|it|this|that)\s+last\b/.test(q);
 
   if (!asksHowLong && /bill|due|upcoming|payday|schedule/.test(q)) {
     const bills = scheduledItems.filter((s) => s.type === 'expense');
@@ -136,13 +138,17 @@ export function answerMoneyQuestionOffline(
   }
 
   if (asksHowLong || /cushion|runway|safe|emergency|months/.test(q)) {
+    if (summary.allTimeIncomeMinor === 0 && summary.allTimeExpenseMinor === 0) {
+      return 'There are no entries yet. Add one to see how long your money would last.';
+    }
     if (summary.netBalanceMinor <= 0) {
       return `You have ${formatMinorUnits(summary.netBalanceMinor)}, so there is nothing left to cover your needs.`;
     }
     if (summary.runwayMonths === null) {
       return `You have ${formatMinorUnits(summary.netBalanceMinor)}. Create a bucket with "Needs" ticked, or give one a limit, to see how long it would last.`;
     }
-    return `You have ${formatMinorUnits(summary.netBalanceMinor)}. That would cover about ${summary.runwayMonths.toFixed(1)} months of needs.`;
+    const covers = summary.runwayMonths < 1 ? 'less than 1 month' : `about ${summary.runwayMonths.toFixed(1)} months`;
+    return `You have ${formatMinorUnits(summary.netBalanceMinor)}. That would cover ${covers} of needs.`;
   }
 
   if (/biggest|most|top|highest/.test(q)) {

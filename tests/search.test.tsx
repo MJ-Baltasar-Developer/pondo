@@ -20,6 +20,8 @@ afterEach(() => {
 
 it.each([
   ['Dec 24', ['Noche Buena', 'Old gift']],
+  ['Dec 20', []],
+  ['Dec 5', ['New shoes']],
   ['dec 24, 2026', ['Noche Buena']],
   ['December 2026', ['Noche Buena', 'New shoes']],
   ['December 24', ['Noche Buena', 'Old gift']],

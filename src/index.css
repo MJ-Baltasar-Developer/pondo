@@ -2289,3 +2289,11 @@ kbd {
 .field > .input-pill.sm { min-height: 34px; }
 
 .day { white-space: nowrap; }
+
+/* On a very small phone, messages at the top leave the open form its Close button. */
+@media (max-height: 700px) and (max-width: 600px) {
+  .storage-notice { flex-wrap: nowrap; padding: 8px 12px; font-size: 12px; }
+  .storage-notice .pill-btn { flex-shrink: 0; }
+  :has(> .storage-notices) .sheet-backdrop { align-items: flex-end; }
+  :has(> .storage-notices) .sheet-card { max-height: calc(100dvh - 190px); overflow-y: auto; }
+}

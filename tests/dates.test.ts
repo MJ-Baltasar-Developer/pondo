@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { dateSearchText, formatDay, formatMonth, formatSavedAt } from '../src/domain/dates';
+import { formatDay, formatMonth, formatSavedAt, matchesDay } from '../src/domain/dates';
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -25,11 +25,39 @@ describe('readable dates', () => {
     expect(formatSavedAt('soon')).toBe('soon');
   });
 
-  it('lists every way to search for a day', () => {
-    for (const way of ['2026-12-24', 'dec 24, 2026', 'december 24, 2026', 'dec 2026', 'december 2026']) {
-      expect(dateSearchText('2026-12-24').toLowerCase()).toContain(way);
+  // One entry on every day of two years, so that a search cannot find too much without being seen.
+  const everyDay = Array.from({ length: 730 }, (_, i) => new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10));
+  const find = (query: string) => everyDay.filter((day) => matchesDay(day, query.toLowerCase()));
+  const december = (year: number) => everyDay.filter((day) => day.startsWith(`${year}-12`));
+
+  it('finds exactly the day that is typed, for every day', () => {
+    for (const day of everyDay) {
+      const [year, month] = formatMonth(day.slice(0, 7)).split(' ').reverse();
+      const number = Number(day.slice(8));
+      for (const way of [day, formatDay(day), `${month} ${number}, ${year}`, `${month} ${number} ${year}`]) {
+        expect(find(way), way).toEqual([day]);
+      }
+      // Without a year, and with two digits or a day no longer number starts with.
+      if (number > 3) expect(find(`${month} ${number}`)).toEqual(everyDay.filter((d) => d.slice(5) === day.slice(5)));
     }
-    expect(dateSearchText('soon')).toBe('soon');
+  });
+
+  it('finds a month, and what is typed so far', () => {
+    for (const query of ['Dec 2026', 'December 2026', 'december 202', '2026-12']) {
+      expect(find(query), query).toEqual(query === 'december 202' ? [...december(2025), ...december(2026)] : december(2026));
+    }
+    for (const query of ['Dec', 'Decem', 'December', 'Dec.']) expect(find(query), query).toEqual([...december(2025), ...december(2026)]);
+    expect(find('Dec 20')).toEqual(['2025-12-20', '2026-12-20']);
+    expect(find('Dec 2').map((day) => Number(day.slice(8)))).toEqual([2, ...Array.from({ length: 10 }, (_, i) => 20 + i), 2, ...Array.from({ length: 10 }, (_, i) => 20 + i)]);
+    expect(find('Dec 2,')).toEqual(['2025-12-02', '2026-12-02']);
+    expect(find('Dec 2, 2026')).toEqual(['2026-12-02']);
+    expect(find('Sept 5')).toEqual(['2025-09-05', '2026-09-05']);
+  });
+
+  it('finds nothing for other words, and unreadable dates only as they are', () => {
+    for (const query of ['maya', 'groceries', 'dec abc', 'dec 32', 'december 1999', 'de']) expect(find(query), query).toEqual([]);
+    expect(matchesDay('soon', 'soon')).toBe(true);
+    expect(matchesDay('soon', 'dec')).toBe(false);
   });
 
   it('shows the time something was saved', () => {

@@ -56,3 +56,9 @@ it('counts spending from a deleted bucket, and never shows its id', async () => 
 it('tells an empty History from a search without results', async () => {
   expect(await show('ledger', [])).toContain('No entries yet');
 });
+
+it('does not alarm someone who has no entries yet', async () => {
+  const text = await show('insights', []);
+  expect(text).toContain('Add an entry to see how long your money would last.');
+  expect(text).not.toContain('Nothing left');
+});

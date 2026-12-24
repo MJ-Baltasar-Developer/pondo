@@ -32,5 +32,5 @@ If you still have a version before 1.0.1 on Android, read the [1.0.1 notes](http
 - On Android, the message that a copy was saved no longer hides a warning that a later change was not.
 - Spending from a deleted bucket is shown as "No bucket".
 - Dates read "Dec 24, 2026".
-- Every box has a label that stays while you type.
+- The boxes in the forms have labels that stay while you type.
 - If you use a keyboard, an outline shows where you are.

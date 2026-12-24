@@ -258,5 +258,17 @@ Date: 2026-12-24, branch `fix/plain-wording`. All 9 findings, as the user asked.
 
 **Noticed, not changed:** on the screen for damaged records, the message about a wrong file stays on History after opening the other copy. It is harmless and older than this sprint.
 
+## Fixes after the second review
+Date: 2026-12-24, branch `fix/plain-wording`. All 6 findings, as the user asked. 511 of 511 tests pass, 27 of them new, with the type check and build. The 44 screens in Chrome show no problems.
+
+| # | Fix |
+| --- | --- |
+| 1 | History search compares month, day and year. "Dec 20" finds only December 20. "Dec 2" finds December 2, and 20 to 29 while typing. Tested with an entry on each day of two years. |
+| 2 | The helper takes "last" as "how long" only when money, savings or the person lasts. Tested with 21 everyday questions. |
+| 3 | Without entries, the chart and the helper ask for an entry instead of saying that nothing is left |
+| 4 | The helper says "less than 1 month" instead of "about 0.0 months" |
+| 5 | The release notes speak only of the boxes in the forms |
+| 6 | On very small phones, messages are shorter and the form stays below them. Close and Save could be tapped at 360x640, 390x667 and 390x844 in Chrome. |
+
 ## Small fixes
 None.

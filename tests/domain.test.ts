@@ -232,3 +232,45 @@ describe('asking the helper how long the money would last', () => {
     expect(answerMoneyQuestionOffline('How am I doing?', broke, [], [])).toContain('₱8,000.00 more than came in');
   });
 });
+
+describe('everyday questions to the helper', () => {
+  const entries = createStarterTransactions('2026-12-24');
+  const summary = computeLedgerSummary(entries, DEFAULT_ENVELOPES, '2026-12');
+  const NEEDS = /months of needs/;
+  const BILLS = /^Your monthly bills/;
+  const FOOD = /Food & Groceries/;
+  const MONTH = /^This month, money in was/;
+
+  it.each<[string, RegExp]>([
+    ['How long would my money last?', NEEDS],
+    ['How long will my savings last?', NEEDS],
+    ['How long will my emergency savings last?', NEEDS],
+    ['How many months can my savings last?', NEEDS],
+    ['Will my money last until payday?', NEEDS],
+    ['Can my money last a year?', NEEDS],
+    ['How long can I last?', NEEDS],
+    ['How long will it last?', NEEDS],
+    ['How long would my money still last if I pay my bills?', NEEDS],
+    ['Could you tell me my last food expense?', FOOD],
+    ['How much is left for food?', FOOD],
+    ['What would my last Meralco bill be?', BILLS],
+    ['Can I still pay my last two bills?', BILLS],
+    ['What bills are coming up?', BILLS],
+    ['How long since my last payday?', BILLS],
+    ['Can you show my last 3 entries?', MONTH],
+    ['Will I spend more than last time?', MONTH],
+    ['How much money did I spend last month?', MONTH],
+    ['Could you show my money last Tuesday?', MONTH],
+    ['How am I doing this month?', MONTH],
+    ['What did I spend the most on?', /^The most you spent at once/]
+  ])('answers "%s" with the right kind of answer', (question, answer) => {
+    expect(answerMoneyQuestionOffline(question, summary, DEFAULT_SCHEDULED_ITEMS, entries)).toMatch(answer);
+  });
+
+  it('does not say 0.0 months, and does not alarm someone without entries', () => {
+    const ask = (list: Transaction[]) =>
+      answerMoneyQuestionOffline('How long would my money last?', computeLedgerSummary(list, DEFAULT_ENVELOPES, '2026-12'), [], list);
+    expect(ask([{ ...entries[0], amountMinor: 10000 }])).toBe('You have ₱100.00. That would cover less than 1 month of needs.');
+    expect(ask([])).toBe('There are no entries yet. Add one to see how long your money would last.');
+  });
+});

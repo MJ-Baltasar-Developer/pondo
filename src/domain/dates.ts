@@ -22,13 +22,22 @@ export function formatMonth(monthKey: string): string {
   return match && month ? `${month} ${match[1]}` : monthKey;
 }
 
-/** Every way to write a day that a search should find: as stored, as shown, and with the month in full or short. */
-export function dateSearchText(isoDate: string): string {
-  const shown = formatDay(isoDate);
-  if (shown === isoDate) return isoDate;
-  const month = formatMonth(isoDate.slice(0, 7));
-  const inFull = month.split(' ')[0];
-  return [isoDate, shown, shown.replace(/^\w+/, inFull), month, month.replace(inFull, inFull.slice(0, 3))].join('\n');
+/**
+ * Whether a lower-case search means this day: "2026-12-24", "dec 24", "december 24, 2026" or "dec 2026".
+ * Month, day and year are compared one by one, because "dec 2026" also contains the letters "dec 20".
+ */
+export function matchesDay(isoDate: string, query: string): boolean {
+  if (isoDate.includes(query)) return true;
+  const typed = /^([a-z]{3,})\.?(?:\s+(\d{1,4}))?(?:(?:\s*,\s*|\s+)(\d{0,4}))?$/.exec(query);
+  if (!typed || formatDay(isoDate) === isoDate) return false;
+  const [, month, number, yearAfterDay] = typed;
+  const [year, monthNumber, day] = isoDate.split('-');
+  if (!MONTHS[Number(monthNumber) - 1].toLowerCase().startsWith(month)) return false;
+  if (!number) return true;
+  if (number.length > 2) return year.startsWith(number) && yearAfterDay === undefined;
+  // "dec 2" may still become "dec 24". A comma or a year after it means the day is complete.
+  if (yearAfterDay === undefined) return String(Number(day)).startsWith(number) || day === number;
+  return Number(day) === Number(number) && year.startsWith(yearAfterDay);
 }
 
 /** A moment something was saved, in the device's own time: "Dec 24, 2026, 8:05 PM". */

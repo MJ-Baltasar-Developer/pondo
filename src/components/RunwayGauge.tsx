@@ -3,6 +3,7 @@ import { formatMinorUnits } from '../domain/money';
 import { IconSliders } from './Icons';
 
 interface Props {
+  hasEntries: boolean;
   runwayMonths: number | null;
   netBalanceMinor: number;
   essentialBurnMinor: number;
@@ -12,14 +13,15 @@ interface Props {
  * Shows how many months of needs the money left would cover, up to 12, with a slider to
  * try spending less.
  */
-export function RunwayGauge({ runwayMonths, netBalanceMinor, essentialBurnMinor }: Props) {
+export function RunwayGauge({ hasEntries, runwayMonths, netBalanceMinor, essentialBurnMinor }: Props) {
   const [cutPct, setCutPct] = useState(0);
 
   const adjustedBurn =
     essentialBurnMinor > 0 ? Math.max(1, Math.round(essentialBurnMinor * (1 - cutPct / 100))) : 0;
 
-  const effectiveRunway =
-    cutPct === 0
+  const effectiveRunway = !hasEntries
+    ? null
+    : cutPct === 0
       ? runwayMonths
       : adjustedBurn > 0 && netBalanceMinor > 0
         ? Math.round((netBalanceMinor / adjustedBurn) * 10) / 10
@@ -34,7 +36,10 @@ export function RunwayGauge({ runwayMonths, netBalanceMinor, essentialBurnMinor 
   let tone = 'blue';
   let helper = 'Create a bucket with "Needs" ticked, or give one a limit, to see this.';
 
-  if (netBalanceMinor <= 0) {
+  if (!hasEntries) {
+    statusLabel = 'No entries yet';
+    helper = 'Add an entry to see how long your money would last.';
+  } else if (netBalanceMinor <= 0) {
     statusLabel = 'Nothing left';
     tone = 'red';
     helper = 'There is nothing left to cover your needs.';

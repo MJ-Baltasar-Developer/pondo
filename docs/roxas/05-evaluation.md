@@ -184,3 +184,47 @@ Suggestions:
 1. Take the download page pictures with a script on each release, so they cannot fall behind.
 2. Let the wording test open the storage, restore and error messages too.
 3. Try extreme records, such as a new month or a negative balance, on every sentence that states a number.
+
+## Fixes after Sprint 3, candidate for 1.0.2
+Reviewed: 5945b44 to 9ff884d, on 2026-12-24, by an independent evaluator. The main session reproduced findings 1, 2 and 4, and read the code for 3. No finding was rejected.
+
+### Goals from Chapter 1
+| Goal | Target | Actual | Met? |
+| --- | --- | --- | --- |
+| No silent data loss | Tests pass | No way found to lose records. No "not saved" warning can be hidden now. | Yes |
+| Correct amounts | Tests pass | The months-of-needs rule is correct in all cases tried | Yes |
+| Android updates keep records | Records still there on a real phone | Not tried for 1.0.2 yet | Not proven |
+| Nothing else breaks | All tests, types and build | 484 of 484 pass, but findings 1 and 2 are new faults | **No** |
+| Existing data is safe | Unchanged | Storage, ids, backups and duplicate detection are not touched | Yes |
+| It feels right | Accepted by the user | Accepted for 5945b44, not yet for these fixes | Open |
+
+The 9 earlier findings are fixed as reported. Two of the fixes caused findings 1 and 2.
+
+### Findings
+| # | Severity | Problem | Stops 1.0.2? |
+| --- | --- | --- | --- |
+| 1 | Medium | Searching History for "Dec 2" or "Dec 20" finds the whole month, because "Dec 2026" contains both (`src/domain/dates.ts`). Before, "Dec 20" found one day. It affects days 2 and 20 of every month. | **Yes** |
+| 2 | Medium-low | The helper takes more questions with "last" for "how long would my money last": "Could you tell me my last food expense?", "What would my last Meralco bill be?", "Can I still pay my last two bills?" (`src/domain/localHelper.ts`) | Fix with 1 |
+| 3 | Low | With no entries at all, the chart shows a red "Nothing left" (`src/components/RunwayGauge.tsx`) | No |
+| 4 | Low | With ₱100 left, the helper says "about 0.0 months", while the chart says less than 1 month | No |
+| 5 | Low | The release notes say every box has a label that stays. The month picker and the small limit box do not. | No |
+| 6 | Low | On a very small phone (360x640), two messages together cover the entry form's Close button until OK is tapped | No |
+
+Screen check with `unslop-anything`: nothing new since the last review.
+
+**Not verified:** real phones, the Android and Windows builds, signing, the Cloudflare website, screen readers, local AI answers.
+
+### Verdict
+**Fix** 1 and 2, then release. **Keep** the rest.
+
+### Decision
+The user asked for all 6 to be fixed. They are, see Chapter 4. These fixes had no independent review.
+
+### Retro
+- **What slowed us down:** small fixes to loose text matching caused new faults twice.
+- **What a check could have caught:** the search tests used only day 24. One entry on each day of a month would have shown finding 1 at once.
+- **Tokens for little value:** little this time. The second review was small and found the one fault that matters.
+
+Suggestions:
+1. Test a search with every day of a month, and the helper with a fixed list of ordinary questions and their expected answers.
+2. Match dates by month, day and year, not by looking for letters inside a text.

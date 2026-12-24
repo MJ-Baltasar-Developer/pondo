@@ -42,7 +42,7 @@ import {
   DEFAULT_SCHEDULED_ITEMS
 } from './domain/defaults';
 import { computeLedgerSummary } from './domain/ledger';
-import { dateSearchText, formatDay, formatMonth, formatSavedAt } from './domain/dates';
+import { formatDay, formatMonth, formatSavedAt, matchesDay } from './domain/dates';
 import { parseBackup, type BackupResult } from './domain/backup';
 import { countAddedSince, loadSample, startFresh } from './domain/ledgerActions';
 import { formatForInput, formatMinorUnits, parseToMinorUnits } from './domain/money';
@@ -449,7 +449,7 @@ export default function App() {
         return (
           t.merchant.toLowerCase().includes(q) ||
           t.account.toLowerCase().includes(q) ||
-          dateSearchText(t.date).toLowerCase().includes(q)
+          matchesDay(t.date, q)
         );
       })
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt.localeCompare(a.createdAt)));
@@ -785,6 +785,7 @@ export default function App() {
               onOpenCalendar={() => setActiveTab('calendar')}
             />
             <RunwayGauge
+              hasEntries={transactions.length > 0}
               runwayMonths={summary.runwayMonths}
               netBalanceMinor={summary.netBalanceMinor}
               essentialBurnMinor={summary.monthlyEssentialBurnMinor}
