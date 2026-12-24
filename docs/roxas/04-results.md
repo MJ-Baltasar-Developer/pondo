@@ -239,7 +239,7 @@ Date: 2026-12-24, branch `fix/plain-wording`. Task 15 is commit 1c3d821, pushed.
 
 **Changed from the plan:** the general outline rule already existed in `tokens.css`. Three lines were blocking it, so they were removed instead of adding a new rule.
 
-**Still open:** long names in History and in the chart list are cut short, as before. That is layout, for the next plan. Not tried on a real phone. The version number and `release-apps.yml` still say 1.0.1.
+**Still open:** long names in History and in the chart list are cut short, as before. That is layout, for the next plan. Not tried on a real phone.
 
 ## Fixes after the Sprint 3 review
 Date: 2026-12-24, branch `fix/plain-wording`. All 9 findings, as the user asked. 484 of 484 tests pass, 32 of them new, with the type check and build. The 44 screens in Chrome show no problems.

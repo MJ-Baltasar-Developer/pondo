@@ -16,7 +16,7 @@ Last evaluated commit: 5945b44
 Tasks 01 to 06 and 10 to 13 are done and pushed on this branch. Task 14 (confirm money in and out) is built, reviewed and fixed. The browser update part of task 09 and the phone-free part of task 08 were built early. Pondo uses pesos only. Results are in `04-results.md`, reviews in `05-evaluation.md`. `main` is 1.0.1. The earlier SDLC documents in `docs/01` to `docs/05` cover v1.0.
 
 ## Next step
-Tasks 15 to 19 are done. Results are in `04-results.md`, Sprint 3. The review is in `05-evaluation.md`, Sprint 3: all 9 findings are fixed. Review the fixes and try them on a real phone before the final OK. For the release, raise the version to 1.0.2 and point `release-apps.yml` to `docs/release-notes-1.0.2.md`.
+Tasks 15 to 19 are done. Results are in `04-results.md`, Sprint 3. The review is in `05-evaluation.md`, Sprint 3: all 9 findings are fixed. Review the fixes and try them on a real phone before the final OK. The version is 1.0.2 on this branch, and the release uses `docs/release-notes-1.0.2.md`. A push to `main` publishes it.
 
 1.0.1 is live on the website, the download page and both apps, and was checked from the public links. Any push to `main` publishes again, so start new work on a new branch.
 
