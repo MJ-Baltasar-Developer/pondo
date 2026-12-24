@@ -5,7 +5,7 @@
 ### Deploy Free on Cloudflare Pages
 1. Push this repo to GitHub (`MJ-Baltasar-Developer/pondo`).
 2. In **Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git**, pick the repo.
-3. Set **Build command:** `npm run build` and **Build output directory:** `dist` (`public/_redirects` handles `/app` SPA routing automatically).
+3. Set **Build command:** `npm run build` and **Build output directory:** `dist` (`wrangler.jsonc` makes `/app` open the same page).
 
 ### Install as an App (Phone & PC)
 - **Android / Chrome / Edge (Phone or PC)**: Open the deployed URL and tap **Install Pondo** in the sidebar or browser address bar.

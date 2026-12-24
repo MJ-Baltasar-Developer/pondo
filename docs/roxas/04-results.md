@@ -106,5 +106,19 @@ Limits:
 - The person has to read the rows. A wrong Yes imports them the wrong way around.
 - Finding 5, bills created while on yen, stays a known limit. The user confirmed that nobody used yen.
 
+## Sprint 2, started early: browser updates (part of task 09)
+Date: 2026-12-24. Done before tasks 07 and 08, with the user's approval, because no test phone was available.
+
+Online, Pondo now opens the newest page. The saved copy is used offline, when the server fails, or after 4 seconds without an answer. A page is saved only together with its code.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| New tests against the v1.0 cache | `npx vitest run tests/serviceWorker.test.ts` | 6 of 9 failed |
+| All tests, after | `npm test` | 393 of 393 pass |
+| Type check and build | `npm run build` | No errors |
+| Real v1.0 build, then this version, offline, a later release, and a network that never answers | Chrome | All as designed, and v1.0's sample records unchanged |
+
+**Limit:** the first visit after the release still shows v1.0, because v1.0's own cache answers it. The next visit shows the new version. Later releases show at once.
+
 ## Small fixes
 None.

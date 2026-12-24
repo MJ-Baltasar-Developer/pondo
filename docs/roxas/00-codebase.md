@@ -59,12 +59,11 @@ Data and release risks:
 - A failed IndexedDB read with no fallback copy seeds sample data, which the next save may write over real data (`db.ts:40-46`, `App.tsx:270`).
 - Restore checks only the version and two arrays, not each entry (`App.tsx:393`).
 - Switching currency relabels stored amounts without converting them.
-- The service worker is cache-first, including HTML (`sw.js:21-22`). Bump `CACHE_NAME` on each release or installed users may keep the old app.
+- Fixed on `fix/safe-records`: the service worker fetches the newest page when online and uses its saved copy only offline or after 4 seconds.
 - Every push to `main` republishes the `latest` release (`release-apps.yml:5`, `:74`) and installs unpinned Electron and Capacitor (`:21`, `:41-42`).
 - The APK is a debug build (`:59`). Guess: each CI run signs with a new key, so updates would need an uninstall, which erases data.
 
 Outdated or mismatched docs:
-- README says `public/_redirects` handles `/app`; that file does not exist.
 - `docs/03` uses the old name and lists only part of the files.
 - `docs/brand-guidelines.md` cites `design-system/pondo/MASTER.md`, which was not found.
 - `build:offline-zip` writes into `landing/downloads/`, but no link to the zip was seen.
