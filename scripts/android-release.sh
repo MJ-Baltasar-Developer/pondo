@@ -2,8 +2,9 @@
 # Steps of the Android release build. Never prints the key or its password.
 #   check-key                   stop unless the permanent key is there, opens, and is the right one
 #   set-version <file> <n> <v>  put version code n and version name v in build.gradle
+#   allow-documents <file>      let Android 8 to 10 save copies in Documents; newer ones need nothing
 #   sign <unsigned> <signed>    sign the APK and check the certificate in the result
-# Needs ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_CERT_SHA256.
+# check-key and sign need ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_CERT_SHA256.
 set -euo pipefail
 
 fail() { echo "::error::$1" >&2; exit 1; }
@@ -38,6 +39,17 @@ case "${1:-}" in
     # A new Capacitor template could write these lines in another way. Then stop, not ship version 1 again.
     grep -qE "^ *versionCode $code\$" "$file" && grep -qF "versionName \"$name\"" "$file" || fail "Could not set the version in $file."
     echo "Version $name ($code)"
+    ;;
+  allow-documents)
+    file="$2"
+    for name in READ WRITE; do
+      line="    <uses-permission android:name=\"android.permission.${name}_EXTERNAL_STORAGE\" android:maxSdkVersion=\"29\" />"
+      sed -i "s|^</manifest>|$line\n</manifest>|" "$file"
+    done
+    sed -i 's|<application$|<application\n        android:requestLegacyExternalStorage="true"|' "$file"
+    [ "$(grep -c '_EXTERNAL_STORAGE" android:maxSdkVersion="29"' "$file")" = 2 ] &&
+      [ "$(grep -c 'requestLegacyExternalStorage="true"' "$file")" = 1 ] || fail "Could not change $file."
+    echo "Android 8 to 10 can save copies."
     ;;
   sign)
     open_key

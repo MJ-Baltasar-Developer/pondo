@@ -46,6 +46,7 @@ import { parseBackup, type BackupResult } from './domain/backup';
 import { countAddedSince, loadSample, startFresh } from './domain/ledgerActions';
 import { formatForInput, formatMinorUnits, parseToMinorUnits } from './domain/money';
 import { toPesos } from './domain/pesos';
+import { inPhoneApp, saveFile } from './saveFile';
 import type { Envelope, ScheduledItem, Transaction, TransactionType } from './domain/types';
 import {
   buildSnapshot,
@@ -91,16 +92,6 @@ function describePesoChange(relabelled: number): string {
   return `Pondo now uses pesos only. ${entries} typed in another currency kept ${their} number. Please check ${them}, and your bucket limits and bills.`;
 }
 
-function downloadSnapshot(state: StoredLedgerState, name: string) {
-  const blob = new Blob([JSON.stringify(buildSnapshot(state), null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${name}-${todayIso()}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 const BUCKET_COLORS = ['#10b981', '#4285f4', '#f59e0b', '#f43f5e', '#a142f4', '#06b6d4'];
 
 const NAV_ITEMS: { id: NavTab; label: string; Icon: (p: { size?: number }) => React.JSX.Element }[] = [
@@ -140,7 +131,7 @@ function getInitialTheme(): ThemeMode {
 function isStandaloneInstalledApp(): boolean {
   const nav = navigator as Navigator & { standalone?: boolean };
   const isElectron = /Electron/i.test(navigator.userAgent);
-  const isCapacitor = window.location.protocol === 'capacitor:' || Boolean((window as unknown as { Capacitor?: unknown }).Capacitor);
+  const isCapacitor = inPhoneApp();
   return (
     isElectron ||
     isCapacitor ||
@@ -205,6 +196,7 @@ export default function App() {
   const pendingUndoRef = useRef<UndoRecord | null>(null);
   const [deleted, setDeleted] = useState<{ tx: Transaction; index: number } | null>(null);
   const [pesoNotice, setPesoNotice] = useState<string | null>(null);
+  const [copyNotice, setCopyNotice] = useState<{ saved: boolean; text: string } | null>(null);
   const [envelopes, setEnvelopes] = useState<Envelope[]>(DEFAULT_ENVELOPES);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [scheduledItems, setScheduledItems] = useState<ScheduledItem[]>(DEFAULT_SCHEDULED_ITEMS);
@@ -570,8 +562,18 @@ export default function App() {
     );
   }
 
+  function saveSnapshot(state: StoredLedgerState, name: string) {
+    setCopyNotice(null);
+    saveFile(name, todayIso(), JSON.stringify(buildSnapshot(state), null, 2)).then(
+      (path) => {
+        if (path) setCopyNotice({ saved: true, text: `Saved in your phone's Documents folder as ${path}. To be safe, also send it to another device.` });
+      },
+      () => setCopyNotice({ saved: false, text: 'The copy was not saved. Do not uninstall Pondo. Check that Pondo may save files and that there is space on the phone, then try again.' })
+    );
+  }
+
   function handleExportJson() {
-    downloadSnapshot(currentState(), 'pondo-backup');
+    saveSnapshot(currentState(), 'pondo-backup');
   }
 
   function currentState(): StoredLedgerState {
@@ -656,7 +658,7 @@ export default function App() {
   // Bringing the old records back would only turn them into the same pesos again, so there is no
   // Undo for the peso change. They can be saved to a file instead, exactly as they were.
   const saveOldRecords = undoOffer?.reason === 'pesos' && (
-    <button type="button" className="pill-btn" onClick={() => downloadSnapshot(undoOffer.state, 'pondo-before-pesos')}>
+    <button type="button" className="pill-btn" onClick={() => saveSnapshot(undoOffer.state, 'pondo-before-pesos')}>
       Save the old records to a file
     </button>
   );
@@ -1344,6 +1346,15 @@ export default function App() {
     );
   }
 
+  // Nothing can be saved, added or removed before the records are here.
+  if (storage.kind === 'loading') {
+    return (
+      <main className="storage-problem">
+        <p className="opening-records" role="status">Opening your records…</p>
+      </main>
+    );
+  }
+
   if (storage.kind === 'failed' || storage.kind === 'conflict') {
     return (
       <>
@@ -1362,8 +1373,16 @@ export default function App() {
     );
   }
 
+  // First, because it answers what the person just tapped.
   const storageNotice =
-    storage.kind === 'viewing-backup' ? (
+    copyNotice ? (
+      <div className={`storage-notice ${copyNotice.saved ? 'good' : ''}`} role={copyNotice.saved ? 'status' : 'alert'}>
+        <span>{copyNotice.text}</span>
+        <button type="button" className="pill-btn" onClick={() => setCopyNotice(null)}>
+          OK
+        </button>
+      </div>
+    ) : storage.kind === 'viewing-backup' ? (
       <div className="storage-notice" role="alert">
         <span>You are looking at the other copy. Changes here are not being saved.</span>
         <button type="button" className="pill-btn" onClick={handleRetryLoad}>

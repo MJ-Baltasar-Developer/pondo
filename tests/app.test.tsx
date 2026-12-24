@@ -188,6 +188,15 @@ describe('the app screen', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/not saved/i);
   });
 
+  it('offers nothing to tap until the records are open', async () => {
+    // A copy saved, or an entry added, before that would miss or lose the records.
+    start();
+    expect(screen.queryAllByRole('button')).toEqual([]);
+    expect(screen.getByText('Opening your records…')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Save a Copy' })).toBeTruthy();
+    expect(screen.queryByText('Opening your records…')).toBeNull();
+  });
+
   it('keeps the landing page free of the problem screen', async () => {
     window.history.replaceState({}, '', '/download');
     breakIndexedDb();

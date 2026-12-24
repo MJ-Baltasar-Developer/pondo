@@ -1,3 +1,5 @@
+import { inPhoneApp } from '../saveFile';
+
 interface Props {
   inputRef: React.Ref<HTMLInputElement>;
   onPick: (file: File) => void;
@@ -9,7 +11,8 @@ export function BackupPicker({ inputRef, onPick }: Props) {
     <input
       ref={inputRef}
       type="file"
-      accept=".json,application/json"
+      // Android greys out files whose type it does not know, so there any file can be picked. All are checked.
+      accept={inPhoneApp() ? undefined : '.json,application/json'}
       aria-label="Backup file"
       hidden
       onChange={(e) => {

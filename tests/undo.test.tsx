@@ -42,7 +42,7 @@ async function start() {
       <App />
     </StrictMode>
   );
-  await screen.findByRole('button', { name: /Start Fresh/ });
+  await screen.findByRole('button', { name: 'Start Fresh' });
   return userEvent.setup();
 }
 

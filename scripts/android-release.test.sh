@@ -37,6 +37,11 @@ grep -q 'versionCode 142$' "$dir/build.gradle" || { echo 'FAIL version not writt
 echo 'versionCode = 1' > "$dir/build.gradle"
 expect 'stops when the template changed' 1 'Could not set' run set-version "$dir/build.gradle" 142 1.0.1
 
+printf '<manifest>\n\n    <application\n        android:label="x">\n    </application>\n</manifest>\n' > "$dir/manifest.xml"
+expect 'lets older phones save copies' 0 'can save copies' run allow-documents "$dir/manifest.xml"
+echo '<manifest><application></application></manifest>' > "$dir/manifest.xml"
+expect 'stops when the manifest changed' 1 'Could not change' run allow-documents "$dir/manifest.xml"
+
 export ANDROID_HOME="$dir/sdk"; tools="$ANDROID_HOME/build-tools/36.0.0"; mkdir -p "$tools"
 printf '#!/usr/bin/env bash\ncp "$4" "$5"\n' > "$tools/zipalign"
 cat > "$tools/apksigner" <<'TOOL'

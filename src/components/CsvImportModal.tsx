@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { type CsvPreset, parseCsvForImport, SAMPLE_GCASH_CSV } from '../domain/csvImport';
 import { formatMinorUnits } from '../domain/money';
 import type { CurrencyCode, Transaction } from '../domain/types';
+import { inPhoneApp } from '../saveFile';
 import { IconDownload, IconSparkles, IconUpload } from './Icons';
 
 interface Props {
@@ -93,7 +94,7 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
         <div className="import-upload-row">
           <label className="pill-btn upload-label inline-icon-btn">
             <IconUpload size={14} /> Choose CSV File
-            <input type="file" accept=".csv,text/csv" onChange={handleFileChange} hidden />
+            <input type="file" accept={inPhoneApp() ? undefined : '.csv,text/csv'} onChange={handleFileChange} hidden />
           </label>
           <button type="button" className="pill-btn inline-icon-btn" onClick={() => changeText(SAMPLE_GCASH_CSV)}>
             <IconSparkles size={14} /> Try Sample GCash CSV

@@ -135,7 +135,7 @@ Date: 2026-12-24.
 | The key opens in Java, which Android's signer uses | Java 8 `keytool` | Same fingerprint |
 | Version step on a new Capacitor 9.2.1 project | `android-release.sh set-version` | Only the two version lines changed |
 
-**Not proven yet:** a full build on GitHub with the real key, and an update on a real phone. The APK is now a release build, which removes unused code, so the phone test must cover the whole app. Capacitor versions are still not fixed; that is task 07.
+**Proven later the same day:** GitHub run 4 stopped without the key, and runs 5 and 6 built and signed the app on the branch and published nothing. **Not proven yet:** an update on a real phone. The APK is now a release build, which removes unused code, so the phone test must cover the whole app. Capacitor versions are still not fixed; that is task 07.
 
 ## Tests of 1.0.1 by people
 Date: 2026-12-24. Files from GitHub run 6, commit d1a7e0e. Reported by the user.
@@ -146,7 +146,32 @@ Date: 2026-12-24. Files from GitHub run 6, commit d1a7e0e. Reported by the user.
 | Windows app: the same checks | The user | Passed |
 | Android app on a real phone: the test list the user sent | The user's brother | Passed |
 
+**Doubtful after evaluation:** saving on Android. The code has no way to save a file there, so ask where the file was found. See Chapter 5, Sprint 2.
+
 **Not tested:** installing a second signed Android build over this one, and restoring a copy made in v1.0 on a phone. The phone model and Android version were not noted.
+
+## Sprint 2, after the evaluation: saving on Android (task 07)
+Date: 2026-12-24.
+
+- In the Android app, Save a Copy writes to Documents, checks the size of the file, and shows its name. If anything fails, it says that nothing was saved.
+- Restore and CSV import can pick any file there, because Android greys out types it does not know. The contents are still checked.
+- The app no longer uses the offline cache, and removes an old one.
+- Android 8 to 10 ask for permission to save. Newer phones need none. Chapter 3 planned only an error for the older ones.
+- The release now waits for the tests.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| All tests | `npm test` | 405 of 405 pass, 10 of them new |
+| Release scripts | `bash scripts/android-release.test.sh` | 17 of 17 pass |
+| Type check, website build and Android web build | `npm run build`, `vite build --base=./` | No errors |
+| The Android web build with Capacitor's real bridge and a pretend phone | Chrome, 390x844 | Saves, reports a refusal, no page errors |
+| Upgrade from v1.0 | Chrome | As before |
+
+**Caught by an older test:** adding Capacitor made the website believe it was the installed app, which hid the download page. Fixed.
+
+**Caught by the pretend phone:** for a moment while Pondo opened, its buttons worked before the records were there. A copy saved then was empty but reported as saved. v1.0 has this fault too. Pondo now shows nothing to tap until the records are open.
+
+**Not proven yet:** a real phone.
 
 ## Small fixes
 None.

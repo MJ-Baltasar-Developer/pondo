@@ -104,3 +104,34 @@ Reviewed: the changes after f3266b5, on 2026-12-24, by an independent evaluator 
 
 ### Verdict
 The review said to fix first. The fixes have tests, but no second independent review.
+
+## Sprint 2, before the release
+Reviewed: f3266b5 to 7308ab4, on 2026-12-24, by an independent evaluator (Opus). The main session checked finding 1 against the code again. No finding was rejected.
+
+### Goals from Chapter 1
+| Goal | Result |
+| --- | --- |
+| No silent data loss | **Partly met.** Tests pass, but there is no code that can save a backup file on Android. |
+| Correct amounts | Met for pesos. 17 CSV files run through v1.0 and this version showed no new wrong amounts. |
+| Android updates keep records | **Not proven** |
+| Nothing else breaks | Met |
+| Existing data is safe | Met in Chrome |
+| It feels right | Accepted by the user |
+
+### Findings
+| # | Severity | Problem | Stops the release? |
+| --- | --- | --- | --- |
+| 1 | High | Save a Copy only clicks a download link. Android's web view ignores that unless the app handles downloads, and neither Pondo nor Capacitor 9.2.1 does. No error is shown. This conflicts with the phone test, which was reported as passed. | **Yes** |
+| 2 | High | The release notes tell Android users to save a copy before uninstalling, which depends on finding 1 | **Yes** |
+| 3 | Medium | Installing an update over 1.0.1 was never tried. Runs 5 and 6 can be used for it. | Check first |
+| 4 | Low | The release is published without waiting for the tests | No |
+| 5 | Low | The offline cache still runs inside the Android app, against Chapter 3 | No |
+| 6 | Low | Chapter 4 still called the full GitHub build unproven | Corrected |
+
+### Verdict
+**Keep** the offline code, the CSV import, the signing and the build setup. **Fix** Save a Copy on Android and the Android part of the release notes. **Do not release 1.0.1 yet.**
+
+### Retro
+1. **Do not skip a planned task because of a report.** Chapter 2 already said that Android has no download handler. A report that saving worked made task 07 look unneeded. Ask where the file was found.
+2. **Review before asking for the final OK.** The release was started with no review of Sprint 2.
+3. **Test on the real host early.** The `/app` fault showed only on Cloudflare.

@@ -10,7 +10,7 @@ Everyone gets the fixes, with clear steps for Android users.
 
 ## Done when
 - [x] The cache version is raised, and the page loads fresh when online and still opens offline
-- [ ] In a real browser, data from v1.0 opens unchanged in the new version
+- [x] In a real browser, data from v1.0 opens unchanged in the new version
 - [ ] The draft in `docs/release-notes-1.0.1.md` is checked against the finished app, above all:
   - the Android steps, on a real phone, including restoring a copy made in v1.0
   - that the new Windows app still shows the records of the old one

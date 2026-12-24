@@ -10,6 +10,19 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: bash scripts/android-release.test.sh
+
   build-windows:
     runs-on: windows-latest
     steps:
@@ -45,8 +58,6 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm ci
-      - run: npm install --save-exact @capacitor/core@9.2.1
-      - run: npm install -D --save-exact @capacitor/cli@9.2.1 @capacitor/android@9.2.1
       - run: npm run build:mobile-web
       - run: npx cap add android
       - run: npx cap sync android
@@ -62,6 +73,8 @@ jobs:
       # The run number only goes up, and 100 leaves room below. Renaming this file restarts it: then raise the 100.
       - name: Set the version
         run: bash scripts/android-release.sh set-version android/app/build.gradle "$((GITHUB_RUN_NUMBER + 100))" "$(node -p "require('./package.json').version")"
+      - name: Let older phones save copies
+        run: bash scripts/android-release.sh allow-documents android/app/src/main/AndroidManifest.xml
       - name: Build Android APK
         working-directory: android
         run: |
@@ -80,7 +93,7 @@ jobs:
 
   publish-release:
     if: github.ref == 'refs/heads/main'
-    needs: [build-windows, build-android]
+    needs: [test, build-windows, build-android]
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -1,9 +1,9 @@
 # Status: Pondo, data-loss and money bugs
 
 Updated: 2026-12-24 15:00
-Phase: 1.0.1 tested by people, waiting for the user's final OK to release
+Phase: Save a Copy on Android built, needs a new test build and a phone test before releasing 1.0.1
 Branch: fix/safe-records, from main at 93bac13
-Last evaluated commit: f3266b5
+Last evaluated commit: 7308ab4
 
 - [x] Chapter 1: Problem
 - [x] Chapter 2: Related work
@@ -20,6 +20,7 @@ The user decided on 2026-12-24 to release web, Windows and Android together. The
 After 1.0.1, decided by the user on 2026-12-24: fix the wording first (sentence case, plain chart names, one word per thing, readable dates), then plan a simpler Home. Findings are in `docs/look-and-feel-review.md`. Use `/roxas:plan` for both.
 
 ## Waiting on the user
-- The final OK to merge `fix/safe-records` into `main`, which releases 1.0.1.
-- After the release, before the next one: install a second signed build over 1.0.1 on a phone, to prove that updates keep the records.
+- Where did the file from Save a Copy appear on the brother's phone, and did Restore a Copy use that same file?
+- Install a newer signed build over the test app on a phone, to prove that updates keep the records.
+- After the fixes, a new final OK to merge into `main`.
 - Later: decide on Google's free limited account for developer verification.

@@ -2,12 +2,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
+import { setUpOfflineCache } from './offlineCache';
 
-// Register offline-first PWA Service Worker in production builds
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/sw.js');
-  });
+if (import.meta.env.PROD) {
+  // Without it, Pondo still works. It only does not open offline in a browser.
+  window.addEventListener('load', () => void setUpOfflineCache().catch(() => {}));
 }
 
 createRoot(document.getElementById('root')!).render(

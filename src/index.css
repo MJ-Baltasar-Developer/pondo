@@ -2184,6 +2184,16 @@ kbd {
   gap: 8px;
 }
 
+/* Appears only when opening takes a moment, so a quick start does not flicker. */
+.opening-records {
+  color: var(--muted);
+  animation: opening-records 0s 0.4s both;
+}
+
+@keyframes opening-records {
+  from { visibility: hidden; }
+}
+
 .storage-notice {
   flex-wrap: wrap;
   position: fixed;
@@ -2204,6 +2214,10 @@ kbd {
   font-weight: 600;
   box-shadow: var(--shadow);
   z-index: 95;
+}
+
+.storage-notice.good {
+  border-color: var(--green);
 }
 
 /* "Entry deleted" with Undo. Sits above the bottom navigation on small screens. */

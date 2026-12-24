@@ -8,10 +8,13 @@ This update protects your records and fixes wrong amounts.
 - **iPhone, iPad or any browser:** open https://pondo.mjbaltasar0428.workers.dev/app. On iPhone, use Safari, then **Share > Add to Home Screen**.
 
 ## If you already have the old Pondo
-Tap **Save a Copy** first, and keep the file somewhere safe.
+- **Android:** the old app must be uninstalled this one time, and **that erases its records**. The old app may not be able to save a copy: the button can do nothing, with no message.
+  1. Tap **Save a Copy**, then look for the file in your phone's Files app.
+  2. If you find it, open the browser version on a device where you do not keep records, choose **Restore a Copy**, and check that your entries are there. Only then uninstall the old app, install the new one, and restore the file.
+  3. If you cannot find it, **do not uninstall yet**. Note down your entries first, because there is no other way to move them.
 
-- **Android:** the old app must be uninstalled this one time, and **that erases its records**. Before you uninstall, check that your saved copy opens: in the browser version, on a device where you do not keep records, choose **Restore a Copy**. If it does not open, keep the old app. Later updates install without uninstalling.
-- **Windows:** close Pondo and use the new file instead of the old one.
+  Later updates install without uninstalling.
+- **Windows:** tap **Save a Copy** first, to be safe. Then close Pondo and use the new file instead of the old one.
 - **Browser:** open Pondo while online, close it completely, and open it again. The first time still shows the old version.
 
 ## What is better
@@ -20,6 +23,7 @@ Tap **Save a Copy** first, and keep the file somewhere safe.
 - **Start Fresh**, **Try Sample Data** and **Restore a Copy** ask first, and you can undo them.
 - If you delete an entry by mistake, you have 10 seconds to tap **Undo**.
 - If Pondo cannot read your records, it tells you and lets you try again. It never puts sample entries over them.
+- On Android, **Save a Copy** now puts the file in your phone's Documents folder and tells you its name, or says that it was not saved.
 - Pondo checks a saved copy before restoring it, so a damaged file cannot replace good records.
 
 **Safer bank and wallet imports**
