@@ -211,5 +211,8 @@ Date: 2026-12-24. GitHub run 9, commit 38926f1. Reported by the user.
 
 **Not tested:** restoring a file after uninstalling the app.
 
+## Release of 1.0.1
+Date: 2026-12-24, commit a980750, GitHub run 10. Checked from the public links: the website, `/app` on repeat visits, the download page, the version of both apps, and the permanent key on the Android app. All passed.
+
 ## Small fixes
 None.
