@@ -270,5 +270,10 @@ Date: 2026-12-24, branch `fix/plain-wording`. All 6 findings, as the user asked.
 | 5 | The release notes speak only of the boxes in the forms |
 | 6 | On very small phones, messages are shorter and the form stays below them. Close and Save could be tapped at 360x640, 390x667 and 390x844 in Chrome. |
 
+## Phone test of 1.0.2
+Date: 2026-12-25. The user reported that the test passed on a phone and that the entries were kept. The APK came from the GitHub run on `854db50`. The phone model and Android version were not noted. The user then gave the final OK for `main`.
+
+Before the merge, 511 of 511 tests pass, with the type check, build and release script tests. The last fixes had no independent review.
+
 ## Small fixes
 None.
