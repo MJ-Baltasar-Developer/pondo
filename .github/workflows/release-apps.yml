@@ -5,8 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Run by hand on a branch, this makes test files only. Only main publishes.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-windows:
@@ -29,6 +30,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check the signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: bash scripts/android-release.sh check-key
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -52,20 +59,31 @@ jobs:
               cp public/pondo-icon-192.png "$dir/ic_launcher_foreground.png"
             fi
           done
+      # The run number only goes up, and 100 leaves room below. Renaming this file restarts it: then raise the 100.
+      - name: Set the version
+        run: bash scripts/android-release.sh set-version android/app/build.gradle "$((GITHUB_RUN_NUMBER + 100))" "$(node -p "require('./package.json').version")"
       - name: Build Android APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk Pondo-Android.apk
+          ./gradlew assembleRelease
+      - name: Sign the APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: bash scripts/android-release.sh sign android/app/build/outputs/apk/release/app-release-unsigned.apk Pondo-Android.apk
       - uses: actions/upload-artifact@v4
         with:
           name: pondo-android
           path: Pondo-Android.apk
 
   publish-release:
+    if: github.ref == 'refs/heads/main'
     needs: [build-windows, build-android]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:

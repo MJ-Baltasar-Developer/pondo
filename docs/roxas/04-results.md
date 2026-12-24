@@ -120,5 +120,20 @@ Online, Pondo now opens the newest page. The saved copy is used offline, when th
 
 **Limit:** the first visit after the release still shows v1.0, because v1.0's own cache answers it. The next visit shows the new version. Later releases show at once.
 
+## Sprint 2, started early: signed Android builds (part of task 08)
+Date: 2026-12-24.
+
+- `scripts/create-android-key.sh` lets the user create the key with Git Bash alone. `docs/android-signing-key.md` explains it.
+- The release build stops before anything else if the key is missing, does not open, or is not the permanent one. It checks the certificate in the finished APK too.
+- The version code rises with every run. Only `main` can publish.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Scripts, with a throwaway key and stand-ins for the Android tools | `bash scripts/android-release.test.sh` | 15 of 15 pass. Also runs in CI. |
+| The key opens in Java, which Android's signer uses | Java 8 `keytool` | Same fingerprint |
+| Version step on a new Capacitor 9.2.1 project | `android-release.sh set-version` | Only the two version lines changed |
+
+**Not proven yet:** a full build on GitHub with the real key, and an update on a real phone. The APK is now a release build, which removes unused code, so the phone test must cover the whole app. Capacitor versions are still not fixed; that is task 07.
+
 ## Small fixes
 None.

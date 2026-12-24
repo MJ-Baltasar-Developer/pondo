@@ -17,4 +17,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: bash scripts/android-release.test.sh
       - run: npm run build

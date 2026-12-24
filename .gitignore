@@ -10,3 +10,8 @@ release-desktop/
 android/
 Pondo-Android.apk
 .claude/worktrees/
+
+# Signing keys never belong here
+*.p12
+*.jks
+*.keystore
