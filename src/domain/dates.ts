@@ -22,6 +22,15 @@ export function formatMonth(monthKey: string): string {
   return match && month ? `${month} ${match[1]}` : monthKey;
 }
 
+/** Every way to write a day that a search should find: as stored, as shown, and with the month in full or short. */
+export function dateSearchText(isoDate: string): string {
+  const shown = formatDay(isoDate);
+  if (shown === isoDate) return isoDate;
+  const month = formatMonth(isoDate.slice(0, 7));
+  const inFull = month.split(' ')[0];
+  return [isoDate, shown, shown.replace(/^\w+/, inFull), month, month.replace(inFull, inFull.slice(0, 3))].join('\n');
+}
+
 /** A moment something was saved, in the device's own time: "Dec 24, 2026, 8:05 PM". */
 export function formatSavedAt(timestamp: string): string {
   const at = new Date(timestamp);

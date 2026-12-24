@@ -51,15 +51,15 @@ export function computeLedgerSummary(
     };
   });
 
-  // Essential monthly burn: sum of actual essential spending this month (fallback to essential limits if 0 spent)
+  // A month of needs: what was spent on needs this month, or the limits of those buckets, whichever is larger.
+  // Early in a month little is spent yet, and dividing by that alone would promise years.
   const actualEssentialSpent = sumMinorUnits(
     envelopeRollups.filter((r) => r.envelope.isEssential).map((r) => r.spentMinor)
   );
   const plannedEssentialBurn = sumMinorUnits(
     envelopes.filter((e) => e.isEssential).map((e) => e.monthlyLimitMinor)
   );
-  const monthlyEssentialBurnMinor =
-    actualEssentialSpent > 0 ? actualEssentialSpent : plannedEssentialBurn;
+  const monthlyEssentialBurnMinor = Math.max(actualEssentialSpent, plannedEssentialBurn);
 
   const runwayMonths =
     monthlyEssentialBurnMinor > 0 && netBalanceMinor > 0

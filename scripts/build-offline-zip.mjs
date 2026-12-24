@@ -47,7 +47,7 @@ Option 2 (Mac / Linux):
     python3 -m http.server 4175
   Then open http://127.0.0.1:4175/ in Chrome, Edge, or Safari.
 
-Your data stays 100% private on your computer. Use "Save a Copy" in History
+Your data stays 100% private on your computer. Use "Save a copy" in History
 anytime to back up or transfer your ledger to your phone.
 `;
 

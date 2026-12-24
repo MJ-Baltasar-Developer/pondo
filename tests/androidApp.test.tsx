@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import { setUpOfflineCache } from '../src/offlineCache';
-import { resetStorage, V1_RECORD, writeMain } from './support/storageFakes';
+import { breakIndexedDb, breakLocalStorageWrites, resetStorage, V1_RECORD, writeMain } from './support/storageFakes';
 
 const phone = vi.hoisted(() => ({
   native: true,
@@ -77,6 +77,16 @@ describe('Save a Copy in the Android app', () => {
     await saveACopy();
     expect((await screen.findByText(/was not saved/)).closest('[role=alert]')?.textContent).toMatch(/Do not uninstall/);
     expect(screen.queryByText(/^Saved in/)).toBeNull();
+  });
+
+  it('never hides that a later change was not saved', async () => {
+    const user = await saveACopy();
+    await screen.findByText(/Saved in your phone's Documents folder/);
+    breakIndexedDb();
+    breakLocalStorageWrites();
+    await user.click(screen.getByRole('button', { name: 'Delete Piña ₱' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/last change was not saved/);
+    expect(screen.getByText(/Saved in your phone's Documents folder/)).toBeTruthy();
   });
 
   it('downloads the file as before in a browser', async () => {

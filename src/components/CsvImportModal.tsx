@@ -156,7 +156,7 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
         {asksDirection ? (
           <div className="import-confirm" role="group" aria-labelledby={questionId}>
             <p id={questionId}><strong>Are money in and money out right?</strong></p>
-            <p className="card-sub">If all rows are the wrong way around, press Swap. If only some rows are wrong, press Cancel and put a minus sign on money out in the file.</p>
+            <p className="card-sub">If all rows are the wrong way around, press "Swap in and out". If only some rows are wrong, press "Cancel" and put a minus sign on money out in the file.</p>
             {startedSwapped && (
               <p className="story-pill amber" role="status" style={{ whiteSpace: 'normal' }}>
                 In and out are swapped here, to match entries you already have.

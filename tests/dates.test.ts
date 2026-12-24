@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatDay, formatMonth, formatSavedAt } from '../src/domain/dates';
+import { dateSearchText, formatDay, formatMonth, formatSavedAt } from '../src/domain/dates';
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -23,6 +23,13 @@ describe('readable dates', () => {
     }
     for (const text of ['', '2026-00', '2026-13', 'soon']) expect(formatMonth(text)).toBe(text);
     expect(formatSavedAt('soon')).toBe('soon');
+  });
+
+  it('lists every way to search for a day', () => {
+    for (const way of ['2026-12-24', 'dec 24, 2026', 'december 24, 2026', 'dec 2026', 'december 2026']) {
+      expect(dateSearchText('2026-12-24').toLowerCase()).toContain(way);
+    }
+    expect(dateSearchText('soon')).toBe('soon');
   });
 
   it('shows the time something was saved', () => {

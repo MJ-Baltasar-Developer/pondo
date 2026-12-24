@@ -172,6 +172,9 @@ Screen check with `unslop-anything`: 55 hits. The 6 noticeable ones are false al
 ### Verdict
 **Keep** both parts, and drop nothing. **Fix** 1, 2 and 3 before 1.0.2.
 
+### Decision
+The user asked for all 9 to be fixed. They are, see Chapter 4. The fixes had no second independent review.
+
 ### Retro
 - **What slowed us down:** the outline was fixed three times, because a general rule already existed in `tokens.css` and was found late.
 - **What a check could have caught:** the old pictures and the untested messages. The new test was described as covering more than it does.

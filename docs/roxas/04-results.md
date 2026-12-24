@@ -241,5 +241,22 @@ Date: 2026-12-24, branch `fix/plain-wording`. Task 15 is commit 1c3d821, pushed.
 
 **Still open:** long names in History and in the chart list are cut short, as before. That is layout, for the next plan. Not tried on a real phone. The version number and `release-apps.yml` still say 1.0.1.
 
+## Fixes after the Sprint 3 review
+Date: 2026-12-24, branch `fix/plain-wording`. All 9 findings, as the user asked. 484 of 484 tests pass, 32 of them new, with the type check and build. The 44 screens in Chrome show no problems.
+
+| # | Fix |
+| --- | --- |
+| 1 | Both download page pictures were retaken |
+| 2 | A month of needs is this month's needs or the Needs limits, whichever is larger (the user's choice). Sample data went from 4.6 to 1.9 months. With nothing left, it says so. |
+| 3 | The message that a copy was saved no longer hides a warning. Both show. |
+| 4 | `tests/wording.test.tsx` now opens the storage screens, questions, notices, form errors, refused files, the in/out question, local AI and the download page text. It also checks for "Log", "Saved", words in capitals and empty labels. It cannot read pictures. |
+| 5 | The helper understands more ways to ask how long money lasts, and "last time" no longer confuses it |
+| 6 | History search also finds "December 24" and "Dec 2026" |
+| 7 | Spending from a deleted bucket shows as "No bucket", and the sentences for empty and overspent months are correct |
+| 8 | Written down here: helper entries without a note are named "Money in" or "Money out" |
+| 9 | The release notes and the offline zip text are correct |
+
+**Noticed, not changed:** on the screen for damaged records, the message about a wrong file stays on History after opening the other copy. It is harmless and older than this sprint.
+
 ## Small fixes
 None.

@@ -11,7 +11,7 @@
   - Charts say what they show: *"Money in and out"*, *"Spending by bucket"*, *"Money by day"*, *"How long your money would last"*, *"Spending by account"*.
   - Avoid invented names such as *"Money River"* and *"Rainy-Day Battery"*, and a second word for the same thing (income, expense, transaction, envelope, wallet).
   - Avoid *"IEEE-754"*, *"IndexedDB Vault"*, *"Essential Burn Rate"*, *"JSON Schema"*.
-- **Form:** sentence case, no all-capital labels. Dates read "Dec 24, 2026" and months "December 2026". Every box has a visible label. `tests/wording.test.tsx` checks this.
+- **Form:** sentence case, no all-capital labels. Dates read "Dec 24, 2026" and months "December 2026". Every box has a visible label, except the month picker and the small limit box. `tests/wording.test.tsx` checks this, on the app's pages, forms and messages.
 
 ## 2. Logo and mascot (`public/icon.svg`)
 - **Mark:** a capybara that is also an alkansya (coin bank), with a peso coin in the slot. Flat colours only: leaf `#0A5C36`, fur `#D08A54`, mango `#FFC52E`, ink `#0A2E1D`. No gradients, shadows or extra objects.

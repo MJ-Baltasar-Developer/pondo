@@ -174,6 +174,8 @@ Nothing saved is rewritten. Bucket names, bill names and sample entries are reco
 | Keep the friendly greeting | The review found no evidence against a warm tone | The friend's answer |
 | Download page changes in the same release | It names "Save a Copy" | None |
 
+**After the review (approved by the user on 2026-12-24):** a month of needs is what was spent on needs this month, or the limits of the Needs buckets, whichever is larger. This changes a number, not only words.
+
 ## Risks and unknowns
 - **Riskiest:** a changed word hides a changed behaviour. Each task therefore changes text only, and a test may change only its text.
 - Family members know the old names. The release notes list old and new.

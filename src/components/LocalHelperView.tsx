@@ -78,7 +78,7 @@ export function LocalHelperView({
   }
 
   function bucketName(id: string): string {
-    return summary.envelopeRollups.find((r) => r.envelope.id === id)?.envelope.name ?? id;
+    return summary.envelopeRollups.find((r) => r.envelope.id === id)?.envelope.name ?? 'No bucket';
   }
 
   async function handleAsk(qText: string) {

@@ -3,6 +3,8 @@ import { formatMinorUnits } from '../domain/money';
 import type { EnvelopeRollup } from '../domain/types';
 import { EnvelopeIcon, IconWallet } from './Icons';
 
+const NO_BUCKET = { id: 'no-bucket', name: 'No bucket', color: '#94a3b8' };
+
 interface Props {
   rollups: readonly EnvelopeRollup[];
   totalExpenseMinor: number;
@@ -14,7 +16,13 @@ interface Props {
 export function SpendingDonutChart({ rollups, totalExpenseMinor }: Props) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
-  const activeSlices = rollups.filter((r) => r.spentMinor > 0);
+  const usedBuckets = rollups.filter((r) => r.spentMinor > 0);
+  // Entries keep their bucket's id after the bucket is deleted, so their spending is in no bucket here.
+  const unassigned = totalExpenseMinor - usedBuckets.reduce((sum, r) => sum + r.spentMinor, 0);
+  const activeSlices = [
+    ...usedBuckets.map((r) => ({ envelope: r.envelope, spentMinor: r.spentMinor })),
+    ...(unassigned > 0 ? [{ envelope: NO_BUCKET, spentMinor: unassigned }] : [])
+  ];
   const radius = 66;
   const circumference = 2 * Math.PI * radius;
 
@@ -41,7 +49,7 @@ export function SpendingDonutChart({ rollups, totalExpenseMinor }: Props) {
         <div>
           <h3>Spending by bucket</h3>
         </div>
-        <span className="story-pill neutral">{activeSlices.length} {activeSlices.length === 1 ? 'bucket' : 'buckets'}</span>
+        <span className="story-pill neutral">{usedBuckets.length} {usedBuckets.length === 1 ? 'bucket' : 'buckets'}</span>
       </div>
 
       <div className="donut-layout">
@@ -78,7 +86,7 @@ export function SpendingDonutChart({ rollups, totalExpenseMinor }: Props) {
                   <EnvelopeIcon id={focused.item.envelope.id} size={18} />
                 </span>
                 <strong className="donut-big">{focused.pct}%</strong>
-                <span className="donut-sub">{focused.item.envelope.name.split(' ')[0]}</span>
+                <span className="donut-sub">{focused.item.envelope === NO_BUCKET ? NO_BUCKET.name : focused.item.envelope.name.split(' ')[0]}</span>
                 <span className="donut-amt">{formatMinorUnits(focused.item.spentMinor)}</span>
               </>
             ) : (

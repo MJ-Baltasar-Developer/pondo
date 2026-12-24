@@ -26,10 +26,12 @@ export function MoneyFlowDiagram({ summary }: Props) {
 
   const keptPct = income > 0 ? Math.max(0, Math.round((keptSafe / income) * 100)) : 0;
 
-  let story = 'Add money in to see this chart.';
+  let story = summary.monthExpenseMinor > 0
+    ? `You spent ${formatMinorUnits(summary.monthExpenseMinor)} this month, with no money in yet.`
+    : 'Add an entry to see this chart.';
   if (income > 0) {
     if (keptSafe === 0 && summary.monthExpenseMinor > income) {
-      story = 'You spent a little more than what came in this month.';
+      story = `You spent ${formatMinorUnits(summary.monthExpenseMinor - income)} more than came in this month.`;
     } else if (keptPct >= 50) {
       story = `You still have ${keptPct}% of this month's money left.`;
     } else if (keptPct >= 20) {

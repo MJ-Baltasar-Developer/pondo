@@ -32,9 +32,13 @@ export function RunwayGauge({ runwayMonths, netBalanceMinor, essentialBurnMinor 
 
   let statusLabel = 'Nothing to compare yet';
   let tone = 'blue';
-  let helper = 'Mark a bucket as Needs and give it a limit to see this.';
+  let helper = 'Create a bucket with "Needs" ticked, or give one a limit, to see this.';
 
-  if (effectiveRunway !== null) {
+  if (netBalanceMinor <= 0) {
+    statusLabel = 'Nothing left';
+    tone = 'red';
+    helper = 'There is nothing left to cover your needs.';
+  } else if (effectiveRunway !== null) {
     if (effectiveRunway >= 6) {
       statusLabel = '6 months or more';
       tone = 'blue';
@@ -59,6 +63,7 @@ export function RunwayGauge({ runwayMonths, netBalanceMinor, essentialBurnMinor 
       <div className="viz-header">
         <div>
           <h3>How long your money would last</h3>
+          <p className="card-sub">Uses this month's needs or your Needs limits, whichever is larger</p>
         </div>
         <span className={`story-pill ${tone}`}>{statusLabel}</span>
       </div>

@@ -42,7 +42,7 @@ import {
   DEFAULT_SCHEDULED_ITEMS
 } from './domain/defaults';
 import { computeLedgerSummary } from './domain/ledger';
-import { formatDay, formatMonth, formatSavedAt } from './domain/dates';
+import { dateSearchText, formatDay, formatMonth, formatSavedAt } from './domain/dates';
 import { parseBackup, type BackupResult } from './domain/backup';
 import { countAddedSince, loadSample, startFresh } from './domain/ledgerActions';
 import { formatForInput, formatMinorUnits, parseToMinorUnits } from './domain/money';
@@ -449,10 +449,7 @@ export default function App() {
         return (
           t.merchant.toLowerCase().includes(q) ||
           t.account.toLowerCase().includes(q) ||
-          t.date.includes(q) ||
-          // The date as it is shown, and its month in full.
-          formatDay(t.date).toLowerCase().includes(q) ||
-          formatMonth(t.date.slice(0, 7)).toLowerCase().includes(q)
+          dateSearchText(t.date).toLowerCase().includes(q)
         );
       })
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt.localeCompare(a.createdAt)));
@@ -688,7 +685,7 @@ export default function App() {
                 <h3>Charts</h3>
                 <p>See money in and out, spending by bucket, and how long your money would last.</p>
                 <div className="hub-visual-pill">
-                  <span>{savedPct}% left this month</span>
+                  <span>{summary.monthIncomeMinor > 0 ? `${savedPct}% left this month` : 'No money in this month yet'}</span>
                   <div className="hub-mini-bar">
                     <div style={{ width: `${Math.min(100, savedPct)}%` }} />
                   </div>
@@ -1026,7 +1023,7 @@ export default function App() {
             {filteredTransactions.length === 0 ? (
               <div className="empty-box">
                 <IconHistory size={28} />
-                <p>No entries match your search.</p>
+                <p>{transactions.length === 0 ? 'No entries yet. Use "Add entry" to start.' : 'No entries match your search.'}</p>
               </div>
             ) : (
               <div className="tx-feed">
@@ -1054,7 +1051,7 @@ export default function App() {
                             <span>&bull;</span>
                             <span className="wallet-chip">{tx.account}</span>
                             <span>&bull;</span>
-                            <span>{tx.type === 'income' ? 'Money in' : (env?.name ?? tx.envelopeId)}</span>
+                            <span>{tx.type === 'income' ? 'Money in' : (env?.name ?? 'No bucket')}</span>
                           </div>
                         </div>
                       </div>
@@ -1318,16 +1315,8 @@ export default function App() {
     );
   }
 
-  // First, because it answers what the person just tapped.
-  const storageNotice =
-    copyNotice ? (
-      <div className={`storage-notice ${copyNotice.saved ? 'good' : ''}`} role={copyNotice.saved ? 'status' : 'alert'}>
-        <span>{copyNotice.text}</span>
-        <button type="button" className="pill-btn" onClick={() => setCopyNotice(null)}>
-          OK
-        </button>
-      </div>
-    ) : storage.kind === 'viewing-backup' ? (
+  const recordsNotice =
+    storage.kind === 'viewing-backup' ? (
       <div className="storage-notice" role="alert">
         <span>You are looking at the other copy. Changes here are not being saved.</span>
         <button type="button" className="pill-btn" onClick={handleRetryLoad}>
@@ -1345,7 +1334,7 @@ export default function App() {
       <div className="storage-notice" role="alert">
         <span>Your last change was not saved. Use "Save a copy" on the History page to keep it.</span>
       </div>
-    ) : pesoNotice ? (
+    ) : pesoNotice && !copyNotice ? (
       <div className="storage-notice" role="alert">
         <span>
           {pesoNotice}
@@ -1356,6 +1345,21 @@ export default function App() {
         </button>
       </div>
     ) : null;
+
+  // The answer to what the person just tapped comes first, but it never hides that changes are not being saved.
+  const storageNotice = (copyNotice || recordsNotice) && (
+    <div className="storage-notices">
+      {copyNotice && (
+        <div className={`storage-notice ${copyNotice.saved ? 'good' : ''}`} role={copyNotice.saved ? 'status' : 'alert'}>
+          <span>{copyNotice.text}</span>
+          <button type="button" className="pill-btn" onClick={() => setCopyNotice(null)}>
+            OK
+          </button>
+        </div>
+      )}
+      {recordsNotice}
+    </div>
+  );
 
   // MOBILE APP VIEW (/app route)
   if (mobileAppRoute) {

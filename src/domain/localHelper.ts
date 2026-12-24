@@ -110,7 +110,11 @@ export function answerMoneyQuestionOffline(
 ): string {
   const q = question.toLowerCase();
 
-  if (/bill|due|upcoming|payday|schedule/.test(q)) {
+  // First, because such a question can also mention bills or savings. "Last month" is not this question.
+  const asksHowLong =
+    /\b(how long|how many months|will|would|can|could)\b.*\blast\b(?! (time|night|month|week|year|bill|\w+day))/.test(q);
+
+  if (!asksHowLong && /bill|due|upcoming|payday|schedule/.test(q)) {
     const bills = scheduledItems.filter((s) => s.type === 'expense');
     if (bills.length === 0) return 'You have no bills scheduled. You can add them in Calendar.';
     const list = bills
@@ -118,9 +122,6 @@ export function answerMoneyQuestionOffline(
       .join(', ');
     return `Your monthly bills: ${list}.`;
   }
-
-  // Before the buckets, because "savings" in this question is not the savings bucket.
-  const asksHowLong = /\b(how long|will|would)\b.*\blast\b(?! (month|week|year))/.test(q);
 
   if (!asksHowLong && /food|grocer|eat|bill|transport|commute|saving|learning|want|bucket|left/.test(q)) {
     const matched = summary.envelopeRollups.find((r) =>
@@ -135,8 +136,11 @@ export function answerMoneyQuestionOffline(
   }
 
   if (asksHowLong || /cushion|runway|safe|emergency|months/.test(q)) {
+    if (summary.netBalanceMinor <= 0) {
+      return `You have ${formatMinorUnits(summary.netBalanceMinor)}, so there is nothing left to cover your needs.`;
+    }
     if (summary.runwayMonths === null) {
-      return `You have ${formatMinorUnits(summary.netBalanceMinor)}. Mark a bucket as Needs and give it a limit to see how long it would last.`;
+      return `You have ${formatMinorUnits(summary.netBalanceMinor)}. Create a bucket with "Needs" ticked, or give one a limit, to see how long it would last.`;
     }
     return `You have ${formatMinorUnits(summary.netBalanceMinor)}. That would cover about ${summary.runwayMonths.toFixed(1)} months of needs.`;
   }
@@ -149,11 +153,11 @@ export function answerMoneyQuestionOffline(
   }
 
   // Friendly overall month check-in
-  const savedPct =
-    summary.monthIncomeMinor > 0
-      ? Math.max(0, Math.round(((summary.monthIncomeMinor - summary.monthExpenseMinor) / summary.monthIncomeMinor) * 100))
-      : 0;
-  return `This month, money in was ${formatMinorUnits(summary.monthIncomeMinor)} and money out was ${formatMinorUnits(summary.monthExpenseMinor)} (${savedPct}% left). In total you have ${formatMinorUnits(summary.netBalanceMinor)}.`;
+  const { monthIncomeMinor: moneyIn, monthExpenseMinor: moneyOut } = summary;
+  let left = '';
+  if (moneyOut > moneyIn) left = `, ${formatMinorUnits(moneyOut - moneyIn)} more than came in`;
+  else if (moneyIn > 0) left = ` (${Math.round(((moneyIn - moneyOut) / moneyIn) * 100)}% left)`;
+  return `This month, money in was ${formatMinorUnits(moneyIn)} and money out was ${formatMinorUnits(moneyOut)}${left}. In total you have ${formatMinorUnits(summary.netBalanceMinor)}.`;
 }
 
 /** Optional local Ollama health check (gracefully returns null when unavailable). */

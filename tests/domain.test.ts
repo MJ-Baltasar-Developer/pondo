@@ -89,9 +89,19 @@ describe('Sprint 1 Invariants — Conservation of Balance, Envelopes & Runway', 
 
   it('computes liquid runway months safely from essential burn', () => {
     const summary = computeLedgerSummary(sampleTxs, DEFAULT_ENVELOPES, '2026-12');
-    // Essential spent = 1,200,000 + 800,000 = 2,000,000; net = 3,000,000 => 1.5 months
-    expect(summary.monthlyEssentialBurnMinor).toBe(2000000);
-    expect(summary.runwayMonths).toBe(1.5);
+    // Spent 2,000,000, but the limits of the Needs buckets add up to 2,200,000; net = 3,000,000 => 1.4 months
+    expect(summary.monthlyEssentialBurnMinor).toBe(2200000);
+    expect(summary.runwayMonths).toBe(1.4);
+  });
+
+  it('counts a month of needs as this month or the limits, whichever is larger', () => {
+    const withFood = (amountMinor: number) =>
+      computeLedgerSummary([sampleTxs[0], { ...sampleTxs[1], amountMinor }], DEFAULT_ENVELOPES, '2026-12');
+    // Early in the month: a small amount spent does not make the money last for years.
+    expect(withFood(5000)).toMatchObject({ monthlyEssentialBurnMinor: 2200000, runwayMonths: 2.3 });
+    expect(withFood(2500000)).toMatchObject({ monthlyEssentialBurnMinor: 2500000, runwayMonths: 1 });
+    const noLimits = DEFAULT_ENVELOPES.map((e) => ({ ...e, monthlyLimitMinor: 0 }));
+    expect(computeLedgerSummary(sampleTxs, noLimits, '2026-12').monthlyEssentialBurnMinor).toBe(2000000);
   });
 
   it('returns null runway safely when essential burn is zero', () => {
@@ -190,8 +200,8 @@ describe('asking the helper how long the money would last', () => {
   const money = (id: string, type: 'income' | 'expense', amountMinor: number) => ({
     ...createStarterTransactions('2026-12-24')[0], id, type, amountMinor, envelopeId: type === 'income' ? 'income' : 'food'
   });
-  // 4,000 left and 1,000 of needs this month: 4 months.
-  const summary = computeLedgerSummary([money('in', 'income', 500000), money('out', 'expense', 100000)], DEFAULT_ENVELOPES, '2026-12');
+  // 88,000 left and Needs limits of 22,000 a month: 4 months.
+  const summary = computeLedgerSummary([money('in', 'income', 8900000), money('out', 'expense', 100000)], DEFAULT_ENVELOPES, '2026-12');
   const ask = (question: string) => answerMoneyQuestionOffline(question, summary, DEFAULT_SCHEDULED_ITEMS, []);
 
   it.each([
@@ -202,13 +212,23 @@ describe('asking the helper how long the money would last', () => {
     'runway',
     'Am I safe?',
     'emergency',
-    'How many months do I have?'
+    'How many months do I have?',
+    'How long would my money last if I pay my bills?',
+    'How many months can my savings last?'
   ])('answers "%s" with the months of needs', (question) => {
     expect(ask(question)).toContain('about 4.0 months of needs');
   });
 
-  it.each(['How much did I spend last month?', 'How much is left for food?', 'What bills are coming up?', 'Would I have enough since last payday?'])(
+  it.each(['How much did I spend last month?', 'How much is left for food?', 'What bills are coming up?', 'Would I have enough since last payday?', 'Will I spend more than last time?'])(
     'does not take "%s" for that question',
     (question) => expect(ask(question)).not.toContain('months of needs')
   );
+
+  it('says so when there is no money left', () => {
+    const broke = computeLedgerSummary([money('in', 'income', 100000), money('out', 'expense', 900000)], DEFAULT_ENVELOPES, '2026-12');
+    expect(answerMoneyQuestionOffline('How long would my money last?', broke, [], [])).toBe(
+      'You have -₱8,000.00, so there is nothing left to cover your needs.'
+    );
+    expect(answerMoneyQuestionOffline('How am I doing?', broke, [], [])).toContain('₱8,000.00 more than came in');
+  });
 });
