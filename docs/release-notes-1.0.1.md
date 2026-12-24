@@ -1,28 +1,18 @@
 # Pondo 1.0.1: safer records
 
-This update protects your records and fixes wrong amounts. Your entries, buckets and bills stay as they are.
+This update protects your records and fixes wrong amounts.
 
-**Before you update, tap Save a Copy and keep the file somewhere safe.**
+## Get Pondo
+- **Android:** download `Pondo-Android.apk` below and tap it to install.
+- **Windows:** download `Pondo-Windows.exe` below and double-click it.
+- **iPhone, iPad or any browser:** open https://pondo.mjbaltasar0428.workers.dev/app. On iPhone, use Safari, then **Share > Add to Home Screen**.
 
-## How to update
+## If you already have the old Pondo
+Tap **Save a Copy** first, and keep the file somewhere safe.
 
-### Browser, or installed from the browser (including iPhone)
-Open Pondo while you are online, close it completely, then open it again. The first time still shows the old version. That is normal, and it happens only for this update.
-
-### Android app
-This one time, you need to uninstall the old app first. **Uninstalling erases the records on that phone, so do these steps in order:**
-
-1. In the old app, tap **Save a Copy**.
-2. Send that file to another device, or keep it in your cloud storage.
-3. Check that it works: on a computer browser where you do not keep records, open Pondo, choose **Restore a Copy**, and look for your latest entries. Restoring replaces whatever is in that browser.
-4. Only when you can see your entries there, uninstall the old app.
-5. Install `Pondo-Android.apk` from this page.
-6. Choose **Restore a Copy** and pick your file.
-
-If step 3 does not work, stop and keep the old app. Later updates will install over this one, with no uninstalling.
-
-### Windows app
-Close Pondo, download `Pondo-Windows.exe` from this page, and use it instead of the old file.
+- **Android:** the old app must be uninstalled this one time, and **that erases its records**. Before you uninstall, check that your saved copy opens: in the browser version, on a device where you do not keep records, choose **Restore a Copy**. If it does not open, keep the old app. Later updates install without uninstalling.
+- **Windows:** close Pondo and use the new file instead of the old one.
+- **Browser:** open Pondo while online, close it completely, and open it again. The first time still shows the old version.
 
 ## What is better
 
