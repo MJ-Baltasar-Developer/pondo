@@ -135,3 +135,49 @@ Reviewed: f3266b5 to 7308ab4, on 2026-12-24, by an independent evaluator (Opus).
 1. **Do not skip a planned task because of a report.** Chapter 2 already said that Android has no download handler. A report that saving worked made task 07 look unneeded. Ask where the file was found.
 2. **Review before asking for the final OK.** The release was started with no review of Sprint 2.
 3. **Test on the real host early.** The `/app` fault showed only on Cloudflare.
+
+## Sprint 3, plain wording, and the last 1.0.1 changes
+Reviewed: 7308ab4 to 5945b44, on 2026-12-24, by an independent evaluator. The main session confirmed findings 1, 2, 5 and 6 by running or looking at them, and finding 3 by reading the code. No finding was rejected.
+
+### Goals from Chapter 1
+| Goal | Target | Actual | Met? |
+| --- | --- | --- | --- |
+| No silent data loss | Tests pass | No way found to change or delete stored records. A warning can be hidden, see finding 3. | Mostly |
+| Correct amounts | Tests pass | Stored amounts are unchanged. The months of needs can mislead, see finding 2. | Partly |
+| Android updates keep records | Records still there on a real phone | Passed by the user for 1.0.1. Not tried for this branch. | For 1.0.1 |
+| Nothing else breaks | All tests, types and build | 452 of 452 pass. No test was weakened. | Yes |
+| Existing data is safe | Unchanged | Ids, amounts and the backup format are unchanged | Yes |
+| It feels right | Accepted by the user | Accepted on 2026-12-24 | Yes |
+
+### Tasks
+15, 16 and 17 are met. 18 is met, but its test has gaps (finding 4). 19 is **not met**: the download page still shows the old words in its pictures.
+
+### Findings
+| # | Severity | Problem | Stops 1.0.2? |
+| --- | --- | --- | --- |
+| 1 | High | Both pictures on the download page show the old app: "Money River", "80% Saved", "All Wallets", 2026-12-10 (`landing/shots/`) | **Yes** |
+| 2 | Medium-high | Months of needs divides by what was spent on needs so far this month (`src/domain/ledger.ts`). Early in a month it is far too high: ₱10,000 in and ₱50 of food gives "about 199.0 months". The formula is old, but Charts and the helper now state it as fact. A negative balance gives "You have -₱8,000.00. That would cover about 0.0 months". | **Decide first** |
+| 3 | Medium | In the Android app, the "Saved in your phone's Documents folder" message hides "Your last change was not saved" until OK is tapped (`src/App.tsx`). Rare, because both places to save must fail. Already in 1.0.1. | Fix in 1.0.2 |
+| 4 | Medium | `tests/wording.test.tsx` misses the old words "Log" and "Saved", single words in capitals, and an empty visible label. It never opens the storage screens, the restore and undo questions, most notices, form errors, refused files, the in/out question, or the download page. | No |
+| 5 | Low-medium | The helper misreads some questions: "How long would my money last if I pay my bills?" lists bills, "How many months can my savings last?" gives the savings bucket, and "Will I spend more than last time?" gives months of needs | No |
+| 6 | Low | History search finds "Dec 24" and "December 2026", but not "December 24" or "Dec 2026" | No |
+| 7 | Low | Mostly older: an entry from a deleted bucket shows an internal id, and the bucket chart can then say "No money out". Empty History says "No entries match your search". Large overspending is "a little more". The chart says to mark a bucket as Needs, which is possible only when creating one. | No |
+| 8 | Low | New helper entries without a note are now named "Money in" or "Money out" instead of "Quick Income" or "Quick Expense". This was not written down. | No |
+| 9 | Low | The 1.0.2 notes leave out the date search and the helper answer. `scripts/build-offline-zip.mjs` still says "Save a Copy". | Correct with 1 |
+
+Screen check with `unslop-anything`: 55 hits. The 6 noticeable ones are false alarms: dialog backgrounds, and each dialog has a Close button. The other 49 are matters of taste or false alarms.
+
+**Not verified:** real phones, restoring after uninstalling, downloads on iPhone, screen readers, local AI answers, live links.
+
+### Verdict
+**Keep** both parts, and drop nothing. **Fix** 1, 2 and 3 before 1.0.2.
+
+### Retro
+- **What slowed us down:** the outline was fixed three times, because a general rule already existed in `tokens.css` and was found late.
+- **What a check could have caught:** the old pictures and the untested messages. The new test was described as covering more than it does.
+- **Tokens for little value:** the browser script printed the same outline problem once for each screen.
+
+Suggestions:
+1. Take the download page pictures with a script on each release, so they cannot fall behind.
+2. Let the wording test open the storage, restore and error messages too.
+3. Try extreme records, such as a new month or a negative balance, on every sentence that states a number.

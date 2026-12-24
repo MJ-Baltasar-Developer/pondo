@@ -215,7 +215,7 @@ Date: 2026-12-24. GitHub run 9, commit 38926f1. Reported by the user.
 Date: 2026-12-24, commit a980750, GitHub run 10. Checked from the public links: the website, `/app` on repeat visits, the download page, the version of both apps, and the permanent key on the Android app. All passed.
 
 ## Sprint 3: Plain wording (tasks 15 to 19)
-Date: 2026-12-24, branch `fix/plain-wording`. Task 15 is commit 1c3d821, pushed. Tasks 16 to 19 are committed after it and wait for the user's acceptance.
+Date: 2026-12-24, branch `fix/plain-wording`. Task 15 is commit 1c3d821, pushed. Tasks 16 to 19 are commit 5945b44. Accepted by the user on 2026-12-24.
 
 | Check | Command | Result |
 | --- | --- | --- |
@@ -224,7 +224,7 @@ Date: 2026-12-24, branch `fix/plain-wording`. Task 15 is commit 1c3d821, pushed.
 | 44 screens at 390 and 1280 pixels, light and dark | Headless Chrome, script not kept in the project | No buttons, labels or messages cut off |
 | 1,376 stops with the Tab key | Same script | An outline at each stop. The button inside date boxes was checked by eye. |
 
-`tests/wording.test.tsx` opens every page and the main forms on both layouts. It fails on an old word, a raw date, stray capitals, or a control without a name.
+`tests/wording.test.tsx` opens every page and the main forms on both layouts. It fails on most old words, a raw date, stray capitals inside a sentence, or a control without a name. Corrected after the review: it misses some words and does not open every message. See Chapter 5, Sprint 3, finding 4.
 
 **Added by the user:** History search finds the date as shown, such as "Dec 24" or "December 2026", and still finds 2026-12-24.
 
