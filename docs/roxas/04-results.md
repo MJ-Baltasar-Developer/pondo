@@ -198,5 +198,7 @@ Date: 2026-12-24. Asked for by the user before the release.
 
 **Not proven yet:** the new icon on a real phone.
 
+**Found by the test step on GitHub (run 8):** the entry form moved the cursor to Amount 60 milliseconds after opening. Someone already typing the name could lose the entry. v1.0 has this too. The cursor now starts at Amount and is never moved later. With the 2 new tests, 409 of 409 pass.
+
 ## Small fixes
 None.

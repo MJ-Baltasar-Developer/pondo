@@ -232,7 +232,6 @@ export default function App() {
     }
   }
 
-  const amountRef = useRef<HTMLInputElement>(null);
 
   // Sync browser back/forward for / vs /app vs /download
   useEffect(() => {
@@ -416,7 +415,6 @@ export default function App() {
       if (e.key === 'n' || e.key === 'N') {
         e.preventDefault();
         setQuickSheetOpen(true);
-        setTimeout(() => amountRef.current?.focus(), 60);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -598,7 +596,6 @@ export default function App() {
   function openQuickAdd(prefillDate?: string) {
     if (prefillDate) setDate(prefillDate);
     setQuickSheetOpen(true);
-    setTimeout(() => amountRef.current?.focus(), 60);
   }
 
   function handleAddScheduled(item: ScheduledItem) {
@@ -1129,7 +1126,7 @@ export default function App() {
           </div>
 
           <input
-            ref={amountRef}
+            autoFocus
             type="text"
             inputMode="decimal"
             placeholder="₱0.00"
