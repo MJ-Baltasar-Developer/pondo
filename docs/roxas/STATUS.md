@@ -27,7 +27,6 @@ Any push to `main` publishes again, so start new work on a new branch.
 
 ## Later
 - Next time Calendar changes: show old bills without a day, so they can be removed.
-- When 1.0.3 is out: decide whether to delete the trial copy and its branch `proto/simpler-home`.
 - No date yet: decide on Google's free limited account for developer verification.
 
 ## Lessons

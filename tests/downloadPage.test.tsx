@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import page from '../landing/index.html?raw';
+import { version } from '../package.json';
 import { DOWNLOAD_PAGE, DownloadPage } from '../src/components/DownloadPage';
 
 afterEach(cleanup);
@@ -18,4 +19,8 @@ it('that page offers every version of Pondo', () => {
     expect(page).toContain(`https://github.com/MJ-Baltasar-Developer/pondo/releases/latest/download/${file}`);
   }
   expect(page).toContain('https://pondo.mjbaltasar0428.workers.dev/app');
+});
+
+it('shows the version of the app, so it is changed with every release', () => {
+  expect(page.match(/Version (\d+\.\d+\.\d+)/)?.[1]).toBe(version);
 });

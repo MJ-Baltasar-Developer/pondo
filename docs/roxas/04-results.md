@@ -334,4 +334,4 @@ Date: 2026-12-25, branch `feat/simpler-home`. All 5 findings, as the user asked.
 Date: 2026-12-25. The user reported that the check of the last fixes passed. The newest APK on GitHub was built from `c9f0cdf`. The user then gave the final OK for `main`. The phone model was not noted, and the last fixes had no independent review.
 
 ## Small fixes
-None.
+- 2026-12-25: the download page shows the version number, with a link to what is new. A test fails if it differs from the app. The trial `proto/simpler-home` was deleted, as the user asked.
