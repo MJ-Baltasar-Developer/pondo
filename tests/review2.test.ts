@@ -62,27 +62,12 @@ describe('2. equal rows in one file are all real', () => {
   });
 });
 
-describe('3. words that contradict the sign stop the import', () => {
+describe('3. words that contradict the sign lead to a question', () => {
   it.each([
-    ['Cash Out', 'Cash In'], ['Withdrawal', 'Deposit'], ['Expense', 'Income'], ['Debit', 'Reversal'], ['DR', 'Total, 2 items'], ['Outflow', 'Inflow']
+    ['Cash Out', 'Cash In'], ['Withdrawal', 'Deposit'], ['Expense', 'Income'], ['Debit', 'Reversal'], ['Payment', 'Transfer Out']
   ])('%s / %s', (first, second) => {
-    const preview = read(`Date,Description,Amount,Type\n2026-12-01,Fee,500,${first}\n2026-12-02,Fix,-10,"${second}"`);
-    expect(preview.rows).toEqual([]);
-    expect(preview.problem).toMatch(/"Type"/);
-  });
-
-  it('stops for an unknown column too', () => {
-    expect(read('Date,Direction,Amount\n2026-12-01,Cash Out,500\n2026-12-02,Other,-10').problem).toMatch(/"Direction"/);
-  });
-
-  it('still imports signed files whose categories agree with the sign', () => {
-    const csv = 'Date,Description,Category,Amount\n2026-12-01,Lunch,Food,-500\n2026-12-02,Pay,Income,900\n2026-12-03,ATM,Withdrawal,-100';
-    expect(read(csv).newCount).toBe(3);
-  });
-
-  it('does not mistake single letters or a description for direction words', () => {
-    const csv = 'Date,Description,Class,Amount\n2026-12-01,Deposit,C,-500\n2026-12-02,Lunch,A,-100';
-    expect(read(csv).newCount).toBe(2);
+    const preview = read(`Date,Description,Amount,Type\n2026-12-01,Fee,500,${first}\n2026-12-02,Fix,-10,${second}`);
+    expect(preview).toMatchObject({ newCount: 2, confirmDirection: true });
   });
 });
 

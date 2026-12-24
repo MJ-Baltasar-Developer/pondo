@@ -16,6 +16,8 @@ export interface CsvImportPreview {
   skippedErrors: number;
   /** Why nothing can be imported from this file, in words for the user. */
   problem?: string;
+  /** One amount column: only the signs tell money in from money out, so the person must confirm. */
+  confirmDirection: boolean;
 }
 
 /** Deterministic FNV-1a 32-bit hex fingerprint for duplicate detection. */
@@ -283,21 +285,24 @@ function mapColumns(labels: string[]) {
   // Then the first column with no other job is used, if there is one.
   const isFree = (i: number) =>
     ![date, debit, credit, amount, account].includes(i) && isOther(headers[i]) && !hasPhrase(headers[i], CURRENCY_COLUMN);
-  const better = named < 0 ? headers.findIndex((h, i) => isFree(i) && hasPhrase(h, MORE_DESCRIPTIONS)) : -1;
-  const free = headers.findIndex((_, i) => isFree(i));
-  const description =
-    better >= 0 ? better : free < 0 || (headers[v1Description] && isFree(v1Description)) ? v1Description : free;
+  const free = headers.map((_, i) => i).filter(isFree);
+  const known = free.filter((i) => hasPhrase(headers[i], MORE_DESCRIPTIONS));
+  const others = free.filter((i) => !known.includes(i)).sort((a, b) => Number(b === v1Description) - Number(a === v1Description));
+  // Best first. Each row uses the first one that is filled in. "Account Name" is named, but not free.
+  const descriptions =
+    free.length === 0 ? [v1Description] : named >= 0 && isFree(named) ? [named, ...known] : [...known, ...others.slice(0, 1)];
 
   return {
     date,
     debit,
     credit,
     amount,
-    description,
-    hasDescription: named >= 0 || better >= 0,
+    descriptions,
     v1Description,
     account,
-    currency: headers.findIndex((h) => hasPhrase(h, CURRENCY_COLUMN))
+    currencies: headers.flatMap((h, i) =>
+      hasPhrase(h, CURRENCY_COLUMN) && !isBalance(h) && ![date, debit, credit, amount].includes(i) ? [i] : []
+    )
   };
 }
 
@@ -315,40 +320,6 @@ function parseCell(raw: string, currency: CurrencyCode): number {
   }
   const minor = parseToMinorUnits(number, currency);
   return negative ? -minor : minor;
-}
-
-/** Like parseCell, but an unreadable cell counts as zero. */
-function readableCell(raw: string, currency: CurrencyCode): number {
-  try {
-    return parseCell(raw, currency);
-  } catch {
-    return 0;
-  }
-}
-
-const words = (list: string) => new Set(list.split(', '));
-const OUT_WORDS = words('dr, debit, debits, debited, out, money out, cash out, paid out, withdrawal, withdrawals, withdraw, expense, expenses, outflow');
-const IN_WORDS = words('cr, credit, credits, credited, in, money in, cash in, paid in, deposit, deposits, income, inflow');
-const saysDirection = (v: string) => OUT_WORDS.has(v) || IN_WORDS.has(v) || v === 'd' || v === 'c';
-
-/**
- * The column, other than the amount, that says in words which way the money went; or -1. That is one
- * with nothing but such words, or one where a word contradicts the sign of the amount beside it.
- * A category such as "Income" beside a positive amount is no problem.
- */
-function findDirectionWordCol([headers, ...rows]: string[][], amount: number, described: number, currency: CurrencyCode): number {
-  return headers.findIndex((_, i) => {
-    if (i === amount) return false;
-    const cells = rows
-      .map((cols) => ({
-        word: (cols[i] ?? '').toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim(),
-        value: readableCell(cols[amount] ?? '', currency)
-      }))
-      .filter((c) => c.word);
-    if (cells.length > 0 && cells.every((c) => saysDirection(c.word))) return true;
-    // A purchase can be described as "Deposit", so a real description column is not held to this.
-    return i !== described && cells.some((c) => (OUT_WORDS.has(c.word) && c.value > 0) || (IN_WORDS.has(c.word) && c.value < 0));
-  });
 }
 
 function presetToAccount(preset: Exclude<CsvPreset, 'auto'>): string {
@@ -374,13 +345,15 @@ function guessEnvelopeId(merchant: string): string {
 
 /**
  * Parses a CSV string using a chosen or auto-detected PH preset and checks duplicates
- * against existing ledger transactions.
+ * against existing ledger transactions. `swapDirection` turns money in and out around when there is
+ * one amount column; separate columns already say which is which.
  */
 export function parseCsvForImport(
   csvText: string,
   preset: CsvPreset,
   currency: CurrencyCode,
-  existingTransactions: readonly Transaction[]
+  existingTransactions: readonly Transaction[],
+  swapDirection = false
 ): CsvImportPreview {
   const matrix = parseCsvMatrix(csvText);
   const detectedPreset = preset === 'auto' ? detectCsvPreset(matrix[0] ?? []) : preset;
@@ -390,7 +363,8 @@ export function parseCsvForImport(
     newCount: 0,
     duplicateCount: 0,
     skippedErrors: 0,
-    problem
+    problem,
+    confirmDirection: false
   });
   if (matrix.length === 0) return stopped();
 
@@ -403,23 +377,7 @@ export function parseCsvForImport(
     throw error;
   }
 
-  // With one amount column, a minus sign is the only thing that marks money out.
-  if (columns.amount >= 0) {
-    const described = columns.hasDescription ? columns.description : -1;
-    const wordCol = findDirectionWordCol(matrix, columns.amount, described, currency);
-    if (wordCol >= 0) {
-      return stopped(
-        `This file marks money in and out with words in "${matrix[0][wordCol]}", which Pondo cannot read yet. Put a minus sign on money out, or use separate "Debit" and "Credit" columns.`
-      );
-    }
-
-    const values = matrix.slice(1).map((cols) => readableCell(cols[columns.amount] ?? '', currency));
-    if (values.some((v) => v > 0) && !values.some((v) => v < 0)) {
-      return stopped(
-        `No amount in "${matrix[0][columns.amount]}" is negative, so money in and money out cannot be told apart. Put a minus sign on money out, or use separate "Debit" and "Credit" columns.`
-      );
-    }
-  }
+  const confirmDirection = columns.amount >= 0;
 
   // How many entries we already have of each kind. Every match uses one up, so a file with two equal
   // purchases, which can both be real, is never cut down to one.
@@ -448,18 +406,19 @@ export function parseCsvForImport(
         continue;
       }
 
-      const rowCurrency = (cols[columns.currency] ?? '').trim();
+      // The first one counts: a later one can be the original currency. A bare number is a balance or a rate.
+      const rowCurrency = columns.currencies.map((i) => (cols[i] ?? '').trim()).find((c) => /[^\d.,\s()+-]/.test(c));
       if (rowCurrency && !/^(php|₱|pesos?|philippine pesos?)$/i.test(rowCurrency)) {
         skippedErrors++;
         continue;
       }
 
-      const rawDesc = cols[columns.description] || 'Imported Entry';
+      const rawDesc = columns.descriptions.map((i) => cols[i]).find(Boolean) ?? 'Imported Entry';
       const account = cols[columns.account] || defaultAccount;
 
       let signed: number;
-      if (columns.amount >= 0) {
-        signed = parseCell(cols[columns.amount] ?? '', currency);
+      if (confirmDirection) {
+        signed = parseCell(cols[columns.amount] ?? '', currency) * (swapDirection ? -1 : 1);
       } else {
         const moneyOut = Math.abs(parseCell(cols[columns.debit] ?? '', currency));
         const moneyIn = Math.abs(parseCell(cols[columns.credit] ?? '', currency));
@@ -513,7 +472,7 @@ export function parseCsvForImport(
     }
   }
 
-  return { detectedPreset, rows, newCount, duplicateCount, skippedErrors };
+  return { detectedPreset, rows, newCount, duplicateCount, skippedErrors, confirmDirection };
 }
 
 export const SAMPLE_GCASH_CSV = `Date and Time,Description,Debit,Credit

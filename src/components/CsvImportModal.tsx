@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { type CsvPreset, parseCsvForImport, SAMPLE_GCASH_CSV } from '../domain/csvImport';
 import { formatMinorUnits } from '../domain/money';
 import type { CurrencyCode, Transaction } from '../domain/types';
@@ -23,16 +23,38 @@ const PRESETS: { id: CsvPreset; label: string }[] = [
 export function CsvImportModal({ currency, existingTransactions, onImport, onClose }: Props) {
   const [preset, setPreset] = useState<CsvPreset>('auto');
   const [csvText, setCsvText] = useState('');
+  const [swapChoice, setSwapChoice] = useState<boolean | null>(null);
+  const questionId = useId();
 
-  const preview = useMemo(
-    () => parseCsvForImport(csvText, preset, currency, existingTransactions),
+  const [asWritten, swapped] = useMemo(
+    () => [false, true].map((swap) => parseCsvForImport(csvText, preset, currency, existingTransactions, swap)),
     [csvText, preset, currency, existingTransactions]
   );
+  // Start swapped only for a file without mixed signs that was imported that way before, in full.
+  // Fewer matches can be chance, such as a refund, and must not turn a correct file around.
+  const importedSwapped =
+    swapped.rows.length > 1 && swapped.newCount === 0 && asWritten.newCount > 0 &&
+    new Set(swapped.rows.map((r) => r.transaction.type)).size === 1;
+  const isSwapped = swapChoice ?? importedSwapped;
+  const preview = isSwapped ? swapped : asWritten;
+  const otherWay = isSwapped ? asWritten : swapped;
+
+  const asksDirection = preview.confirmDirection && preview.rows.length > 0;
+  // A purchase and its refund match both ways, so only a better match the other way counts.
+  const savedOtherWay = asksDirection && otherWay.duplicateCount > preview.duplicateCount ? otherWay.duplicateCount : 0;
+  const startedSwapped = asksDirection && isSwapped && swapChoice === null;
+  const firstType = preview.rows[0]?.transaction.type;
+  const oneDirection = asksDirection && preview.rows.every((r) => r.transaction.type === firstType);
+
+  function changeText(text: string) {
+    setCsvText(text);
+    setSwapChoice(null);
+  }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    file.text().then((txt) => setCsvText(txt));
+    file.text().then(changeText);
   }
 
   function handleCommit() {
@@ -73,7 +95,7 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
             <IconUpload size={14} /> Choose CSV File
             <input type="file" accept=".csv,text/csv" onChange={handleFileChange} hidden />
           </label>
-          <button type="button" className="pill-btn inline-icon-btn" onClick={() => setCsvText(SAMPLE_GCASH_CSV)}>
+          <button type="button" className="pill-btn inline-icon-btn" onClick={() => changeText(SAMPLE_GCASH_CSV)}>
             <IconSparkles size={14} /> Try Sample GCash CSV
           </button>
         </div>
@@ -83,7 +105,7 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
           rows={4}
           placeholder="Or paste your CSV rows here (Date, Description, Debit, Credit or Amount)..."
           value={csvText}
-          onChange={(e) => setCsvText(e.target.value)}
+          onChange={(e) => changeText(e.target.value)}
         />
 
         {preview.problem && (
@@ -105,14 +127,15 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
               <span className="story-pill neutral">Format: {preview.detectedPreset.toUpperCase()}</span>
             </div>
 
-            <div className="import-list">
-              {preview.rows.slice(0, 8).map((row) => (
+            <div className="import-list" role="group" aria-label="Rows, with money in and money out">
+              {(asksDirection ? preview.rows : preview.rows.slice(0, 8)).map((row) => (
                 <div className={`import-row ${row.isDuplicate ? 'dup' : ''}`} key={row.transaction.id}>
                   <div className="import-row-left">
                     <span className="mono">{row.transaction.date}</span>
                     <strong>{row.transaction.merchant}</strong>
                   </div>
                   <div className="import-row-right">
+                    {asksDirection && <span>{row.transaction.type === 'income' ? 'Money in' : 'Money out'}</span>}
                     <span className={`mono ${row.transaction.type === 'income' ? 'txt-green' : 'txt-coral'}`}>
                       {row.transaction.type === 'income' ? '+' : '−'}
                       {formatMinorUnits(row.transaction.amountMinor, currency)}
@@ -125,16 +148,44 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
           </div>
         )}
 
-        <button
-          type="button"
-          className="btn-cta full"
-          disabled={preview.newCount === 0}
-          onClick={handleCommit}
-        >
-          {preview.newCount > 0
-            ? `Import ${preview.newCount} New ${preview.newCount === 1 ? 'Entry' : 'Entries'}`
-            : 'Load a CSV to Preview'}
-        </button>
+        {asksDirection ? (
+          <div className="import-confirm" role="group" aria-labelledby={questionId}>
+            <p id={questionId}><strong>Are money in and money out right?</strong></p>
+            <p className="card-sub">If all rows are the wrong way around, press Swap. If only some rows are wrong, press Cancel and put a minus sign on money out in the file.</p>
+            {startedSwapped && (
+              <p className="story-pill amber" role="status" style={{ whiteSpace: 'normal' }}>
+                In and out are swapped here, to match entries you already have.
+              </p>
+            )}
+            {savedOtherWay > 0 ? (
+              <p className="story-pill amber" role="alert" style={{ whiteSpace: 'normal' }}>
+                {savedOtherWay === 1 ? '1 row matches an entry' : `${savedOtherWay} rows match entries`} you already have, but the other way around. Check that {savedOtherWay === 1 ? 'it is not the same one' : 'they are not the same ones'} before importing.
+              </p>
+            ) : oneDirection && (
+              <p className="story-pill amber" role="alert" style={{ whiteSpace: 'normal' }}>
+                Every row is shown as {firstType === 'income' ? 'money in' : 'money out'}.
+              </p>
+            )}
+            <button type="button" className="btn-cta full" disabled={preview.newCount === 0} onClick={handleCommit}>
+              {preview.newCount > 0 ? `Yes, import ${preview.newCount}` : 'Nothing new to import'}
+            </button>
+            <div className="sheet-row-2">
+              <button type="button" className="pill-btn" onClick={() => setSwapChoice(!isSwapped)}>Swap in and out</button>
+              <button type="button" className="pill-btn" onClick={onClose}>Cancel</button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="btn-cta full"
+            disabled={preview.newCount === 0}
+            onClick={handleCommit}
+          >
+            {preview.newCount > 0
+              ? `Import ${preview.newCount} New ${preview.newCount === 1 ? 'Entry' : 'Entries'}`
+              : 'Load a CSV to Preview'}
+          </button>
+        )}
       </div>
     </div>
   );

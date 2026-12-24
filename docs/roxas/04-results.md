@@ -89,5 +89,22 @@ Limits of these fixes:
 - If v1.0 is used after the very first save of the new version went to the fallback, Pondo cannot tell that the main copy changed.
 - A file pasted twice into one import box is imported twice. The preview shows it.
 
+### Third round: task 14
+Date: 2026-12-24. Findings 1 to 4 of the task 13 review.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| New tests, before the fixes | `npx vitest run tests/csvConfirm.test.tsx` | 19 of 20 failed. The other one covers behaviour that did not change. |
+| All tests, after | `npm test` | 384 of 384 pass, including the fixes from the task 14 review |
+| Type check and build | `npm run build` | No errors |
+| File with and without minus signs, Swap, Yes | Chrome, 1280x800 and 390x700 | As designed, no page errors |
+
+The Chrome check also showed the import window cut off at the top on a short phone. It now scrolls.
+
+Limits:
+- A file that has both directions but no minus signs cannot be fixed with Swap. The window says to press Cancel and add the signs.
+- The person has to read the rows. A wrong Yes imports them the wrong way around.
+- Finding 5, bills created while on yen, stays a known limit. The user confirmed that nobody used yen.
+
 ## Small fixes
 None.

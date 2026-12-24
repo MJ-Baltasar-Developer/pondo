@@ -60,6 +60,7 @@ This replaces the currency rule above. It was the user's decision on 2026-12-24.
 - **Duplicates:** only rows that match an entry Pondo already has are skipped, and each entry can match one row. Equal rows inside one file are all imported, because a statement can list two equal purchases.
 - **Descriptions:** common names such as "Remarks" and "Memo" are known. Rows are also compared the way v1.0 would have saved them, so old imports are still recognised.
 - **Words for money in and out:** a file is refused if a column holds nothing but such words, or if one word contradicts the sign beside it. A category such as "Income" beside a positive amount is fine.
+- **After the third review**, the rule above about words is replaced. A file with one amount column shows each row as money in or money out and asks: Yes, Swap in and out, or Cancel. The user approved this on 2026-12-24. Files without minus signs are no longer refused either.
 - **Logged bills:** an entry marked JPY that matches a bill's title, type and amount is already in centavos, and is not multiplied.
 - **Fallback copies** record which main copy they were based on. If the main copy changed since, Pondo asks which one to open.
 

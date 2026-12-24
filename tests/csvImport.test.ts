@@ -88,6 +88,10 @@ describe('files that still import', () => {
 });
 
 describe('stop rules', () => {
+  it('keeps the rules when a preset is chosen', () => {
+    expectStop(parseCsvForImport('Date,Figure\n2026-12-01,5', 'gcash', 'PHP', []), /amount column/i);
+  });
+
   it('stops without a date column, with no positional guess', () => {
     expectStop(parse('When,Description,Amount', '2026-12-01,Lunch,-5'), /no date column/i);
   });
@@ -108,15 +112,6 @@ describe('stop rules', () => {
     ['Date,Net Amount,Fee Amount', 'Net Amount', 'Fee Amount']
   ])('stops and names both columns for %s', (header, a, b) => {
     expectStop(parse(header, '2026-12-01,-5,-5,-5'), new RegExp(`"${a}"`), new RegExp(`"${b}"`));
-  });
-
-  it('stops when a single amount column has no negative value', () => {
-    expectStop(parse('Date,Amount', '2026-12-01,5', '2026-12-02,7'), /money in and money out/i);
-  });
-
-  it('keeps the rules when a preset is chosen', () => {
-    const preview = parseCsvForImport('Date,Amount\n2026-12-01,5', 'gcash', 'PHP', []);
-    expectStop(preview, /money in and money out/i);
   });
 
   it('checks the header even when there are no rows, but not empty text', () => {
@@ -199,29 +194,6 @@ describe('account and reference numbers are never amounts', () => {
   });
 });
 
-describe('a word column that marks money in and out', () => {
-  it.each([
-    ['DR', 'CR'], ['d', 'c'], ['Debit', 'Credit'], ['debited', 'CREDITED'], ['In', 'Out'], ['Money Out', 'money in']
-  ])('stops for %s / %s, even with a minus sign', (a, b) => {
-    for (const second of ['7', '-7']) {
-      expectStop(
-        parse('Date,Amount,Dr/Cr', `2026-12-01,-5,${a}`, `2026-12-02,${second},${b}`, '2026-12-03,9,'),
-        /"Dr\/Cr"/, /with words/i, /cannot read yet/i, /minus sign/i, /"Debit" and "Credit"/
-      );
-    }
-  });
-
-  it('stops for a column headed "Type"', () => {
-    expectStop(parse('Date,Type,Amount', '2026-12-01,debit,-5'), /"Type"/);
-  });
-
-  it('does not stop for other words, or for an empty column', () => {
-    expect(money('Date,Type,Amount', '2026-12-01,Payment,-5', '2026-12-02,Transfer,7')).toHaveLength(2);
-    expect(money('Date,Type,Amount', '2026-12-01,Debit,-5', '2026-12-02,Transfer,7')).toHaveLength(2);
-    expect(money('Date,Memo,Amount', '2026-12-01,,-5')).toHaveLength(1);
-  });
-});
-
 describe('pesos only', () => {
   it.each(['Amount (USD)', 'Amount EUR', 'JPY Amount', 'Amount ($)', 'Amount (€)', 'Amount ¥', 'Amount (SGD)', 'Amount (GBP)', 'Amount AUD', 'Amount (HK$)', 'Amount HKD', 'AmountUSD'])(
     'stops for the header %s', (header) => {
@@ -261,12 +233,6 @@ describe('commas only separate thousands', () => {
   it.each([['-1,234.50', 123450], ['-12,345,678.90', 1234567890], ['-1,000', 100000]])('reads %s', (cell, minor) => {
     expect(money('Date,Amount', `2026-12-01,"${cell}"`)).toEqual([['expense', minor]]);
   });
-
-  it('does not count an unreadable negative value as the negative that the file needs', () => {
-    for (const cell of ['"-12,50"', '-$5']) {
-      expectStop(parse('Date,Amount', '2026-12-01,5', `2026-12-02,${cell}`), /money in and money out/i);
-    }
-  });
 });
 
 describe('descriptions outside the second column', () => {
@@ -290,10 +256,6 @@ describe('descriptions outside the second column', () => {
 });
 
 describe('more ways a file can be unclear', () => {
-  it('stops for "Dr." and "Cr." with periods', () => {
-    expectStop(parse('Date,Description,Amount,Side', '2026-12-01,Fee,-5,Dr.', '2026-12-02,Pay,7,CR.'), /Side/);
-  });
-
   it('counts rows in another currency as unreadable', () => {
     const preview = parse('Date,Description,Currency,Amount', '2026-12-01,Fee,USD,-5', '2026-12-02,Lunch,PHP,-7');
     expect(preview.rows.map((r) => r.transaction.merchant)).toEqual(['Lunch']);

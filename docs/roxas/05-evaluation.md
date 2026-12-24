@@ -70,3 +70,37 @@ Reviewed: bae0478 to 8b167c1, on 2026-12-24, by a second independent evaluator (
 ### Retro
 1. **Fix the cause, not the example.** Findings 2 and 3 came back because the fixes covered the reported words only. Dropping "duplicate" rows inside one file is the real cause of finding 2: a statement can list two equal purchases.
 2. **Change data and its fingerprint together.** Findings 1 and 4 come from converting an amount without asking what else depends on it or how it was made.
+
+## Task 13
+Reviewed: 8b167c1 to f3266b5, on 2026-12-24, by a third independent evaluator (Opus). The main session ran findings 1 to 5 again.
+
+Existing peso ledgers are safe, and no entries are silently lost or doubled for people using pesos. The CSV import became **too strict**.
+
+| # | Severity | Problem | New in task 13? |
+| --- | --- | --- | --- |
+| 1 | High | Correctly signed files are refused when a column holds only words such as "Withdrawal" and "Deposit". The message asks for minus signs the file already has. | **Yes** |
+| 2 | Medium | An empty "Remarks" column wins over a filled one, so rows become "Imported Entry" | **Yes** |
+| 3 | Medium | "Curr Balance" is taken for a currency column, and every row is skipped | **Yes** |
+| 4 | Medium | Words outside the list, such as "Payment" or "Transfer Out", still import spending as income if another row has a minus sign. v1.0 did this too. A word list cannot solve it. | No |
+| 5 | Medium | A bill **created** while on yen and then logged becomes 100 times too small. The stored data does not show whether a bill was typed in yen or pesos. | **Yes** |
+| 6 | Low | Amounts such as -99.995 are skipped, "1 dollar store" is refused by the helper, and yen files with decimals still double | Partly |
+
+### Verdict
+**Fix 1 to 3** before the Android sprint. Findings 4 and 5 need a decision from the user, because the data alone cannot settle them.
+
+**Decided on 2026-12-24:** for finding 4, Pondo asks the person to confirm (task 14). Finding 5 is a known limit, because nobody used yen.
+
+## Task 14
+Reviewed: the changes after f3266b5, on 2026-12-24, by an independent evaluator (Opus). CSV import only.
+
+| # | Severity | Problem | Now |
+| --- | --- | --- | --- |
+| 1 | High | One matching entry, such as a refund, opened a correct file swapped | Fixed |
+| 2 | Medium | Peso rows were skipped because of an "Original Currency" column | Fixed |
+| 3 | Medium | "USD 1" in the currency column was read as pesos | Fixed |
+| 4 | Medium | No advice when only some rows were wrong | Fixed |
+| 5 | Low | No specific warning when equally many rows match in both directions | Left open, unlikely |
+| 6 | Low | An entry without a description was named after its status | Fixed |
+
+### Verdict
+The review said to fix first. The fixes have tests, but no second independent review.

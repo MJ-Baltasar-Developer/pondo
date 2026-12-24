@@ -1345,6 +1345,12 @@ kbd {
 
 .import-card {
   max-width: 560px;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.import-card > * {
+  flex-shrink: 0;
 }
 
 .preset-pills {
@@ -1402,7 +1408,14 @@ kbd {
   gap: 6px;
 }
 
+.import-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .import-row {
+  flex-shrink: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
