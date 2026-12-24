@@ -18,6 +18,15 @@
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github"
     },
+    "unslop-anything": {
+      "commit": "8d23bbf9f3dbe877ebd1f934147da6d534c17b06",
+      "computedHash": "ea094362e4d17c42c399323f3d869ef1ab545aaf8b43b15613da26022bd9dd9a",
+      "installMode": "copy",
+      "ref": "8d23bbf9f3dbe877ebd1f934147da6d534c17b06",
+      "skillPath": "skills/unslop-anything/SKILL.md",
+      "source": "erkamyaman/unslop-anything",
+      "sourceType": "github"
+    },
     "webapp-testing": {
       "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
       "computedHash": "48cd9a742a59250edec6db89cf081ef5465f365e2133f6d6c5e29c380b754b7d",
