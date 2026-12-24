@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App';
+import { formatSavedAt } from '../src/domain/dates';
 import { DEFAULT_SCHEDULED_ITEMS } from '../src/domain/defaults';
 import { breakIndexedDb, readMain, resetStorage, V1_RECORD, withMerchant, writeFallback, writeMain } from './support/storageFakes';
 
@@ -68,7 +69,7 @@ describe('restoring a saved copy', () => {
       await user.upload(picker(), file(FILE));
       const text = (await dialog()).textContent;
       expect(text).toContain('holds 1 entry and no scheduled bills');
-      expect(text).toContain(new Date(FILE.exportedAt).toLocaleString());
+      expect(text).toContain(formatSavedAt(FILE.exportedAt));
       expect(text).toContain('replaces the 1 entry here now');
       expect(text).toContain('none will be kept');
       await user.click(await inDialog('Cancel'));

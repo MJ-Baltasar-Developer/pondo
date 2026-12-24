@@ -5,6 +5,7 @@ import {
   checkLocalOllama,
   parseReceiptOrText
 } from '../domain/localHelper';
+import { formatDay } from '../domain/dates';
 import { formatMinorUnits } from '../domain/money';
 import type { LedgerSummary, ScheduledItem, Transaction } from '../domain/types';
 import { IconBills, IconCheck, IconFood, IconMessage, IconSparkles, IconWallet } from './Icons';
@@ -151,7 +152,7 @@ export function LocalHelperView({
               </span>
             </div>
             <div className="tx-tags">
-              <span>{parsed.date}</span>
+              <span>{formatDay(parsed.date)}</span>
               <span>&bull;</span>
               <span className="wallet-chip">{parsed.account}</span>
               <span>&bull;</span>

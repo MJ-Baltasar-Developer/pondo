@@ -48,3 +48,33 @@ A small, private, offline money app that assumes its copy is the only one: it ne
 
 ## References
 All sources are linked where they are used.
+
+# Part 2: Plain wording
+
+Researched 2026-12-24 by one researcher, from help pages and standards. The apps themselves were not opened, so their screens may differ. Research on capitals, tone and invented names is in `docs/look-and-feel-review.md` and is not repeated here.
+
+## Questions we asked
+1. What do similar apps call the same things?
+2. How are dates written in Filipino English?
+3. What do the accessibility rules say about field labels and the keyboard outline?
+
+## Similar products
+| Product | Money received and spent | Spending group | Spending chart | Source |
+| --- | --- | --- | --- | --- |
+| YNAB | Inflow, also Income on mobile | Category | Spending Breakdown | [Income](https://support.ynab.com/en_us/how-to-add-income-and-other-inflows-H1ZNjfZJi.md), [glossary](https://support.ynab.com/en_us/ynab-glossary-a-guide-BJd80SORq.md), [chart](https://support.ynab.com/en_us/spending-breakdown-H1H7YxmD0.md) |
+| Actual Budget | Deposit, Payment | Category | Spending Analysis | [Custom reports](https://actualbudget.org/docs/reports/custom-reports), [reports](https://actualbudget.org/docs/reports/) |
+| Goodbudget | Income, Spending | Envelope | Spending by Envelope | [2016 post](https://goodbudget.com/blog/2016/11/reports-help-you-see-where-it-all-goes/) |
+| Monzo | Money in and out | Category | Spending | [Trends](https://monzo.com/help/budgeting-overdrafts-savings/trends-spending-and-balance-web) |
+
+- YNAB, Actual Budget, Goodbudget and Money Manager say "account" for where money is held.
+- No app was found that says "entry"; "transaction" is common. Pondo keeps "entry" because it is the shorter everyday word and most of the app already uses it.
+- No app's name was found for how many months savings would last, so ours is a description.
+- The GCash and Money Manager help pages refused to open.
+
+## Technical findings
+- Filipino English writes "Dec 24, 2026" and "December 2026" ([Unicode CLDR](https://raw.githubusercontent.com/unicode-org/cldr-json/main/cldr-json/cldr-dates-full/main/en-PH/ca-gregorian.json)).
+- Hint text inside a box is "not a replacement for labels" ([W3C](https://www.w3.org/WAI/tutorials/forms/instructions/)). Fields need labels or instructions ([WCAG 3.3.2](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html)).
+- The keyboard focus must be visible ([WCAG 2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html), level AA).
+
+## The gap we fill
+Charts and money words that a family member understands without a tour.

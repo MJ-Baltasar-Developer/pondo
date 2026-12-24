@@ -104,3 +104,90 @@ The last row is **fault 9**, found while planning. It joins the scope with this 
 | 1: Safe app | 01 to 06 | Faults 1 to 7 fixed on the branch |
 | 1b: Fixes after the reviews | 10 to 13 | The findings in Chapter 5 fixed, pesos only |
 | 2: Safe releases | 07 to 09 | Faults 8 and 9 fixed, then one release |
+
+# Part 2: Plain wording (planned 2026-12-24)
+
+Status: approved by the user on 2026-12-24. Everything above is the plan for 1.0.1.
+
+## Approach
+Change only what people read, on the branch `fix/plain-wording`. Amounts, saved records, ids and file formats stay as they are. No new packages. The findings come from `docs/look-and-feel-review.md` and a reading of every screen file.
+
+## Rules
+1. **Sentence case** everywhere: "Save a copy", not "Save a Copy". Names keep their capitals: Pondo, GCash, CSV, and the page names Home, Calendar, Charts, Buckets, History, Helper. No all-capital labels.
+2. **One word per thing**, from the first table below.
+3. **Charts say what they show.** The small label above a chart title goes, because it is a second name.
+4. **Dates** read "Dec 24, 2026" and months "December 2026". Date and month pickers keep the look the device gives them.
+5. **Every control has a name.** Text boxes and lists get a visible label that stays while typing. Icon buttons get a name for screen readers.
+
+### Words
+| Thing | Use | Replaces |
+| --- | --- | --- |
+| Money received | Money in | Income, Expected Income |
+| Money spent | Money out | Expense, Money Spent |
+| One record | Entry | Transaction, Money or Expense, Quick Entry |
+| Spending group | Bucket | Envelope |
+| Where money is held | Account | Wallet |
+| Must-pay spending | Needs | Essential, Daily Need, Daily Needs, monthly needs |
+| Money in minus money out | Left | Saved, Saved & Safe, kept safe |
+| Repeating item | Bill, or Payday | Bill Due, Scheduled Bill Due, Expected payday |
+| Turning a bill into an entry | Add to history | Log |
+
+"Left" replaces "Saved" because the app only knows the money was not spent, not that it was put in savings.
+
+### Chart names
+| Now | New | Note |
+| --- | --- | --- |
+| Money River / How Your Money Moves | Money in and out | Parts: Needs, Other spending, Left |
+| Spending Mix / Where It Went | Spending by bucket | |
+| Daily Money Pulse | Money by day | |
+| Safety Cushion / Rainy-Day Battery | How long your money would last | "∞" becomes a sentence saying there is nothing to compare with yet |
+| Wallet Activity / Where You Pay From | Spending by account | Add "All time": it counts every month, while the others count one |
+
+### Also removed
+"Powered by BrannyGoose local-first DNA", "BrannyGoose Local Companion", "Smart Quick Parser", "Visual Clarity" and "/app Mobile Preview".
+
+## Architecture
+| Part | Job |
+| --- | --- |
+| `src/domain/dates.ts` (new) | Turns a stored date, month or save time into readable text. Splits the text itself, so the time zone cannot move an entry to another day. Shows an unreadable date as it is. |
+| Screen files in `src/App.tsx` and `src/components/` | New words, in place. No list of all texts in one file, because there is one language. |
+| `src/domain/localHelper.ts` | The same words and dates in the helper's answers |
+| `src/index.css` | One visible keyboard outline for all controls |
+
+## Data
+Nothing saved is rewritten. Bucket names, bill names and sample entries are records, so "Food & Groceries" stays. Dates stay `YYYY-MM-DD` in storage, backup files and file names.
+
+## How we test it
+| Test point | What it catches | What it misses |
+| --- | --- | --- |
+| `dates.ts` | Wrong day, month ends, unreadable dates | |
+| Every page rendered, searched for the old words and for `YYYY-MM-DD` | Forgotten places | Awkward sentences |
+| Every control on every page and form has a name | Missing labels | Unclear labels |
+| Existing tests, updated only where they name a changed text | Broken behaviour | |
+| Real browser at 390 and 1280 pixels, light and dark, keyboard only | Cut-off text, hidden outline | Real phones |
+
+## Decisions
+| Decision | Why | What would change our mind |
+| --- | --- | --- |
+| Money in / Money out | The CSV import already asks this way, and Monzo uses it. Other apps differ, so this is a choice, not a standard. | The user or family prefer Income / Expense |
+| Keep "Bucket" and the page names | The family knows them. "Category" is more common in other apps. | New users do not understand it |
+| Keep the friendly greeting | The review found no evidence against a warm tone | The friend's answer |
+| Download page changes in the same release | It names "Save a Copy" | None |
+
+## Risks and unknowns
+- **Riskiest:** a changed word hides a changed behaviour. Each task therefore changes text only, and a test may change only its text.
+- Family members know the old names. The release notes list old and new.
+- We still do not know what the friend meant by "not widely acceptable in finance". The answer could change the word table.
+- No prototype is needed.
+
+## Out of scope
+A simpler Home (next plan), layout, colours, the logo, other languages, and renaming code such as `envelopeId`.
+
+## Sprint plan
+| Task | Result | Blocked by |
+| --- | --- | --- |
+| 15 | Readable dates | none |
+| 16 | One word per thing, sentence case on the working screens | none |
+| 17 | Plain charts, Home, tour and helper | 16 |
+| 18 | Named controls and a visible keyboard outline | 16 |
+| 19 | Whole-app check, download page, brand guide, release notes | 15 to 18 |

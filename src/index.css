@@ -2261,3 +2261,5 @@ kbd {
 .phone-header-ctrls {
   flex-wrap: wrap;
 }
+
+.day { white-space: nowrap; }

@@ -42,6 +42,7 @@ import {
   DEFAULT_SCHEDULED_ITEMS
 } from './domain/defaults';
 import { computeLedgerSummary } from './domain/ledger';
+import { formatDay, formatMonth, formatSavedAt } from './domain/dates';
 import { parseBackup, type BackupResult } from './domain/backup';
 import { countAddedSince, loadSample, startFresh } from './domain/ledgerActions';
 import { formatForInput, formatMinorUnits, parseToMinorUnits } from './domain/money';
@@ -435,7 +436,10 @@ export default function App() {
         return (
           t.merchant.toLowerCase().includes(q) ||
           t.account.toLowerCase().includes(q) ||
-          t.date.includes(q)
+          t.date.includes(q) ||
+          // The date as it is shown, and its month in full.
+          formatDay(t.date).toLowerCase().includes(q) ||
+          formatMonth(t.date.slice(0, 7)).toLowerCase().includes(q)
         );
       })
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt.localeCompare(a.createdAt)));
@@ -802,7 +806,7 @@ export default function App() {
           <section className="surface-card">
             <div className="card-head">
               <div>
-                <h2 className="inline-icon-text"><IconBuckets size={18} /> Monthly Spending Buckets ({selectedMonth})</h2>
+                <h2 className="inline-icon-text"><IconBuckets size={18} /> Monthly Spending Buckets ({formatMonth(selectedMonth)})</h2>
                 <p className="card-sub">Tap any limit to adjust how much you want to spend</p>
               </div>
               <div className="cal-day-actions">
@@ -1018,7 +1022,7 @@ export default function App() {
                         <div className="tx-meta">
                           <strong>{tx.merchant}</strong>
                           <div className="tx-tags">
-                            <span className="mono">{tx.date}</span>
+                            <span className="day">{formatDay(tx.date)}</span>
                             <span>&bull;</span>
                             <span className="wallet-chip">{tx.account}</span>
                             <span>&bull;</span>
@@ -1215,7 +1219,7 @@ export default function App() {
       const entries = plural(restoreFile.entries, 'entry', 'entries');
       const bills = restoreFile.bills ? plural(restoreFile.bills, 'scheduled bill', 'scheduled bills') : 'no scheduled bills';
       const saved = restoreFile.exportedAt
-        ? `, saved ${new Date(restoreFile.exportedAt).toLocaleString()}.`
+        ? `, saved ${formatSavedAt(restoreFile.exportedAt)}.`
         : '. It does not say when it was saved.';
       let replaces = `It replaces the ${plural(transactions.length, 'entry', 'entries')} here now.`;
       if (storage.kind === 'failed') {
@@ -1237,7 +1241,7 @@ export default function App() {
     const replaced = added ? ` ${plural(added, 'entry', 'entries')} added since then will be replaced.` : '';
     return {
       title: `${UNDO_LABELS[undoOffer.reason] ?? 'Undo'}?`,
-      body: `This brings back your records from ${new Date(undoOffer.savedAt).toLocaleString()}.${replaced}${relabelledNote(toPesos(undoOffer.state).relabelled)}`,
+      body: `This brings back your records from ${formatSavedAt(undoOffer.savedAt)}.${replaced}${relabelledNote(toPesos(undoOffer.state).relabelled)}`,
       confirmLabel: undoOffer.reason === 'conflict' ? 'Switch copy' : 'Bring them back'
     };
   }

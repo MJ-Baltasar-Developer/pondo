@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { type CsvPreset, parseCsvForImport, SAMPLE_GCASH_CSV } from '../domain/csvImport';
+import { formatDay } from '../domain/dates';
 import { formatMinorUnits } from '../domain/money';
 import type { CurrencyCode, Transaction } from '../domain/types';
 import { inPhoneApp } from '../saveFile';
@@ -132,7 +133,7 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
               {(asksDirection ? preview.rows : preview.rows.slice(0, 8)).map((row) => (
                 <div className={`import-row ${row.isDuplicate ? 'dup' : ''}`} key={row.transaction.id}>
                   <div className="import-row-left">
-                    <span className="mono">{row.transaction.date}</span>
+                    <span className="day">{formatDay(row.transaction.date)}</span>
                     <strong>{row.transaction.merchant}</strong>
                   </div>
                   <div className="import-row-right">

@@ -1,3 +1,4 @@
+import { formatDay } from './dates';
 import { formatMinorUnits, OTHER_CURRENCIES, OTHER_CURRENCY_SIGN, parseToMinorUnits } from './money';
 import type { LedgerSummary, ScheduledItem, Transaction, TransactionType } from './types';
 
@@ -141,7 +142,7 @@ export function answerMoneyQuestionOffline(
     const expenses = transactions.filter((t) => t.type === 'expense');
     if (expenses.length === 0) return 'You have not logged any expenses yet!';
     const top = [...expenses].sort((a, b) => b.amountMinor - a.amountMinor)[0];
-    return `Your biggest single expense so far is ${top.merchant} for ${formatMinorUnits(top.amountMinor)} (${top.account} on ${top.date}).`;
+    return `Your biggest single expense so far is ${top.merchant} for ${formatMinorUnits(top.amountMinor)} (${top.account} on ${formatDay(top.date)}).`;
   }
 
   // Friendly overall month check-in

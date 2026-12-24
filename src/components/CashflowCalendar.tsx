@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { DEFAULT_ACCOUNTS } from '../domain/defaults';
+import { formatDay, formatMonth } from '../domain/dates';
 import { formatMinorUnits, parseToMinorUnits } from '../domain/money';
 import type { Envelope, ScheduledItem, Transaction, TransactionType } from '../domain/types';
 import { EnvelopeIcon, IconCalendar, IconCheck, IconClock, IconPlus, IconWallet } from './Icons';
@@ -118,7 +119,7 @@ export function CashflowCalendar({
       <section className="surface-card">
         <div className="card-head">
           <div>
-            <h2 className="inline-icon-text"><IconCalendar size={18} /> Cash-Flow Calendar ({selectedMonth})</h2>
+            <h2 className="inline-icon-text"><IconCalendar size={18} /> Cash-Flow Calendar ({formatMonth(selectedMonth)})</h2>
             <p className="card-sub">Tap any day to see bills due, expected paydays, or add an entry</p>
           </div>
           <div className="cal-legend">
@@ -169,7 +170,7 @@ export function CashflowCalendar({
         <div className="card-head">
           <div>
             <span className="viz-kicker">SELECTED DAY</span>
-            <h2>{selectedIso}</h2>
+            <h2>{formatDay(selectedIso)}</h2>
           </div>
           <div className="cal-day-actions">
             <button type="button" className="btn-cta sm inline-icon-btn" onClick={() => onQuickAddForDate(selectedIso)}>
@@ -300,7 +301,7 @@ export function CashflowCalendar({
         <div className="cal-section">
           <span className="viz-kicker">LOGGED ON THIS DAY ({dayTxs.length})</span>
           {dayTxs.length === 0 ? (
-            <p className="viz-story">Nothing logged on {selectedIso} yet.</p>
+            <p className="viz-story">Nothing logged on {formatDay(selectedIso)} yet.</p>
           ) : (
             <div className="tx-feed">
               {dayTxs.map((tx) => (

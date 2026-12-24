@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { formatDay, formatSavedAt } from '../domain/dates';
 import type { DamagedValue, LedgerCopy } from '../storage/db';
 import { BackupPicker } from './BackupPicker';
 
@@ -20,9 +21,9 @@ interface Props {
 function describeCopy(copy: LedgerCopy): string {
   const count = copy.state.transactions.length;
   const entries = `${count} ${count === 1 ? 'entry' : 'entries'}`;
-  if (copy.savedAt) return `${entries}, saved ${new Date(copy.savedAt).toLocaleString()}`;
+  if (copy.savedAt) return `${entries}, saved ${formatSavedAt(copy.savedAt)}`;
   const latest = copy.state.transactions.map((t) => String(t.date ?? '')).sort().pop();
-  return latest ? `${entries}, latest dated ${latest}` : entries;
+  return latest ? `${entries}, latest dated ${formatDay(latest)}` : entries;
 }
 
 export function StorageProblem({ trouble, busy, onRetry, onOpenBackup, onChoose, onUseOther, onRestoreFile, restoreError }: Props) {
