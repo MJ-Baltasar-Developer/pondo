@@ -1149,7 +1149,9 @@ kbd {
   font-weight: 800;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
+.hero-big-num.long { font-size: 25px; }
 
 .hero-flow-pills {
   display: flex;

@@ -4,6 +4,7 @@ import { ActivityPulseChart } from './components/ActivityPulseChart';
 import { BackupPicker } from './components/BackupPicker';
 import { CashflowCalendar } from './components/CashflowCalendar';
 import { HomeView } from './components/HomeView';
+import { MonthInput } from './components/MonthInput';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { CsvImportModal } from './components/CsvImportModal';
 import { DownloadPage } from './components/DownloadPage';
@@ -412,12 +413,12 @@ export default function App() {
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (e.key === 'n' || e.key === 'N') {
         e.preventDefault();
-        setQuickSheetOpen(true);
+        if (!quickSheetOpen) openQuickAdd();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [quickSheetOpen]);
 
   const summary = useMemo(
     () => computeLedgerSummary(transactions, envelopes, selectedMonth),
@@ -455,6 +456,10 @@ export default function App() {
       }
       if (!merchant.trim()) {
         setFormError('Enter a short merchant or note.');
+        return;
+      }
+      if (!date) {
+        setFormError('Choose a date.');
         return;
       }
       const nextTx: Transaction = {
@@ -594,8 +599,9 @@ export default function App() {
     }
   }
 
-  function openQuickAdd(prefillDate?: string) {
-    if (prefillDate) setDate(prefillDate);
+  // Always sets the day, so the form never keeps yesterday or a day used earlier in Calendar.
+  function openQuickAdd(day = todayIso()) {
+    setDate(day);
     setQuickSheetOpen(true);
   }
 
@@ -1320,13 +1326,7 @@ export default function App() {
                 Guided tour
               </button>
               {themeButton('mini-select')}
-              <input
-                type="month"
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                className="mini-select"
-                aria-label="Selected month"
-              />
+              <MonthInput value={selectedMonth} onChange={setSelectedMonth} className="mini-select" />
             </div>
           </header>
 
@@ -1422,12 +1422,7 @@ export default function App() {
             <div className="topbar-controls">
               <label className="pill-control">
                 <IconCalendar size={14} />
-                <input
-                  type="month"
-                  value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value)}
-                  aria-label="Selected month"
-                />
+                <MonthInput value={selectedMonth} onChange={setSelectedMonth} />
               </label>
 
               {themeButton('pill-btn theme-btn')}

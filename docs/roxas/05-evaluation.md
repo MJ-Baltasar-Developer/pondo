@@ -228,3 +228,45 @@ The user asked for all 6 to be fixed. They are, see Chapter 4. These fixes had n
 Suggestions:
 1. Test a search with every day of a month, and the helper with a fixed list of ordinary questions and their expected answers.
 2. Match dates by month, day and year, not by looking for letters inside a text.
+
+## Sprint 4: a simpler Home
+Reviewed: 9ff884d to a2d902b on 2026-12-25, by one independent evaluator. This includes the last fixes of 1.0.2 (854db50), which had no review before. The main session checked every finding: 1 to 4 were reproduced, 5 follows from the styles. None was rejected.
+
+### Goals from Chapter 3, Part 3
+| Goal | Target | Actual | Met? |
+| --- | --- | --- | --- |
+| Home shows money, not menus | At most three blocks, no repeated menu | Three blocks, and a warning only when needed | Yes |
+| The important part needs no scrolling | Two blocks visible at 390x844 | Coming up ends at 647 pixels, the menu starts at 771 | Yes |
+| Coming up is true | Tests for all kinds of days | True for days 1 to 31. A bill without a valid day gets an impossible date (finding 1). | **No** |
+| Adding an entry stays easy | "Add entry" visible everywhere | Seen on 120 screens, 320 to 1280 pixels | Yes |
+| It feels simpler | The user and one family member accept it | Accepted by the user after a phone test. A family member was not mentioned. | Partly |
+
+From Chapter 1: no way to lose records and no wrong total was found. 545 of 545 tests, types, build and release script tests pass.
+
+### Findings
+| # | Severity | Problem | Stops 1.0.3? |
+| --- | --- | --- | --- |
+| 1 | Medium | If the month box at the top is cleared and a bill is then scheduled in Calendar, the bill has no day. Home shows "2026-12-NaN", or "2027-01-00" after a restore (`src/domain/upcoming.ts`). 1.0.2 has such bills too, but the invented date is new. | **Yes** |
+| 2 | Medium | + can suggest the wrong day: yesterday, when Pondo stayed open overnight, or the last day used in Calendar (`src/App.tsx`, `openQuickAdd`). Older, but + is now the main way to add. | **Yes** |
+| 3 | Low-medium | With the month box cleared, Calendar can save an entry with the date "-NaN". It counts in the total but in no month. Older. | Fix with 1 |
+| 4 | Low | The helper no longer understands "How long will the money I have last?", "... my money in GCash last?" and "... my salary last?". It answers with the month instead. Came with 854db50, so 1.0.2 has it. | No |
+| 5 | Very low | At 360 pixels, a balance of minus ₱100 million or more puts its minus sign on a separate line | No |
+
+Screen check with `unslop-anything`: 38 hits, none that matters to a user.
+
+**Not verified:** the APK and Windows builds by the reviewer, signing, the live website, screen readers, local AI answers, and whether a phone's month picker can be cleared.
+
+### Verdict
+**Fix** 1, 2 and 3, then release. **Keep** the rest.
+
+### Decision
+The user asked for all 5 to be fixed. They are, see Chapter 4. These fixes had no independent review.
+
+### Retro
+- **What slowed us down:** little. The trial settled the look before building, so Home was not redone.
+- **What a check could have caught:** the tests used only valid days, and the overnight test looked only at Home, not at the form.
+- **Tokens for little value:** the first browser script used wrong test data twice.
+
+Suggestions:
+1. Clear every date and month box in a test, and check that nothing with "NaN" is shown or saved.
+2. When a fix is about time or dates, test every place that uses today's date.

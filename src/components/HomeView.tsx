@@ -66,6 +66,7 @@ export function HomeView({ summary, latestFirst, scheduledItems, onAdd, onOpen }
   const { month, monthIncomeMinor, monthExpenseMinor, monthNetMinor } = summary;
   const overLimit = summary.envelopeRollups.filter((r) => r.isOverBudget).length;
   const hasEntries = latestFirst.length > 0;
+  const balance = formatMinorUnits(summary.netBalanceMinor);
 
   const whenDue = (date: string) =>
     date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow' : formatShortDay(date);
@@ -76,7 +77,7 @@ export function HomeView({ summary, latestFirst, scheduledItems, onAdd, onOpen }
         <p className="home-greeting">{greeting()}</p>
         <div>
           <h2 className="hero-eyebrow" id="home-balance">What you have</h2>
-          <div className="hero-big-num">{formatMinorUnits(summary.netBalanceMinor)}</div>
+          <div className={`hero-big-num ${balance.length > 14 ? 'long' : ''}`}>{balance}</div>
         </div>
         {!hasEntries ? (
           <div className="home-first">

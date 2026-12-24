@@ -58,6 +58,10 @@ describe('comingUp', () => {
     expect(dates([a, b], [added(a, '2026-12-28')], '2026-12-25')).toEqual(['2026-12-28 Load', '2027-01-28 Load']);
   });
 
+  it.each([NaN, null, undefined, 0, -1, 32, 1.5])('leaves out an old bill whose day is %s', (day) => {
+    expect(dates([bill('No day', day as number), bill('Rent', 28)], [], '2026-12-25')).toEqual(['2026-12-28 Rent']);
+  });
+
   it('shows three at most, and nothing without bills', () => {
     expect(comingUp([1, 2, 3, 4, 5].map((d) => bill('Bill', d)), [], '2026-12-25')).toHaveLength(3);
     expect(comingUp([], [], '2026-12-25')).toEqual([]);

@@ -7,6 +7,11 @@ export interface ComingUpItem {
 
 const key = (name: string, type: string, date: string) => `${date}|${type}|${name}`;
 
+/** Older versions could save a bill without a day, when the month box was empty. */
+export function hasDueDay(item: ScheduledItem): boolean {
+  return Number.isInteger(item.dueDay) && item.dueDay >= 1 && item.dueDay <= 31;
+}
+
 /**
  * The next bills and paydays from today on, soonest first. One that "Add to history" already turned
  * into an entry (same name, type and due date) is skipped for its next month. It says nothing about
@@ -27,6 +32,7 @@ export function comingUp(
   }
 
   return items
+    .filter(hasDueDay)
     .map((item) => {
       for (let ahead = 0; ; ahead++) {
         const monthsFromYearStart = month - 1 + ahead;

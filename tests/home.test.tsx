@@ -31,6 +31,7 @@ async function open(records: { transactions?: Transaction[]; scheduledItems?: Sc
   await writeMain({ ...V1_RECORD, transactions: [], scheduledItems: [], ...records });
   render(<App />);
   await screen.findAllByRole('button', { name: /Add entry/ });
+  await act(async () => {}); // until the page also listens for events
   return userEvent.setup();
 }
 const home = () => screen.getByRole('main');

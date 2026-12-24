@@ -282,7 +282,7 @@ Date: 2026-12-25. The user reported that the test passed on a phone and that the
 Before the merge, 511 of 511 tests pass, with the type check, build and release script tests. The last fixes had no independent review.
 
 ## Sprint 4: a simpler Home
-Date: 2026-12-25. Tasks 20 to 25, on the branch `feat/simpler-home`. Waiting for the user's acceptance. Not reviewed by anyone independent yet.
+Date: 2026-12-25. Tasks 20 to 25, on the branch `feat/simpler-home`. Accepted by the user on 2026-12-25 after a phone test with version 1.0.3. The review is in Chapter 5.
 
 ### Delivered
 | Task | Result |
@@ -292,7 +292,7 @@ Date: 2026-12-25. Tasks 20 to 25, on the branch `feat/simpler-home`. Waiting for
 | 22 | Home has three blocks. The five cards and their styles are gone. |
 | 23 | Long names use more lines. Large amounts and buttons go below the name when there is no room. |
 | 25 | "Dark mode" or "Light mode" in the header of every page, also in the installed phone app |
-| 24 | Checks, tour text, both download page pictures and a draft of the release notes. The user chose version 1.0.3. Open: trying it on a phone. |
+| 24 | Checks, tour text, both download page pictures and a draft of the release notes. The user chose version 1.0.3. The phone test passed. Whether a family member tried it was not said. |
 
 ### Evidence
 | Check | Result |
@@ -312,7 +312,23 @@ Date: 2026-12-25. Tasks 20 to 25, on the branch `feat/simpler-home`. Waiting for
 ### Changed from the plan
 - The user added task 25. The main session built all tasks itself, because they share the same files.
 
-**Not tested:** a real phone, and a family member.
+**Not tested:** a family member using it without help. The phone model was not noted.
+
+## Fixes after the Sprint 4 review
+Date: 2026-12-25, branch `feat/simpler-home`. All 5 findings, as the user asked. 567 of 567 tests pass, 22 of them new, with the type check, build and release script tests. Chrome shows no problems on 108 screens, nor on 44 screens with 1,404 keyboard stops.
+
+| # | Fix |
+| --- | --- |
+| 1, 3 | Clearing the month box goes back to this month, so Calendar always has a real day. Home skips old bills without a day, and the helper says "no day set". |
+| 2 | + and the N key always start at today. "Add entry" in Calendar still uses the chosen day. |
+| 4 | The helper takes "how long will ... last" for anything that can last, such as a salary |
+| 5 | A very large balance is shown smaller, on one line |
+
+**Also fixed:** the entry form could save an entry without a date after its date box was cleared. It now asks for one.
+
+**A test that failed once:** the overnight test sent its signal before Home was listening, in 1 of 40 tries. Home itself was right. The test now waits.
+
+**Known and left alone:** an old bill without a day does not appear in Calendar, so it cannot be removed there. Entries that already have no real date stay as they are. In Firefox and Safari on a computer, the month box is a text box. That was only imitated in Chrome.
 
 ## Small fixes
 None.

@@ -22,3 +22,7 @@ If you still have a version before 1.0.1 on Android, read the [1.0.1 notes](http
 - The + button sits beside the menu and no longer covers amounts.
 - Long names use more lines instead of being cut short.
 - In Calendar, the name of a bill is no longer pushed away by its buttons.
+
+## Dates
+- **Fixed:** the + button could suggest yesterday, or a day you used earlier in Calendar. It now always starts at today.
+- **Fixed:** with an empty month or date box, an entry or bill could be saved without a real date.

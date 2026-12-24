@@ -1,3 +1,4 @@
+import { hasDueDay } from './upcoming';
 import { formatDay } from './dates';
 import { formatMinorUnits, OTHER_CURRENCIES, OTHER_CURRENCY_SIGN, parseToMinorUnits } from './money';
 import type { LedgerSummary, ScheduledItem, Transaction, TransactionType } from './types';
@@ -114,13 +115,15 @@ export function answerMoneyQuestionOffline(
   // not "my last bill" or "my money last month".
   const asksHowLong =
     /\b(how long|how many months|will|would|can|could)\b.*\b(money|savings|cash|balance)\s+(still\s+)?last\b(?!\s+(time|night|month|week|year|\w+day)\b)/.test(q) ||
-    /\bhow long (will|would|can|could)\b.*\b(i|we|it|this|that)\s+last\b/.test(q);
+    /\bhow long (will|would|can|could)\b.*\b(i|we|it|this|that)\s+last\b/.test(q) ||
+    // Anything can last ("my salary", "my money in GCash"), when "last" ends the question or its first part.
+    /\bhow long (will|would|can|could)\b.*\blast\s*($|[?.!,]|(if|until|till|for|with|without)\b)/.test(q);
 
   if (!asksHowLong && /bill|due|upcoming|payday|schedule/.test(q)) {
     const bills = scheduledItems.filter((s) => s.type === 'expense');
     if (bills.length === 0) return 'You have no bills scheduled. You can add them in Calendar.';
     const list = bills
-      .map((b) => `${b.title} (${formatMinorUnits(b.amountMinor)} on day ${b.dueDay})`)
+      .map((b) => `${b.title} (${formatMinorUnits(b.amountMinor)}${hasDueDay(b) ? ` on day ${b.dueDay}` : ', no day set'})`)
       .join(', ');
     return `Your monthly bills: ${list}.`;
   }
