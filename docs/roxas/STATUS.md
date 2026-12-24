@@ -1,7 +1,7 @@
 # Status: Pondo, data-loss and money bugs
 
 Updated: 2026-12-24 15:00
-Phase: Save a Copy on Android built, needs a new test build and a phone test before releasing 1.0.1
+Phase: new logo and download page added, one more test build and update test, then the final OK to release 1.0.1
 Branch: fix/safe-records, from main at 93bac13
 Last evaluated commit: 7308ab4
 
@@ -17,10 +17,18 @@ Tasks 01 to 06 and 10 to 13 are done and pushed on this branch. Task 14 (confirm
 ## Next step
 The user decided on 2026-12-24 to release web, Windows and Android together. The family has already uninstalled v1.0. The signing key is created and added to GitHub. Run the build on this branch, test both apps, get the user's approval, then merge to `main`. Checks for the notes are in task 09.
 
-After 1.0.1, decided by the user on 2026-12-24: fix the wording first (sentence case, plain chart names, one word per thing, readable dates), then plan a simpler Home. Findings are in `docs/look-and-feel-review.md`. Use `/roxas:plan` for both.
-
 ## Waiting on the user
-- Where did the file from Save a Copy appear on the brother's phone, and did Restore a Copy use that same file?
 - Install a newer signed build over the test app on a phone, to prove that updates keep the records.
 - After the fixes, a new final OK to merge into `main`.
-- Later: decide on Google's free limited account for developer verification.
+
+## Later
+- After 1.0.1 (decided 2026-12-24): fix the wording: sentence case, plain chart names, one word per thing, readable dates. Findings are in `docs/look-and-feel-review.md`. Use `/roxas:plan`. Include the text boxes labelled only by their hint text (8 reported by a code scan) and the missing keyboard outline at `src/index.css:278`.
+- After the wording: plan a simpler Home with `/roxas:plan`.
+- No date yet: decide on Google's free limited account for developer verification.
+
+## Lessons
+1. Fix the cause, not only the reported example, because two bugs came back.
+2. When you change how data is converted, check everything that depends on it, because this caused two import bugs.
+3. Test on the real host and a real phone early, because some faults appear only there.
+4. Review before asking for the final OK, because a release was started without a review.
+5. Do not skip a planned task because of one report, because Save a Copy on Android was wrongly thought to work.

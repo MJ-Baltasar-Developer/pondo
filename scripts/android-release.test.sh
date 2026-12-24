@@ -42,6 +42,12 @@ expect 'lets older phones save copies' 0 'can save copies' run allow-documents "
 echo '<manifest><application></application></manifest>' > "$dir/manifest.xml"
 expect 'stops when the manifest changed' 1 'Could not change' run allow-documents "$dir/manifest.xml"
 
+mkdir -p "$dir/res/mipmap-hdpi" "$dir/res/values"; touch "$dir/res/mipmap-hdpi/ic_launcher_foreground.png"
+echo '<color name="ic_launcher_background">#FFFFFF</color>' > "$dir/res/values/ic_launcher_background.xml"
+expect 'sets the icon' 0 'Icon set in 1' run set-icon "$dir/res"
+rm "$dir/res/values/ic_launcher_background.xml"
+expect 'stops when the icon files changed' 1 'Could not set the icon' run set-icon "$dir/res"
+
 export ANDROID_HOME="$dir/sdk"; tools="$ANDROID_HOME/build-tools/36.0.0"; mkdir -p "$tools"
 printf '#!/usr/bin/env bash\ncp "$4" "$5"\n' > "$tools/zipalign"
 cat > "$tools/apksigner" <<'TOOL'

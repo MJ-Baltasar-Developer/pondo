@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import pondoLogo from '../assets/pondo-logo.png';
+import pondoLogo from '../assets/pondo-logo.svg';
 import { IconArrowRight, IconBuckets, IconCalendar, IconCharts, IconCheck, IconSparkles } from './Icons';
 
 interface Props {

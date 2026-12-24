@@ -144,9 +144,7 @@ Date: 2026-12-24. Files from GitHub run 6, commit d1a7e0e. Reported by the user.
 | --- | --- | --- |
 | Test website: entries stay, Save a Copy, Start Fresh, Restore a Copy | The user | Passed |
 | Windows app: the same checks | The user | Passed |
-| Android app on a real phone: the test list the user sent | The user's brother | Passed |
-
-**Doubtful after evaluation:** saving on Android. The code has no way to save a file there, so ask where the file was found. See Chapter 5, Sprint 2.
+| Android app on a real phone: the test list the user sent | The user's brother | Reported as passed, but the phone still had v1.0, so this did not count |
 
 **Not tested:** installing a second signed Android build over this one, and restoring a copy made in v1.0 on a phone. The phone model and Android version were not noted.
 
@@ -171,7 +169,34 @@ Date: 2026-12-24.
 
 **Caught by the pretend phone:** for a moment while Pondo opened, its buttons worked before the records were there. A copy saved then was empty but reported as saved. v1.0 has this fault too. Pondo now shows nothing to tap until the records are open.
 
-**Not proven yet:** a real phone.
+### Phone test of task 07
+Date: 2026-12-24. The brother's phone, Android 16, with the APK from GitHub run 7, after uninstalling v1.0. Screenshots were seen for saving and for the file.
+
+| Check | Result |
+| --- | --- |
+| Installing over v1.0 | Refused, as expected: v1.0 has another key |
+| Entries stay after closing the app | Passed |
+| Save a Copy, and the file in Internal storage > Documents | Passed |
+| Start Fresh, then Restore a Copy from that file | Passed, but the file was hard to find |
+
+The phone's file picker opens on "Recent", and its "Documents" page did not show the file. A list of saved copies inside Pondo was offered. The user decided against it for 1.0.1.
+
+**Not proven yet:** installing a newer build over this one, and restoring a file after an uninstall.
+
+## New logo and download page
+Date: 2026-12-24. Asked for by the user before the release.
+
+- The logo is a flat capybara coin bank, used on the website, Android, Windows and in the app. The user chose it from three drafts.
+- `landing/index.html` is new. Its movement can be paused, and is off for people who ask for less motion.
+- `/download` in the web version now opens that page. The old page and its 3D library are gone.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| All tests | `npm test` | 407 of 407 pass |
+| Release scripts | `bash scripts/android-release.test.sh` | 19 of 19 pass |
+| The page at 360, 390, 768 and 1280 pixels, taps, pause and reduced motion | Chrome | 14 of 14 pass |
+
+**Not proven yet:** the new icon on a real phone.
 
 ## Small fixes
 None.

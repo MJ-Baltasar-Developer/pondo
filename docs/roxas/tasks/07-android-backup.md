@@ -1,7 +1,7 @@
 # 07: Save a Copy that works on Android
 
-Status: built, needs the phone test
-Blocked by: a phone
+Status: built and tested on a phone, except for restoring after an uninstall
+Blocked by: none
 
 Fault 8, first half.
 

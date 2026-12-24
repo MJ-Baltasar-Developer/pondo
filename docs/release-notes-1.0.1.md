@@ -23,7 +23,7 @@ This update protects your records and fixes wrong amounts.
 - **Start Fresh**, **Try Sample Data** and **Restore a Copy** ask first, and you can undo them.
 - If you delete an entry by mistake, you have 10 seconds to tap **Undo**.
 - If Pondo cannot read your records, it tells you and lets you try again. It never puts sample entries over them.
-- On Android, **Save a Copy** now puts the file in your phone's Documents folder and tells you its name, or says that it was not saved.
+- On Android, **Save a Copy** now puts the file in your phone's Documents folder and tells you its name, or says that it was not saved. To find it when you tap **Restore a Copy**, open the **☰** menu, choose your phone's storage, then **Documents**. The "Recent" page may not show it.
 - Pondo checks a saved copy before restoring it, so a damaged file cannot replace good records.
 
 **Safer bank and wallet imports**

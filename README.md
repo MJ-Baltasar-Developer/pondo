@@ -8,7 +8,7 @@
 3. Set **Build command:** `npm run build` and **Build output directory:** `dist` (`wrangler.jsonc` makes `/app` open the same page).
 
 ### Install as an App (Phone & PC)
-- **Android / Chrome / Edge (Phone or PC)**: Open the deployed URL and tap **Install Pondo** in the sidebar or browser address bar.
+- **Android / Chrome / Edge (Phone or PC)**: Open the deployed URL and use the browser's own **Install** button or menu item.
 - **iPhone / iPad (Safari)**: Open `/app`, tap **Share → Add to Home Screen**.
 - **Works 100% Offline**: Powered by IndexedDB + Service Worker with one-click `pondo-backup-YYYY-MM-DD.json` transfer between your phone and PC.
 

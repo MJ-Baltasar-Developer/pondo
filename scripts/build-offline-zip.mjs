@@ -11,12 +11,8 @@ const zipPath = path.join(landingDownloads, 'pondo-pc-offline.zip');
 fs.rmSync(outDir, { recursive: true, force: true });
 execSync('npx vite build --base=./ --outDir dist-offline', { stdio: 'inherit' });
 
-// 2. Copy Pondo logo into landing/ as well
+// 2. Make sure the folder for the zip exists
 fs.mkdirSync(landingDownloads, { recursive: true });
-const logoSrc = path.join(root, 'public', 'pondo-logo.png');
-if (fs.existsSync(logoSrc)) {
-  fs.copyFileSync(logoSrc, path.join(root, 'landing', 'pondo-logo.png'));
-}
 
 // 3. Add 1-click Windows launcher & plain-English offline guide inside the zip
 const batContent = `@echo off

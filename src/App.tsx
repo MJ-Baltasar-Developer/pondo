@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import pondoLogo from './assets/pondo-logo.png';
+import pondoLogo from './assets/pondo-logo.svg';
 import { ActivityPulseChart } from './components/ActivityPulseChart';
 import { BackupPicker } from './components/BackupPicker';
 import { CashflowCalendar } from './components/CashflowCalendar';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { CsvImportModal } from './components/CsvImportModal';
-import { LandingPage } from './components/LandingPage';
+import { DownloadPage } from './components/DownloadPage';
 import { TutorialOverlay } from './components/TutorialOverlay';
 import { UndoToast } from './components/UndoToast';
 import {
@@ -61,11 +61,6 @@ import type { DamagedValue, LedgerCopy, SaveBase, StoredLedgerState, UndoRecord 
 type ThemeMode = 'light' | 'dark';
 type StorageStatus = { kind: 'loading' } | { kind: 'ready' } | { kind: 'viewing-backup' } | StorageTrouble;
 type NavTab = 'overview' | 'calendar' | 'insights' | 'envelopes' | 'ledger' | 'helper';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
 
 const UNDO_LABELS: Record<string, string> = {
   'start-fresh': 'Undo Start Fresh',
@@ -225,8 +220,6 @@ export default function App() {
   const [newBucketEssential, setNewBucketEssential] = useState(false);
 
   // PWA Install prompt + Guided Tutorial state
-  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
-  const [installHelpPlatform, setInstallHelpPlatform] = useState<'phone' | 'desktop' | null>(null);
   const [showTutorial, setShowTutorial] = useState<boolean>(() => !hasCompletedTutorial() && getRouteMode() !== 'landing');
   const isInstalledApp = isStandaloneInstalledApp();
 
@@ -241,23 +234,15 @@ export default function App() {
 
   const amountRef = useRef<HTMLInputElement>(null);
 
-  // Sync browser back/forward for / vs /app vs /download + capture PWA install prompt
+  // Sync browser back/forward for / vs /app vs /download
   useEffect(() => {
     const onPop = () => setRouteMode(getRouteMode());
-    const onBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setInstallEvent(e as BeforeInstallPromptEvent);
-    };
     window.addEventListener('popstate', onPop);
-    window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    return () => {
-      window.removeEventListener('popstate', onPop);
-      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-    };
+    return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  function navigateTo(mode: 'desktop' | 'mobile' | 'landing') {
-    const nextPath = mode === 'mobile' ? '/app' : mode === 'landing' ? '/download' : '/';
+  function navigateTo(mode: 'desktop' | 'mobile') {
+    const nextPath = mode === 'mobile' ? '/app' : '/';
     window.history.pushState({}, '', nextPath);
     setRouteMode(mode);
     setQuickSheetOpen(false);
@@ -265,19 +250,6 @@ export default function App() {
 
   function toggleMobileAppRoute() {
     navigateTo(mobileAppRoute ? 'desktop' : 'mobile');
-  }
-
-  async function handleInstallPlatform(platform: 'phone' | 'desktop') {
-    if (installEvent) {
-      await installEvent.prompt();
-      const choice = await installEvent.userChoice;
-      if (choice.outcome === 'accepted') {
-        setInstallEvent(null);
-        showToast('Pondo installed on your device!');
-      }
-      return;
-    }
-    setInstallHelpPlatform(platform);
   }
 
   function handleCreateBucket(e: React.FormEvent) {
@@ -1282,69 +1254,7 @@ export default function App() {
     <UndoToast entryId={deleted?.tx.id ?? null} onUndo={handleUndoDelete} onClose={() => setDeleted(null)} />
   );
 
-  // LANDING / DOWNLOAD PAGE (/download or /landing)
-  if (routeMode === 'landing') {
-    return (
-      <>
-        <LandingPage
-          theme={theme}
-          onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-          onLaunchDesktop={() => navigateTo('desktop')}
-          onLaunchMobile={() => navigateTo('mobile')}
-          onInstallDesktop={() => void handleInstallPlatform('desktop')}
-          onInstallPhone={() => void handleInstallPlatform('phone')}
-        />
-        {installHelpPlatform && (
-          <div className="sheet-backdrop" onClick={() => setInstallHelpPlatform(null)}>
-            <div className="sheet-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Install Pondo">
-              <div className="sheet-head">
-                <div>
-                  <h3>
-                    {installHelpPlatform === 'phone'
-                      ? 'Download Pondo for Phone'
-                      : 'Download Pondo for Desktop'}
-                  </h3>
-                  <p className="card-sub">Works 100% offline — installs straight to your device</p>
-                </div>
-                <button type="button" className="btn-remove" onClick={() => setInstallHelpPlatform(null)}>&times;</button>
-              </div>
-              {installHelpPlatform === 'phone' ? (
-                <div className="install-steps">
-                  <p><strong>iPhone / iPad (Safari):</strong> Open <code>/app</code> in Safari, tap <strong>Share</strong> at the bottom, then tap <strong>Add to Home Screen</strong>.</p>
-                  <p><strong>Android (Chrome):</strong> Open <code>/app</code> in Chrome, tap the menu (&#8942;), then tap <strong>Install App</strong>.</p>
-                  <button
-                    type="button"
-                    className="btn-cta full"
-                    onClick={() => {
-                      setInstallHelpPlatform(null);
-                      navigateTo('mobile');
-                    }}
-                  >
-                    Open /app to Install on Phone
-                  </button>
-                </div>
-              ) : (
-                <div className="install-steps">
-                  <p><strong>Windows / Mac (Chrome or Edge):</strong> Open the Desktop app below, then click the <strong>Install icon</strong> in the right side of the browser address bar.</p>
-                  <button
-                    type="button"
-                    className="btn-cta full"
-                    onClick={() => {
-                      setInstallHelpPlatform(null);
-                      navigateTo('desktop');
-                    }}
-                  >
-                    Open Desktop App to Install
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-        {statusToast && <div className="toast-pill">{statusToast}</div>}
-      </>
-    );
-  }
+  if (routeMode === 'landing') return <DownloadPage />;
 
   // Nothing can be saved, added or removed before the records are here.
   if (storage.kind === 'loading') {

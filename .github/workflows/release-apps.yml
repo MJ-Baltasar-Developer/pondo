@@ -61,15 +61,8 @@ jobs:
       - run: npm run build:mobile-web
       - run: npx cap add android
       - run: npx cap sync android
-      - name: Copy Pondo capybara icon into Android mipmaps
-        run: |
-          for dir in android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi; do
-            if [ -d "$dir" ]; then
-              cp public/pondo-icon-192.png "$dir/ic_launcher.png"
-              cp public/pondo-icon-192.png "$dir/ic_launcher_round.png"
-              cp public/pondo-icon-192.png "$dir/ic_launcher_foreground.png"
-            fi
-          done
+      - name: Use the Pondo icon
+        run: bash scripts/android-release.sh set-icon android/app/src/main/res
       # The run number only goes up, and 100 leaves room below. Renaming this file restarts it: then raise the 100.
       - name: Set the version
         run: bash scripts/android-release.sh set-version android/app/build.gradle "$((GITHUB_RUN_NUMBER + 100))" "$(node -p "require('./package.json').version")"

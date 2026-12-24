@@ -17,7 +17,7 @@ import {
 } from './support/storageFakes';
 
 // The landing page draws on a canvas, which jsdom does not have.
-vi.mock('../src/components/LandingPage', () => ({ LandingPage: () => <p>Landing page</p> }));
+vi.mock('../src/components/DownloadPage', () => ({ DownloadPage: () => <p>Landing page</p> }));
 
 const PROBLEM = "We couldn't open your records";
 const persist = vi.fn(() => Promise.resolve(true));

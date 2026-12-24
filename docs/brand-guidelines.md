@@ -10,10 +10,10 @@
   - Say *"What You Have"*, *"Spending Buckets"*, *"Rainy-Day Battery"*, *"Save a Copy"*.
   - Avoid *"IEEE-754"*, *"IndexedDB Vault"*, *"Essential Burn Rate"*, *"JSON Schema"*.
 
-## 2. Mascot & Logo Usage (`public/pondo-logo.png`)
-- **Primary Mark:** Rounded-square emerald radial badge featuring the white-and-gold beveled **"P"**, swirling gold/mint banknotes, and the chill capybara mascot.
-- **Clear Space:** Maintain at least `25%` icon width clear padding; never distort aspect ratio or crop out the capybara.
-- **Minimum Sizes:** `28px` in mobile headers, `38px` in desktop rail, `192px` / `512px` for PWA manifests.
+## 2. Logo and mascot (`public/icon.svg`)
+- **Mark:** a capybara that is also an alkansya (coin bank), with a peso coin in the slot. Flat colours only: leaf `#0A5C36`, fur `#D08A54`, mango `#FFC52E`, ink `#0A2E1D`. No gradients, shadows or extra objects.
+- **Files:** `public/icon.svg` is the original. `public/pondo-logo.png`, `pondo-icon-192.png`, `pondo-icon-full.png` (phones that cut icons round) and `android-icon/foreground.png` are made from it.
+- **Download page:** `landing/index.html` uses the same colours, the Gabarito typeface, and movement that people can pause. The app itself keeps the colours below for now.
 
 ## 3. Core Color Palette (Synced to Three-Layer Tokens)
 - **Primary Brand Emerald:** `#059669` (Trust, Calm Growth, Mascot Anchor)

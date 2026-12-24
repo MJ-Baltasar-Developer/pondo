@@ -3,6 +3,7 @@
 #   check-key                   stop unless the permanent key is there, opens, and is the right one
 #   set-version <file> <n> <v>  put version code n and version name v in build.gradle
 #   allow-documents <file>      let Android 8 to 10 save copies in Documents; newer ones need nothing
+#   set-icon <res folder>      use Pondo's icon; Android draws the foreground on the background colour
 #   sign <unsigned> <signed>    sign the APK and check the certificate in the result
 # check-key and sign need ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_CERT_SHA256.
 set -euo pipefail
@@ -50,6 +51,21 @@ case "${1:-}" in
     [ "$(grep -c '_EXTERNAL_STORAGE" android:maxSdkVersion="29"' "$file")" = 2 ] &&
       [ "$(grep -c 'requestLegacyExternalStorage="true"' "$file")" = 1 ] || fail "Could not change $file."
     echo "Android 8 to 10 can save copies."
+    ;;
+  set-icon)
+    root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+    count=0
+    for dir in "$2"/mipmap-*dpi; do
+      [ -f "$dir/ic_launcher_foreground.png" ] || continue
+      cp "$root/public/pondo-icon-192.png" "$dir/ic_launcher.png"
+      cp "$root/public/pondo-icon-192.png" "$dir/ic_launcher_round.png"
+      cp "$root/android-icon/foreground.png" "$dir/ic_launcher_foreground.png"
+      count=$((count + 1))
+    done
+    colour="$2/values/ic_launcher_background.xml"
+    [ -f "$colour" ] && sed -i -E 's/(name="ic_launcher_background">)#[0-9A-Fa-f]+/\1#0A5C36/' "$colour"
+    [ "$count" -gt 0 ] && grep -q '#0A5C36' "$colour" || fail "Could not set the icon in $2."
+    echo "Icon set in $count sizes."
     ;;
   sign)
     open_key
