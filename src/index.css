@@ -1942,6 +1942,7 @@ kbd {
 }
 
 .coming-soon { display: grid; justify-items: center; gap: 12px; padding-block: 48px; text-align: center; }
+.coming-soon img { width: 52px; height: 52px; border-radius: 16px; box-shadow: 0 6px 16px rgba(5, 150, 105, 0.28); }
 
 /* Guided tour: everything is dimmed except the real button it talks about */
 .tour { position: fixed; inset: 0; z-index: 150; pointer-events: none; }

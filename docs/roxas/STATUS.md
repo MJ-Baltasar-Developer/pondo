@@ -26,7 +26,7 @@ Tasks 15 to 19 are done. Results are in `04-results.md`, Sprint 3. The review is
 Any push to `main` publishes again, so start new work on a new branch.
 
 ## Waiting on the user
-- Still to check after the release, because it was not reported as tested: 1.1.1 on an iPhone, and installed over 1.0.3 on an Android phone.
+- Still to check after the release, because it was not reported as tested: Pondo on an iPhone, and the Windows app. Installing over the old Android app works, as the user reported on 2026-12-25.
 - Optional: let one family member try the new Home without help.
 - Optional: what did the friend mean by "not widely acceptable in finance"?
 

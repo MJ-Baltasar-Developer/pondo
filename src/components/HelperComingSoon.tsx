@@ -4,7 +4,7 @@ import pondoLogo from '../assets/pondo-logo.svg';
 export function HelperComingSoon() {
   return (
     <section className="surface-card coming-soon">
-      <img src={pondoLogo} alt="" className="tutorial-mascot" />
+      <img src={pondoLogo} alt="" />
       <h2>Helper is coming soon</h2>
       <p className="viz-story">We are still working on it, so it is closed for now. To add something, use "Add entry".</p>
     </section>

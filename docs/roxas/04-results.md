@@ -395,6 +395,8 @@ Date: 2026-12-25. Tasks 33 to 38, on the branch `feat/currency-tour-log`.
 
 **Phone check:** on 2026-12-25 the user reported that the phone test passed, and gave the final OK for `main`. The phone model, and whether the installed Android app was part of it, were not noted.
 
+The user later reported, on 2026-12-25, that the Android app installed over the old one and works.
+
 **Not reported as tested:** the built Windows app and a screen reader.
 
 ## Small fixes
@@ -404,3 +406,4 @@ Date: 2026-12-25. Tasks 33 to 38, on the branch `feat/currency-tour-log`.
 - 2026-12-25: the README is rewritten for 1.1.0, with light and dark pictures of every page in `docs/screenshots/`. They use sample data.
 - 2026-12-25: Helper is closed and says "Helper is coming soon", as the user asked, because it needs more work. Its code and tests stay, in `LocalHelperView.tsx`. The tour now ends on History. Version 1.1.1.
 - 2026-12-25: the currency button moved from History to the top, beside Calendar, as the user asked, because it was too hidden. It shows the sign in use, such as ₱. 704 of 704 tests pass. Checked in Chrome from 320 to 1280 pixels with ₱, HK$ and AED. Prepared as 1.2.1 on the branch `feat/currency-in-header`, with all 25 pictures taken again. Not released, and not tried on a real phone.
+- 2026-12-25: the logo on the Helper page filled the whole card since 1.2.0, because the new tour removed a style the page shared. Fixed in 1.2.1. Found by comparing the new pictures with the old ones.
