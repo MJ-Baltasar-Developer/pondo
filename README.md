@@ -88,7 +88,7 @@ Set a limit for food, bills, fare or a bucket of your own, and see how much is l
 
 Search your entries, filter by account, and save or restore a copy. You can also bring in a CSV statement from GCash, Maya, BPI, BDO or another bank. Pondo asks when it is not sure about a file.
 
-**Another currency:** the Currency button changes every amount by today's rate, or by one you type. Choose from pesos, US, Singapore, Hong Kong, Australian or Canadian dollars, euros, pounds, yen, won, dirhams and riyals. Statements are read in pesos only.
+**Another currency:** the button with the currency sign at the top, such as ₱, changes every amount by today's rate, or by one you type. Choose from pesos, US, Singapore, Hong Kong, Australian or Canadian dollars, euros, pounds, yen, won, dirhams and riyals. Statements are read in pesos only.
 
 | Light | Dark |
 | :---: | :---: |

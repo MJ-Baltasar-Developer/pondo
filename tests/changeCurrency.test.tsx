@@ -152,3 +152,19 @@ it('two copies in different currencies say so', async () => {
   await open(null);
   expect(await screen.findByText(/1 entry in US dollar/)).toBeTruthy();
 });
+
+it('the button at the top shows the sign in use, on every page and in both views', async () => {
+  for (const path of ['/', '/app']) {
+    for (const tab of ['overview', 'ledger']) {
+      await writeMain(DOLLARS);
+      window.history.replaceState({}, '', `${path}?tour=0&tab=${tab}`);
+      render(<App />);
+      const button = await screen.findByRole('button', { name: 'Currency: US dollar' });
+      expect(button.textContent).toBe('$');
+      expect(button.closest('header')).toBeTruthy();
+      await userEvent.click(button);
+      expect(screen.getByRole('dialog', { name: 'Change currency' })).toBeTruthy();
+      cleanup();
+    }
+  }
+});

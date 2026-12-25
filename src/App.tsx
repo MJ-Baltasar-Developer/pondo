@@ -685,7 +685,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
   function handleChangeCurrency(next: StoredLedgerState) {
     replaceRecords('currency', next);
     setCurrencyFormOpen(false);
-    showToast(`Pondo now uses ${CURRENCIES[next.currency].name}. You can undo this.`);
+    showToast(`Pondo now uses ${CURRENCIES[next.currency].name}. You can undo this in History.`);
   }
 
   function handleClearAll() {
@@ -1133,9 +1133,6 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
                 <IconUpload size={14} /> Restore a copy
               </button>
               <BackupPicker inputRef={restorePickerRef} onPick={handleRestoreFile} />
-              <button type="button" className="pill-btn inline-icon-btn" onClick={() => setCurrencyFormOpen(true)}>
-                <IconCash size={14} /> Currency: {CURRENCIES[currency].name}
-              </button>
               <button type="button" className="pill-btn inline-icon-btn" onClick={() => setQuestion('sample-data')}>
                 <IconSparkles size={14} /> Try sample data
               </button>
@@ -1398,7 +1395,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
   ) : (
     <Sheet title="Statements are read in pesos" submitLabel="OK" error={null} onSubmit={() => setImportModalOpen(false)} onClose={() => setImportModalOpen(false)}>
       <p>
-        Pondo is set to {CURRENCIES[currency].name}, so it cannot import a statement now. Nothing was imported. To import one, change the currency to pesos first, with the Currency button in History.
+        Pondo is set to {CURRENCIES[currency].name}, so it cannot import a statement now. Nothing was imported. To import one, change the currency to pesos first, with the {CURRENCIES[currency].symbol.trim()} button at the top.
       </p>
     </Sheet>
   ));
@@ -1508,11 +1505,22 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
       <IconMoon size={16} />
     </button>
   );
+  const currencyButton = (
+    <button
+      type="button"
+      className={`header-btn header-currency ${CURRENCIES[currency].symbol.trim().length > 1 ? 'long' : ''}`}
+      aria-label={`Currency: ${CURRENCIES[currency].name}`}
+      title={`Currency: ${CURRENCIES[currency].name}`}
+      onClick={() => setCurrencyFormOpen(true)}
+    >
+      {CURRENCIES[currency].symbol.trim()}
+    </button>
+  );
   const calendarButton = (
     <button
       type="button"
       data-tour="open-calendar"
-      className={`header-cal ${activeTab === 'calendar' ? 'active' : ''}`}
+      className={`header-btn header-cal ${activeTab === 'calendar' ? 'active' : ''}`}
       aria-label="Calendar"
       aria-current={activeTab === 'calendar' ? 'page' : undefined}
       title="Calendar"
@@ -1576,6 +1584,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
                 Guided tour
               </button>
               {themeSwitch}
+              {currencyButton}
               {calendarButton}
             </div>
           </header>
@@ -1667,6 +1676,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
 
             <div className="topbar-controls">
               {themeSwitch}
+              {currencyButton}
               {calendarButton}
             </div>
           </header>

@@ -38,7 +38,7 @@ const STEPS: Step[] = [
   { part: 6, tab: 'insights', target: 'open-envelopes', tap: true, title: 'Set limits', body: 'Tap Buckets.' },
   { part: 6, tab: 'envelopes', target: 'buckets', title: 'Buckets', body: 'A bucket is a limit for one thing, such as food or bills. Tap a limit to change it. The bar shows how much is used.' },
   { part: 7, tab: 'envelopes', target: 'open-ledger', tap: true, title: 'Everything you added', body: 'Tap History.' },
-  { part: 7, tab: 'ledger', target: 'records', title: 'History', body: 'Every entry is on this page. Down here you can import a statement, change the currency, and save a copy. Save one now and then, so you do not lose your records.' },
+  { part: 7, tab: 'ledger', target: 'records', title: 'History', body: 'Every entry is on this page. Down here you can import a statement and save a copy. Save one now and then, so you do not lose your records.' },
   { part: 7, tab: 'overview', title: 'You are ready', body: 'Start with one account, or the last thing you paid. You can open this tour again with "Guided tour".' }
 ];
 

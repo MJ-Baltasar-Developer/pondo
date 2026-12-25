@@ -442,7 +442,7 @@ Status: approved by the user on 2026-12-25, including asking Frankfurter for the
 
 ## Rules: currency
 13. The whole app uses one currency. Choices: PHP, USD, EUR, JPY, GBP, SGD, HKD, AUD, CAD, AED, SAR and KRW. Yen and won have no decimals.
-14. **Currency** sits in History, with Save a copy and Start fresh, because it changes all records.
+14. **Currency** is a button at the top, beside Calendar, showing the sign in use. It was in History in 1.2.0; the user moved it on 2026-12-25 because it was too hidden.
 15. **The rate:** when a currency is picked, Pondo gets today's rate and shows it with its date, such as "1 USD = 64.157 PHP". The person can change it, for example to the rate their remittance center gave. Without internet, they type it.
 16. **Before anything changes,** Pondo shows "What you have" before and after, says that every amount will be converted, and asks. Undo works as for Restore a copy.
 17. **What is converted:** entries, bucket limits, bills and paydays, account amounts and moved money. All of them use the same one rate, also old entries. Otherwise the totals would not match the accounts.
