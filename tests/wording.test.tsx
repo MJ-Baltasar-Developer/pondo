@@ -35,7 +35,7 @@ const NAMES = new Set(
   ('Pondo GCash Maya MariBank BPI BDO Metrobank Cash Accounts CSV AI Home Calendar Charts Buckets History Helper Needs Meralco Grab Jollibee Rent ' +
     'Pets Travel Salary I OK AM PM Documents Date Description Debit Credit Amount Any N ' +
     'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec January February March April June July August September October November December ' +
-    'Sun Mon Tue Wed Thu Fri Sat').split(' ')
+    'Sun Mon Tue Wed Thu Fri Sat Philippine').split(' ')
 );
 // Saved records keep the names people gave them.
 const RECORDS = [
@@ -178,10 +178,16 @@ it('the questions read plainly', async () => {
 it('the guided tour reads plainly', async () => {
   const user = await open('/?tour=0&tab=overview');
   await user.click(button(/Guided tour/));
-  for (let step = 1; step <= 4; step++) {
-    check(`tour step ${step}`);
-    await user.click(button(step < 4 ? 'Next' : 'Start using Pondo'));
+  const tour = () => within(screen.getByRole('dialog', { name: 'Guided tour' }));
+  // Time runs fast, so that the tour does not wait long for them.
+  let now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => (now += 1000));
+  // Nothing has a size here, so no button is found and every step offers "Next". The steps themselves are in tour.test.tsx.
+  while (!tour().queryByRole('button', { name: 'Start using Pondo' })) {
+    check(`tour: ${tour().getByRole('heading').textContent}`);
+    await user.click(await tour().findByRole('button', { name: 'Next' }));
   }
+  check('tour: the end');
 });
 
 /** Helper is closed in the app for now, so it is opened directly. */
@@ -292,7 +298,7 @@ it('the messages about changes that were not saved read plainly', async () => {
 it('the pesos message reads plainly', async () => {
   await writeMain({ ...V1_RECORD, currency: 'JPY' });
   openOn();
-  await screen.findByText(/pesos only/);
+  await screen.findByText(/now shows these records in pesos/);
   check('pesos message');
 });
 

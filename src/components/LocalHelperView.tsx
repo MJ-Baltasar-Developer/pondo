@@ -154,7 +154,7 @@ export function LocalHelperView({
               <strong>{parsed.merchant}</strong>
               <span className={`mono ${parsed.type === 'income' ? 'txt-green' : 'txt-coral'}`}>
                 {parsed.type === 'income' ? '+' : '−'}
-                {formatMinorUnits(parsed.amountMinor)}
+                {formatMinorUnits(parsed.amountMinor, 'PHP')}
               </span>
             </div>
             <div className="tx-tags">

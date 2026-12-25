@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { accountLabel, isSameAccount } from '../domain/accounts';
 import { formatDay } from '../domain/dates';
-import { formatMinorUnits, parseToMinorUnits } from '../domain/money';
 import type { Envelope, ScheduledItem, Transaction, TransactionType } from '../domain/types';
 import { EnvelopeIcon, IconCalendar, IconCheck, IconClock, IconPlus, IconWallet } from './Icons';
+import { useMoney } from './money';
 
 interface Props {
   selectedMonth: string; // YYYY-MM
@@ -32,6 +32,7 @@ export function CashflowCalendar({
   onDeleteScheduled,
   onLogScheduledNow
 }: Props) {
+  const money = useMoney();
   const [yearStr, monthStr] = selectedMonth.split('-');
   const year = Number(yearStr);
   const monthIdx = Number(monthStr) - 1; // 0-based
@@ -87,7 +88,7 @@ export function CashflowCalendar({
     e.preventDefault();
     setSchedError(null);
     try {
-      const minor = parseToMinorUnits(schedAmount);
+      const minor = money.read(schedAmount);
       if (minor <= 0) {
         setSchedError('Enter an amount greater than zero.');
         return;
@@ -143,7 +144,7 @@ export function CashflowCalendar({
           ))}
         </div>
 
-        <div className="cal-grid">
+        <div className="cal-grid" data-tour="calendar">
           {cells.map((day, idx) => {
             if (day === null) return <div key={`empty-${idx}`} className="cal-cell empty" />;
             const txs = monthTxsByDay.get(day) ?? [];
@@ -228,7 +229,7 @@ export function CashflowCalendar({
                 <input
                   type="text"
                   inputMode="decimal"
-                  placeholder="₱0.00"
+                  placeholder={money.zero}
                   value={schedAmount}
                   onChange={(e) => setSchedAmount(e.target.value)}
                   className="input-pill amt-input"
@@ -292,7 +293,7 @@ export function CashflowCalendar({
                   </div>
                   <div className="tx-right">
                     <span className={`tx-amount mono ${item.type === 'income' ? 'txt-green' : 'txt-amber'}`}>
-                      {formatMinorUnits(item.amountMinor)}
+                      {money.show(item.amountMinor)}
                     </span>
                     <button
                       type="button"
@@ -340,7 +341,7 @@ export function CashflowCalendar({
                   </div>
                   <span className={`tx-amount mono ${tx.type === 'income' ? 'txt-green' : 'txt-coral'}`}>
                     {tx.type === 'income' ? '+' : '−'}
-                    {formatMinorUnits(tx.amountMinor)}
+                    {money.show(tx.amountMinor)}
                   </span>
                 </div>
               ))}

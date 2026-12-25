@@ -1,14 +1,31 @@
 import type { CurrencyCode } from './types';
 
 interface CurrencyMeta {
+  name: string;
   symbol: string;
   decimals: number;
-  locale: string;
 }
 
+/** In the order of the list people choose from. */
 export const CURRENCIES: Record<CurrencyCode, CurrencyMeta> = {
-  PHP: { symbol: '₱', decimals: 2, locale: 'en-PH' }
+  PHP: { name: 'Philippine peso', symbol: '₱', decimals: 2 },
+  USD: { name: 'US dollar', symbol: '$', decimals: 2 },
+  EUR: { name: 'Euro', symbol: '€', decimals: 2 },
+  JPY: { name: 'Japanese yen', symbol: '¥', decimals: 0 },
+  GBP: { name: 'British pound', symbol: '£', decimals: 2 },
+  SGD: { name: 'Singapore dollar', symbol: 'S$', decimals: 2 },
+  HKD: { name: 'Hong Kong dollar', symbol: 'HK$', decimals: 2 },
+  AUD: { name: 'Australian dollar', symbol: 'A$', decimals: 2 },
+  CAD: { name: 'Canadian dollar', symbol: 'C$', decimals: 2 },
+  AED: { name: 'UAE dirham', symbol: 'AED\u00a0', decimals: 2 },
+  SAR: { name: 'Saudi riyal', symbol: 'SAR\u00a0', decimals: 2 },
+  KRW: { name: 'South Korean won', symbol: '₩', decimals: 0 }
 };
+
+export const CURRENCY_CODES = Object.keys(CURRENCIES) as CurrencyCode[];
+
+export const isCurrency = (value: unknown): value is CurrencyCode =>
+  typeof value === 'string' && Object.hasOwn(CURRENCIES, value);
 
 // What marks an amount as something other than pesos.
 export const OTHER_CURRENCY_SIGN = /[$€¥£₩₫฿₹]/;
@@ -17,16 +34,31 @@ export const OTHER_CURRENCIES = [
   'thb', 'myr', 'idr', 'vnd', 'inr', 'aed', 'sar', 'qar', 'kwd', 'dollar', 'dollars', 'euro', 'euros', 'yen'
 ];
 
+/** The amount without the currency's own sign, before or after it: "S$ 5" and "5$" are both 5 when Pondo is set to Singapore dollars. */
+function withoutSign(input: string, currency: CurrencyCode): string {
+  const symbol = CURRENCIES[currency].symbol.trim();
+  let text = input.replace(/\s/g, '');
+  const sign = /^[+-]/.exec(text)?.[0] ?? '';
+  text = text.slice(sign.length);
+  const signs = [symbol, currency, ...(currency === 'USD' ? ['US$'] : []), ...(symbol.endsWith('$') ? ['$'] : [])];
+  const upper = text.toUpperCase();
+  const before = signs.find((own) => upper.startsWith(own));
+  const after = before ? undefined : signs.find((own) => upper.endsWith(own));
+  if (before) text = text.slice(before.length);
+  if (after) text = text.slice(0, -after.length);
+  return sign + text;
+}
+
 /**
  * Parses a human-entered monetary string (e.g. "1,250.50", "₱ 89.95", "450")
  * into exact signed integer minor units WITHOUT using floating-point multiplication.
  */
-export function parseToMinorUnits(input: string, currency: CurrencyCode = 'PHP'): number {
-  const { decimals } = CURRENCIES[currency];
-  if (OTHER_CURRENCY_SIGN.test(input)) {
-    throw new Error(`Pondo uses pesos only. Type the amount without another currency's sign: "${input}"`);
+export function parseToMinorUnits(input: string, currency: CurrencyCode): number {
+  const { decimals, name } = CURRENCIES[currency];
+  const cleaned = withoutSign(input, currency);
+  if (OTHER_CURRENCY_SIGN.test(cleaned) || cleaned.includes('₱')) {
+    throw new Error(`Pondo is set to ${currency === 'PHP' ? 'pesos' : name}. Type the amount without another currency's sign: "${input}"`);
   }
-  const cleaned = input.replace(/[₱\s]/g, '');
   if (!cleaned) {
     throw new Error('Amount cannot be empty');
   }
@@ -34,17 +66,23 @@ export function parseToMinorUnits(input: string, currency: CurrencyCode = 'PHP')
   // Commas only between groups of three, so that "12,50" is not read as 1,250.
   const match = cleaned.match(/^([+-]?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d*))?$/);
   if (!match) {
-    throw new Error(`We can't read "${input}" as an amount. Use a period for centavos, like 12.50.`);
+    throw new Error(
+      `We can't read "${input}" as an amount. ${decimals ? 'Use a period for centavos or cents, like 12.50.' : 'Use a whole number, like 1250.'}`
+    );
   }
 
   const sign = match[1] === '-' ? -1 : 1;
   const wholePart = match[2].replace(/,/g, '');
   const fracRaw = match[3] ?? '';
+  // Also refuses 10.000, which many people write for ten thousand.
+  if (!decimals && !/^0{0,2}$/.test(fracRaw)) {
+    throw new Error(`${name} has no cents. Use a whole number, like 1250.`);
+  }
 
   // Pad or round half-up purely on integer digits
   const padded = fracRaw.padEnd(decimals + 1, '0');
-  const keptFrac = Number.parseInt(padded.slice(0, decimals), 10);
-  const roundUp = Number.parseInt(padded[decimals], 10) >= 5 ? 1 : 0;
+  const keptFrac = Number(padded.slice(0, decimals));
+  const roundUp = Number(padded[decimals]) >= 5 ? 1 : 0;
   const scale = 10 ** decimals;
   const totalMinor = Number.parseInt(wholePart, 10) * scale + keptFrac + roundUp;
 
@@ -58,8 +96,8 @@ export function parseToMinorUnits(input: string, currency: CurrencyCode = 'PHP')
  * Minor units as plain text for an edit box: 1000000 is "10000", 1050 is "10.50".
  * `parseToMinorUnits` reads it back as the same number.
  */
-export function formatForInput(amountMinor: number): string {
-  const { decimals } = CURRENCIES.PHP;
+export function formatForInput(amountMinor: number, currency: CurrencyCode): string {
+  const { decimals } = CURRENCIES[currency];
   const abs = Math.abs(amountMinor);
   const scale = 10 ** decimals;
   const frac = abs % scale;
@@ -72,7 +110,7 @@ export function formatForInput(amountMinor: number): string {
  */
 export function formatMinorUnits(
   amountMinor: number,
-  currency: CurrencyCode = 'PHP',
+  currency: CurrencyCode,
   options: { showSign?: boolean } = {}
 ): string {
   if (!Number.isInteger(amountMinor)) {
@@ -85,9 +123,8 @@ export function formatMinorUnits(
   const sign = isNegative ? '-' : options.showSign && amountMinor > 0 ? '+' : '';
 
   const scale = 10 ** decimals;
-  const whole = Math.floor(abs / scale);
-  const frac = String(abs % scale).padStart(decimals, '0');
-  return `${sign}${symbol}${whole.toLocaleString('en-US')}.${frac}`;
+  const whole = Math.floor(abs / scale).toLocaleString('en-US');
+  return `${sign}${symbol}${whole}${decimals ? `.${String(abs % scale).padStart(decimals, '0')}` : ''}`;
 }
 
 /**

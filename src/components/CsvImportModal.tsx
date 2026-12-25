@@ -26,6 +26,7 @@ const PRESETS: { id: CsvPreset; label: string }[] = [
   { id: 'generic', label: 'Any CSV' }
 ];
 
+/** Statements are read in pesos. In another currency, App explains that instead of opening this. */
 export function CsvImportModal({ currency, existingTransactions, accounts, accountNames, onImport, onClose }: Props) {
   const [preset, setPreset] = useState<CsvPreset>('auto');
   const [csvText, setCsvText] = useState('');

@@ -28,8 +28,8 @@ describe('Sprint 1 Invariant H1 — Exact Integer Minor-Unit Money Math', () => 
   });
 
   it('rejects malformed amounts and non-integer minor units', () => {
-    expect(() => parseToMinorUnits('')).toThrow();
-    expect(() => parseToMinorUnits('abc')).toThrow();
+    expect(() => parseToMinorUnits('', 'PHP')).toThrow();
+    expect(() => parseToMinorUnits('abc', 'PHP')).toThrow();
     expect(() => formatMinorUnits(12.34, 'PHP')).toThrow();
   });
 });

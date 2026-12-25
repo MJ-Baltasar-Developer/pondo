@@ -80,7 +80,7 @@ describe('a bad backup', () => {
   it.each([
     ['not JSON', '{oops', /not a Pondo backup/],
     ['another kind of file', [1, 2], /not a Pondo backup/],
-    ['another version', { ...GOOD, schemaVersion: 2 }, /not a Pondo backup/],
+    ['another version', { ...GOOD, schemaVersion: 3 }, /not a Pondo backup/],
     ['an unknown currency', { ...GOOD, currency: 'BTC' }, /currency/],
     ['no entries list', { ...GOOD, transactions: undefined }, /entries is missing/],
     ['no buckets list', { ...GOOD, envelopes: undefined }, /buckets is missing/],

@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useState } from 'react';
 import { accountLabel, accountName, accountTotals, amountToday, isSameAccount, MAX_ACCOUNT_MINOR } from '../domain/accounts';
 import { DEFAULT_ACCOUNTS } from '../domain/defaults';
-import { formatForInput, formatMinorUnits, parseToMinorUnits } from '../domain/money';
 import type { Account, Transaction, Transfer } from '../domain/types';
+import { useMoney } from './money';
+import { Sheet } from './Sheet';
 
 export type AccountForm = { kind: 'add' } | { kind: 'update'; id: string } | { kind: 'move'; fromId?: string };
 
@@ -22,10 +23,10 @@ interface Props {
 const OTHER = 'Other name';
 
 /** An amount from a box, or the reason it cannot be used. */
-function readAmount(text: string): number | string {
+function readAmount(text: string, money: ReturnType<typeof useMoney>): number | string {
   if (!text.trim()) return 'Enter an amount.';
   try {
-    const minor = parseToMinorUnits(text);
+    const minor = money.read(text);
     if (minor < 0) return 'The amount cannot be below zero.';
     return minor > MAX_ACCOUNT_MINOR ? 'That amount is too large.' : minor;
   } catch (err) {
@@ -42,6 +43,7 @@ export function AccountForms(props: Props) {
 }
 
 function AddForm(props: Props) {
+  const money = useMoney();
   const { accounts, transactions, today, onAdd, onClose } = props;
   const [picked, setPicked] = useState('');
   const [typed, setTyped] = useState('');
@@ -49,7 +51,7 @@ function AddForm(props: Props) {
   const [error, setError] = useState<string | null>(null);
   const isAdded = (name: string) => accounts.some((a) => isSameAccount(a.name, name));
   const name = picked === OTHER ? accountName(typed) : picked;
-  const minor = readAmount(amount);
+  const minor = readAmount(amount, money);
 
   function handleSubmit() {
     if (!name) return setError(picked === OTHER ? 'Enter a name.' : 'Choose an account.');
@@ -82,11 +84,12 @@ function AddForm(props: Props) {
 }
 
 function UpdateForm(props: Props & { account: Account }) {
+  const money = useMoney();
   const { account, accounts, transactions, transfers, today, onUpdate, onRemove, onClose } = props;
   const now = amountToday(account, transactions, transfers, today);
-  const [amount, setAmount] = useState(now < 0 ? '' : formatForInput(now));
+  const [amount, setAmount] = useState(now < 0 ? '' : money.forBox(now));
   const [error, setError] = useState<string | null>(null);
-  const minor = readAmount(amount);
+  const minor = readAmount(amount, money);
 
   function handleSubmit() {
     if (typeof minor === 'string') return setError(minor);
@@ -119,13 +122,14 @@ function UpdateForm(props: Props & { account: Account }) {
 }
 
 function MoveForm({ accounts, today, fromId, onMove, onClose }: Props & { fromId?: string }) {
+  const money = useMoney();
   const [from, setFrom] = useState(fromId ?? accounts[0]?.id ?? '');
   const [to, setTo] = useState(accounts.find((a) => a.id !== from)?.id ?? '');
   const [amount, setAmount] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   function handleSubmit() {
-    const minor = readAmount(amount);
+    const minor = readAmount(amount, money);
     if (from === to) return setError('Choose two different accounts.');
     if (typeof minor === 'string') return setError(minor);
     if (minor === 0) return setError('Enter an amount greater than zero.');
@@ -158,6 +162,7 @@ function newAmount(account: Pick<Account, 'id' | 'name'>, amountMinor: number, t
 }
 
 function AmountBox({ label, value, onChange }: { label: string; value: string; onChange: (text: string) => void }) {
+  const money = useMoney();
   return (
     <label className="field">
       <span>{label}</span>
@@ -165,7 +170,7 @@ function AmountBox({ label, value, onChange }: { label: string; value: string; o
         type="text"
         inputMode="decimal"
         autoComplete="off"
-        placeholder="₱0.00"
+        placeholder={money.zero}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="input-pill amt-input lg"
@@ -179,74 +184,16 @@ function TotalNote({ accounts, next, account, transactions, transfers, today }: 
   next: readonly Account[];
   account: string;
 }) {
+  const money = useMoney();
   const before = accountTotals(transactions, accounts, transfers).totalMinor;
   const after = accountTotals(transactions, next, transfers).totalMinor;
   const later = accountTotals(transactions.filter((t) => t.date > today && isSameAccount(t.account, account))).totalMinor;
   return (
     <p className="acct-note">
       {before === after
-        ? `"What you have" stays ${formatMinorUnits(after)}.`
-        : `"What you have" changes from ${formatMinorUnits(before)} to ${formatMinorUnits(after)}.`}
-      {later !== 0 && ` That counts ${formatMinorUnits(later, 'PHP', { showSign: true })} from entries dated after today.`}
+        ? `"What you have" stays ${money.show(after)}.`
+        : `"What you have" changes from ${money.show(before)} to ${money.show(after)}.`}
+      {later !== 0 && ` That counts ${money.show(later, { showSign: true })} from entries dated after today.`}
     </p>
-  );
-}
-
-function Sheet({ title, submitLabel, error, onSubmit, onClose, children }: {
-  title: string;
-  submitLabel: string;
-  error: string | null;
-  onSubmit: () => void;
-  onClose: () => void;
-  children: React.ReactNode;
-}) {
-  const titleId = useId();
-  const cardRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    cardRef.current?.querySelector<HTMLElement>('.acct-options button, input, select')?.focus();
-    // Capture phase, so that no app shortcut (such as "N") acts behind the form.
-    const onKeyDown = (e: KeyboardEvent) => {
-      e.stopPropagation();
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      } else if (e.key === 'Tab') {
-        const stops = [...cardRef.current!.querySelectorAll<HTMLElement>('button, input, select')];
-        const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
-        if (document.activeElement !== edge && cardRef.current!.contains(document.activeElement)) return;
-        e.preventDefault();
-        (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown, true);
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, []);
-
-  return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div ref={cardRef} className="sheet-card" role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-head">
-          <h3 id={titleId}>{title}</h3>
-          <button type="button" className="btn-remove" aria-label="Close" onClick={onClose}>&times;</button>
-        </div>
-        <form
-          className="sheet-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            onSubmit();
-          }}
-        >
-          {children}
-          {error && <p className="error-banner" role="alert">{error}</p>}
-          <button type="submit" className="btn-cta full">{submitLabel}</button>
-        </form>
-      </div>
-    </div>
   );
 }

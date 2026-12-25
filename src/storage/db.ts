@@ -1,3 +1,4 @@
+import { isCurrency } from '../domain/money';
 import { isKnownCurrency } from '../domain/pesos';
 import type { Account, CurrencyCode, Envelope, LedgerSnapshot, ScheduledItem, Transaction, Transfer } from '../domain/types';
 
@@ -11,7 +12,8 @@ const DAMAGED_KEY = 'damaged';
 const LS_DAMAGED_KEY = 'localledger-fallback-v1-damaged';
 
 export interface StoredLedgerState {
-  schemaVersion: 1;
+  /** 2 when the currency is not pesos. In version 1, another currency is only a label from v1.0. */
+  schemaVersion: 1 | 2;
   currency: CurrencyCode;
   envelopes: Envelope[];
   transactions: Transaction[];
@@ -125,11 +127,11 @@ function isObject(value: unknown): value is Record<string, unknown> {
 const isAmount = (value: unknown) => Number.isSafeInteger(value);
 
 /** Only what the screens cannot work without. */
-function isShowableEntry(t: unknown): boolean {
+function isShowableEntry(t: unknown, oldYen: boolean): boolean {
   return (
     isObject(t) &&
-    // Yen amounts are multiplied by 100 after loading.
-    isAmount(t.currency === 'JPY' ? (t.amountMinor as number) * 100 : t.amountMinor) &&
+    // Yen amounts from v1.0 are multiplied by 100 after loading.
+    isAmount(oldYen && t.currency === 'JPY' ? (t.amountMinor as number) * 100 : t.amountMinor) &&
     typeof t.date === 'string' &&
     typeof t.merchant === 'string' &&
     typeof t.account === 'string' &&
@@ -158,13 +160,14 @@ const isListOf = (value: unknown, accepts: (item: unknown) => boolean) =>
 function isStoredRecord(value: unknown): value is StoredRecord {
   return (
     isObject(value) &&
-    value.schemaVersion === 1 &&
     // Old records may name another currency; `toPesos` deals with that after loading.
-    isKnownCurrency(value.currency) &&
+    (value.schemaVersion === 1
+      ? isKnownCurrency(value.currency)
+      : value.schemaVersion === 2 && isCurrency(value.currency) && value.currency !== 'PHP') &&
     Array.isArray(value.envelopes) &&
     value.envelopes.every((e) => isObject(e) && isAmount(e.monthlyLimitMinor)) &&
     Array.isArray(value.transactions) &&
-    value.transactions.every(isShowableEntry) &&
+    value.transactions.every((t) => isShowableEntry(t, value.schemaVersion === 1)) &&
     (value.scheduledItems === undefined ||
       (Array.isArray(value.scheduledItems) && value.scheduledItems.every((s) => isObject(s) && isAmount(s.amountMinor)))) &&
     isListOf(value.accounts, isShowableAccount) &&
@@ -542,7 +545,7 @@ export function createLedgerSaver(start: SaveBase, onResult: (result: SaveResult
 
 export function buildSnapshot(state: StoredLedgerState): LedgerSnapshot {
   return {
-    schemaVersion: 1,
+    schemaVersion: state.schemaVersion,
     exportedAt: new Date().toISOString(),
     currency: state.currency,
     envelopes: state.envelopes,

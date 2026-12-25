@@ -395,3 +395,117 @@ Connecting to banks, credit cards and loans, interest, several accounts at one b
 | 30 | Calendar icon and five-item menu | 26 |
 | 31 | Opening animation | 26 |
 | 32 | Whole check, tour, pictures and release text. Suggested version: 1.1.0. | 27 to 31 |
+
+# Part 5: Hands-on tour, download page guide and log, and currency (planned 2026-12-25)
+
+Status: approved by the user on 2026-12-25, including asking Frankfurter for the rate. Version: 1.2.0. The user already chose: amounts are converted by the rate, 12 currencies, a spotlight tour where people tap the real buttons, and a page guide for installing and first steps.
+
+## Problem and goal
+- The tour is four cards of text. It does not show where anything is.
+- The download page does not teach how to use Pondo, and "See what's new" leaves for GitHub, which shows only the latest update.
+- Pondo has only pesos. This replaces "pesos only" from Part 1. Version 1.0 changed only the sign, which gave wrong amounts, so this time amounts are really converted.
+
+| Goal | Measure |
+| --- | --- |
+| People find the main buttons | The tour points at the real button for every main page, and people tap it themselves |
+| The page always tells what changed | The tests fail if the version being released has no entry in the log |
+| Amounts stay right after a change | Every amount equals the old one times the rate, rounded once. Changing back gives the exact old amounts. |
+| Nothing changes by itself | People who stay on pesos see the same amounts, and their records are not rewritten |
+
+## Rules: tour
+1. The screen dims except for one real button or area. A short note beside it says what it is and what it is for. Where there is a button, the person taps it to go on. Where there is only something to read, the note has "Next".
+2. The steps:
+
+| Step | Points at | Says |
+| --- | --- | --- |
+| 1 | "What you have" on Home | All your money, and how to turn the cards |
+| 2 | Add account | Where you put GCash, bank and cash |
+| 3 | + or Add entry | Opens the form: Money in, Money out, amount, bucket and account |
+| 4 | Calendar | Bills and paydays, and "Add to history" |
+| 5 | Charts | Where the money went |
+| 6 | Buckets | A limit for food, bills or fare, and what is left |
+| 7 | History | All entries, statement import, and Save a copy |
+| End | No button | Done, and where to find the tour again |
+
+3. The tour never saves anything. Forms it opens are closed again, and "Save" cannot be tapped.
+4. "Skip", "Back" and the Escape key work at every step. It ends on Home, as now.
+5. It points at the button that is visible on that screen size. If a button cannot be found, the note shows in the middle with "Next", so nobody gets stuck.
+6. It works with a keyboard and a screen reader, and does not slide when the device is set to reduce motion.
+7. It opens by itself only for new people, as now. Others can use "Guided tour". Helper is not in it while it is closed.
+
+## Rules: download page
+8. **How to use Pondo** is a new section with two parts. *Install it* has numbered steps for Android, Windows and iPhone, including the warnings people will see. *First steps* shows how to add an account, an entry and a bill, set a limit, and save a copy, with new pictures of the real app using sample records.
+9. **What's new** shows the latest version, its date and what it adds, in plain words. Below it, **Earlier updates** lists 1.1.1, 1.1.0, 1.0.3, 1.0.2, 1.0.1 and 1.0, each opening with a tap. "See what's new" goes there instead of GitHub.
+10. Every release needs an entry. A test compares the version in `package.json` with the newest entry on the page, the version written on it, and the release name and notes in `release-apps.yml`.
+11. "Read this before you update" points to the 1.0.1 notes. Today it opens the latest release, which no longer has that warning in full.
+12. The page keeps its look, and works on phones and without JavaScript.
+
+## Rules: currency
+13. The whole app uses one currency. Choices: PHP, USD, EUR, JPY, GBP, SGD, HKD, AUD, CAD, AED, SAR and KRW. Yen and won have no decimals.
+14. **Currency** sits in History, with Save a copy and Start fresh, because it changes all records.
+15. **The rate:** when a currency is picked, Pondo gets today's rate and shows it with its date, such as "1 USD = 64.157 PHP". The person can change it, for example to the rate their remittance center gave. Without internet, they type it.
+16. **Before anything changes,** Pondo shows "What you have" before and after, says that every amount will be converted, and asks. Undo works as for Restore a copy.
+17. **What is converted:** entries, bucket limits, bills and paydays, account amounts and moved money. All of them use the same one rate, also old entries. Otherwise the totals would not match the accounts.
+18. **Changing back** to the currency an amount was typed in brings back exactly that amount, not a second conversion. Each converted amount remembers its original until the person edits it. Amounts added in between are converted by the rate.
+19. Each amount is rounded on its own, so a total can differ by a few cents from the old total times the rate. Very small amounts can become zero in dollars.
+20. The sign shows which dollar it is: $ for US, S$, HK$, A$ and C$. Dirham and riyal show as AED and SAR.
+21. **Statement import reads pesos only,** as now. In another currency it says so and imports nothing, so pesos are never read as dollars.
+22. **Try sample data** goes back to pesos, and its question says so. **Start fresh** keeps the currency.
+23. **Privacy:** Pondo asks for a rate only when someone changes the currency. It sends the two currency codes, never amounts, names or entries. The app says so in the form. The download page also names the typeface from Google, which Pondo already used.
+
+## Data
+| What | Change |
+| --- | --- |
+| Pesos | Stored as today, `schemaVersion` 1 |
+| Another currency | `schemaVersion` 2 and the currency code. An older Pondo refuses such records or copies instead of showing dollars as pesos. |
+| `original` on a converted amount | The typed amount, its currency, and what it was converted to. If the amount is no longer that, it was edited, and the original is ignored. |
+
+Version 1 records that name another currency come from 1.0 and still follow the old peso rules. So version 2 is also how Pondo tells old labels from real conversions. Saving, the fallback copy, Undo, Save a copy and Restore a copy must all carry both.
+
+## Architecture
+| Part | Job |
+| --- | --- |
+| `src/domain/money.ts`, `types.ts` | The 12 currencies. Showing an amount must name its currency, so the type check finds every place that still assumes pesos. |
+| `src/domain/convert.ts` (new) | Converts all records with whole-number arithmetic, and restores originals. No screen code. |
+| `src/domain/rates.ts` (new) | Asks Frankfurter, checks the answer, gives up after a few seconds |
+| `src/storage/db.ts`, `backup.ts`, `pesos.ts` | Read and check version 2 |
+| `src/components/CurrencyForm.tsx` (new) | Choice, rate and the before and after |
+| `src/components/TutorialOverlay.tsx` | Rebuilt as the spotlight, with the steps as a list |
+| `landing/index.html`, `landing/shots/` | Guide, log and new pictures. No new tool or package. |
+
+## How we test it
+| Test point | What it catches | What it misses |
+| --- | --- | --- |
+| Conversion for all 12 currencies, there and back | Wrong decimals, drift, lost lists | |
+| Records and copies from 1.0 and 1.1.1 | Old records changed or misread | |
+| Rate service slow, offline or giving nonsense | A wrong or endless rate | A rate that is wrong but believable, which is why it is shown first |
+| Every tour step on phone and computer | A step pointing at nothing, something saved | Whether people understand it |
+| Log against version | A release without an entry | Whether the text is good |
+| Real browser at 320 to 1280 pixels, light, dark and reduced motion | Notes covering the button, long amounts such as won | Real phones |
+| Real phone, installed over 1.1.1 | Records kept, rate works in the Android app | Other phones |
+
+## Decisions
+| Decision | Why | What would change our mind |
+| --- | --- | --- |
+| Get the rate online, but let people change it | Nobody knows the rate by heart, and Pondo must still work offline | The user wants no internet use at all |
+| Frankfurter | No key, all 12 currencies, usable from a browser (Chapter 2, Part 4) | It closes or changes its terms |
+| Today's rate for old entries too | Totals, charts and accounts keep matching | People want the rate of each day |
+| Write the log by hand, checked by a test | The page has no build step, and release notes are too long to copy | The log gets long |
+
+## Risks and unknowns
+- **Riskiest:** currency touches every amount and every saved copy. It gets its own review before the release.
+- The tour depends on where buttons are. The tests for each step catch a button that moves.
+- A copy saved in another currency cannot be opened in 1.1.1 or older. Other devices must be updated first, and the notes say so.
+
+## Out of scope
+A currency for each account, rates that update by themselves, importing statements in other currencies, showing two currencies side by side, translating Pondo, and opening Helper.
+
+## Sprint plan
+| Task | Result | Blocked by |
+| --- | --- | --- |
+| 33 | Download page: guide, log and the check for every release | none |
+| 34 | Spotlight tour | none |
+| 35 | Conversion and the 12 currencies, without screens | none |
+| 36 | Saving, Undo, copy and restore carry them | 35 |
+| 37 | Currency screen, rate, and every amount and text in the app | 36 |
+| 38 | Pictures, release text, independent review and phone test | 33 to 37 |

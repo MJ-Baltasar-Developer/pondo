@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { formatMinorUnits } from '../domain/money';
 import { IconSliders } from './Icons';
+import { useMoney } from './money';
 
 interface Props {
   hasEntries: boolean;
@@ -14,6 +14,7 @@ interface Props {
  * try spending less.
  */
 export function RunwayGauge({ hasEntries, runwayMonths, netBalanceMinor, essentialBurnMinor }: Props) {
+  const money = useMoney();
   const [cutPct, setCutPct] = useState(0);
 
   const adjustedBurn =
@@ -78,7 +79,7 @@ export function RunwayGauge({ hasEntries, runwayMonths, netBalanceMinor, essenti
           {effectiveRunway !== null && <>{effectiveRunway.toFixed(1)}<span>months</span></>}
         </div>
         <div className="runway-burn">
-          Needs per month: <strong>{formatMinorUnits(adjustedBurn || essentialBurnMinor)}</strong>
+          Needs per month: <strong>{money.show(adjustedBurn || essentialBurnMinor)}</strong>
         </div>
       </div>
 

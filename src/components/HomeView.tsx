@@ -2,13 +2,13 @@ import { useMemo } from 'react';
 import pondoLogo from '../assets/pondo-logo.svg';
 import { accountLabel, accountMonth, type AccountTotals } from '../domain/accounts';
 import { addDays, formatDay, formatMonth, formatShortDay } from '../domain/dates';
-import { formatMinorUnits } from '../domain/money';
 import type { Account, LedgerSummary, ScheduledItem, Transaction, TransactionType, Transfer } from '../domain/types';
 import { comingUp } from '../domain/upcoming';
 import { AccountCards, type AccountCard } from './AccountCards';
 import type { AccountForm } from './AccountForms';
 import { AccountTile, accountColor } from './AccountTile';
 import { EnvelopeIcon, IconArrowRight, IconClock, IconPlus, IconWallet } from './Icons';
+import { useMoney } from './money';
 
 interface Props {
   today: string;
@@ -39,6 +39,7 @@ function Row({ icon, tone, name, detail, type, amountMinor }: {
   type: TransactionType;
   amountMinor: number;
 }) {
+  const money = useMoney();
   return (
     <li className="tx-row">
       <div className="tx-left">
@@ -52,7 +53,7 @@ function Row({ icon, tone, name, detail, type, amountMinor }: {
       </div>
       <span className={`tx-amount mono txt-${tone}`}>
         {type === 'income' ? '+' : '−'}
-        {formatMinorUnits(amountMinor)}
+        {money.show(amountMinor)}
       </span>
     </li>
   );
@@ -68,12 +69,13 @@ function MonthLine({ month, children }: { month: string; children: React.ReactNo
   );
 }
 
-const Sum = ({ label, minor }: { label: string; minor: number }) => (
-  <span>{label} <b className="mono">{formatMinorUnits(minor)}</b></span>
-);
+function Sum({ label, minor }: { label: string; minor: number }) {
+  return <span>{label} <b className="mono">{useMoney().show(minor)}</b></span>;
+}
 
 function CardTop({ title, balanceMinor, picture }: { title: string; balanceMinor: number; picture: React.ReactNode }) {
-  const balance = formatMinorUnits(balanceMinor);
+  const money = useMoney();
+  const balance = money.show(balanceMinor);
   return (
     <div>
       <div className="acct-head">
@@ -86,6 +88,7 @@ function CardTop({ title, balanceMinor, picture }: { title: string; balanceMinor
 }
 
 export function HomeView({ today, summary, latestFirst, scheduledItems, accounts, transfers, totals, onAdd, onOpen, onOpenForm, onShowAccount }: Props) {
+  const money = useMoney();
   const next = useMemo(() => comingUp(scheduledItems, latestFirst, today), [scheduledItems, latestFirst, today]);
   const { month, monthIncomeMinor, monthExpenseMinor, monthNetMinor } = summary;
   const overLimit = summary.envelopeRollups.filter((r) => r.isOverBudget).length;
@@ -97,6 +100,7 @@ export function HomeView({ today, summary, latestFirst, scheduledItems, accounts
   const totalCard: AccountCard = {
     id: '',
     label: 'Total',
+    tour: 'total',
     color: '#0a8f50',
     content: (
       <>
@@ -121,7 +125,7 @@ export function HomeView({ today, summary, latestFirst, scheduledItems, accounts
                 <Sum label="In" minor={monthIncomeMinor} />{' '}
                 <Sum label="Out" minor={monthExpenseMinor} />{' '}
                 {monthNetMinor < 0 ? (
-                  <span><b className="mono">{formatMinorUnits(-monthNetMinor)}</b> more went out than came in</span>
+                  <span><b className="mono">{money.show(-monthNetMinor)}</b> more went out than came in</span>
                 ) : (
                   <Sum label="Left" minor={monthNetMinor} />
                 )}
@@ -131,11 +135,11 @@ export function HomeView({ today, summary, latestFirst, scheduledItems, accounts
         )}
         <div className="acct-buttons">
           {accounts.length === 0 ? (
-            <button type="button" className="pill-btn" onClick={() => onOpenForm({ kind: 'add' })}>Add your GCash, bank or cash</button>
+            <button type="button" className="pill-btn" data-tour="add-account" onClick={() => onOpenForm({ kind: 'add' })}>Add your GCash, bank or cash</button>
           ) : (
             <>
               <button type="button" className="pill-btn" onClick={() => onOpen('accounts')}>All accounts</button>
-              <button type="button" className="pill-btn" onClick={() => onOpenForm({ kind: 'add' })}>Add account</button>
+              <button type="button" className="pill-btn" data-tour="add-account" onClick={() => onOpenForm({ kind: 'add' })}>Add account</button>
             </>
           )}
         </div>

@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { formatDay, formatSavedAt } from '../domain/dates';
+import { CURRENCIES } from '../domain/money';
 import type { DamagedValue, LedgerCopy } from '../storage/db';
 import { BackupPicker } from './BackupPicker';
 
@@ -20,7 +21,8 @@ interface Props {
 
 function describeCopy(copy: LedgerCopy): string {
   const count = copy.state.transactions.length;
-  const entries = `${count} ${count === 1 ? 'entry' : 'entries'}`;
+  const inCurrency = copy.state.schemaVersion === 2 ? ` in ${CURRENCIES[copy.state.currency].name}` : '';
+  const entries = `${count} ${count === 1 ? 'entry' : 'entries'}${inCurrency}`;
   if (copy.savedAt) return `${entries}, saved ${formatSavedAt(copy.savedAt)}`;
   const latest = copy.state.transactions.map((t) => String(t.date ?? '')).sort().pop();
   return latest ? `${entries}, latest dated ${formatDay(latest)}` : entries;

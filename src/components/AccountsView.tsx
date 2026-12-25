@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { accountLabel, type AccountTotals } from '../domain/accounts';
 import { formatDay } from '../domain/dates';
-import { formatMinorUnits } from '../domain/money';
 import type { Account, Transfer } from '../domain/types';
 import { AccountTile } from './AccountTile';
 import type { AccountForm } from './AccountForms';
 import { IconLeft, IconMove, IconPlus } from './Icons';
+import { useMoney } from './money';
 
 interface Props {
   accounts: readonly Account[];
@@ -19,9 +19,10 @@ interface Props {
 const FIRST_MOVES = 10;
 
 export function AccountsView({ accounts, transfers, totals, onOpenForm, onRemoveMove, onBack }: Props) {
+  const money = useMoney();
   const [showAll, setShowAll] = useState(false);
   const labelOf = (id: string) => accountLabel(accounts.find((a) => a.id === id)?.name ?? '');
-  const total = formatMinorUnits(totals.totalMinor);
+  const total = money.show(totals.totalMinor);
 
   return (
     <div className="view-stack">
@@ -50,7 +51,7 @@ export function AccountsView({ accounts, transfers, totals, onOpenForm, onRemove
                     <span className="tx-tags">Update or remove</span>
                   </span>
                 </span>
-                <span className="tx-amount mono">{formatMinorUnits(totals.balances.get(a.id) ?? 0)}</span>
+                <span className="tx-amount mono">{money.show(totals.balances.get(a.id) ?? 0)}</span>
               </button>
             </li>
           ))}
@@ -60,7 +61,7 @@ export function AccountsView({ accounts, transfers, totals, onOpenForm, onRemove
                 <strong>Not in an account</strong>
                 <span className="tx-tags">Entries using {totals.outsideNames.map(accountLabel).join(', ')}</span>
               </span>
-              <span className="tx-amount mono">{formatMinorUnits(totals.outsideMinor)}</span>
+              <span className="tx-amount mono">{money.show(totals.outsideMinor)}</span>
             </li>
           )}
         </ul>
@@ -89,7 +90,7 @@ export function AccountsView({ accounts, transfers, totals, onOpenForm, onRemove
                     <span className="tx-tags">{formatDay(m.date)}</span>
                   </span>
                   <span className="tx-right">
-                    <span className="tx-amount mono">{formatMinorUnits(m.amountMinor)}</span>
+                    <span className="tx-amount mono">{money.show(m.amountMinor)}</span>
                     <button type="button" className="btn-remove" aria-label={`Remove the move from ${names}`} title="Remove" onClick={() => onRemoveMove(m.id)}>
                       &times;
                     </button>

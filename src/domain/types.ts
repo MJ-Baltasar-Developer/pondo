@@ -1,5 +1,14 @@
 export type TransactionType = 'income' | 'expense';
-export type CurrencyCode = 'PHP';
+export type CurrencyCode =
+  | 'PHP' | 'USD' | 'EUR' | 'JPY' | 'GBP' | 'SGD' | 'HKD' | 'AUD' | 'CAD' | 'AED' | 'SAR' | 'KRW';
+
+/** What an amount was before the currency was changed, so that changing back gives exactly that. */
+export interface Original {
+  amountMinor: number;
+  currency: CurrencyCode;
+  /** The converted amount. When the amount is no longer this, it was edited and the original is out of date. */
+  shownAs: number;
+}
 
 export interface Transaction {
   id: string;
@@ -13,6 +22,7 @@ export interface Transaction {
   notes?: string;
   fingerprint?: string;
   createdAt: string;
+  original?: Original;
 }
 
 export interface Envelope {
@@ -21,6 +31,7 @@ export interface Envelope {
   monthlyLimitMinor: number;
   color: string;
   isEssential: boolean;
+  original?: Original;
 }
 
 export interface EnvelopeRollup {
@@ -53,6 +64,7 @@ export interface ScheduledItem {
   envelopeId: string;
   account: string;
   recurring: boolean;
+  original?: Original;
 }
 
 /** Where money is held. Entries belong to it by name. */
@@ -63,6 +75,7 @@ export interface Account {
   amountMinor: number;
   setOn: string; // the device's date then, YYYY-MM-DD
   setAt: string; // the same moment as a timestamp
+  original?: Original;
 }
 
 /** Money moved between two accounts. It is neither money in nor money out. */
@@ -73,10 +86,12 @@ export interface Transfer {
   toId: string;
   amountMinor: number;
   createdAt: string;
+  original?: Original;
 }
 
 export interface LedgerSnapshot {
-  schemaVersion: 1;
+  /** 2 when the currency is not pesos, so that an older Pondo refuses the file instead of misreading it. */
+  schemaVersion: 1 | 2;
   exportedAt: string;
   currency: CurrencyCode;
   envelopes: Envelope[];

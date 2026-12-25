@@ -551,7 +551,7 @@ button {
 }
 .env-tile.over { background: var(--tone-coral-bg); border-color: rgba(234, 67, 53, 0.35); }
 .env-row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.env-identity { display: flex; align-items: center; gap: 10px; }
+.env-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .env-icon-bubble {
   width: 38px;
   height: 38px;
@@ -813,7 +813,7 @@ kbd {
 .phone-frame .overview-viz-grid,
 .phone-frame .insights-grid,
 .phone-frame .env-grid {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .phone-frame .sheet-backdrop {
@@ -1943,88 +1943,34 @@ kbd {
 
 .coming-soon { display: grid; justify-items: center; gap: 12px; padding-block: 48px; text-align: center; }
 
-/* Guided Capybara Helper Tutorial Overlay */
-.tutorial-card {
-  max-width: 460px;
-}
-
-.tutorial-top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.tutorial-top > div {
-  flex: 1;
-}
-
-.tutorial-top h3 {
-  font-size: 16.5px;
-  font-weight: 800;
-  line-height: 1.25;
-}
-
-.tutorial-mascot {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  object-fit: cover;
-  box-shadow: 0 6px 16px rgba(5, 150, 105, 0.28);
-  flex-shrink: 0;
-}
-
-.tutorial-body {
-  font-size: 13.5px;
-  line-height: 1.55;
+/* Guided tour: everything is dimmed except the real button it talks about */
+.tour { position: fixed; inset: 0; z-index: 150; pointer-events: none; }
+.tour-shade { position: fixed; background: rgba(8, 15, 28, 0.66); pointer-events: auto; }
+.tour-ring { position: fixed; border-radius: 5px; border: 3px solid #ffc52e; pointer-events: auto; }
+.tour-ring.tap { pointer-events: none; animation: tour-pulse 1.4s ease-in-out infinite; }
+.tour.still .tour-ring { animation: none; }
+@keyframes tour-pulse { 50% { box-shadow: 0 0 0 7px rgba(255, 197, 46, 0.4); } }
+.tour-note {
+  position: fixed;
+  width: min(340px, calc(100vw - 24px));
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--surface);
   color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+  pointer-events: auto;
 }
-
-.tutorial-tip {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 11px 13px;
-  border-radius: 16px;
-  background: var(--tone-green-bg);
-  color: var(--tone-green-ink);
-  font-size: 12.5px;
-  line-height: 1.45;
-  font-weight: 600;
-}
-
-.tutorial-tip-icon {
-  display: inline-flex;
-  margin-top: 2px;
-  flex-shrink: 0;
-}
-
-.tutorial-dots {
-  display: flex;
-  justify-content: center;
-  gap: 7px;
-}
-
-.tut-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  border: none;
-  background: var(--border-strong);
-  padding: 0;
-  transition: width 0.2s ease, background 0.2s ease;
-}
-
-.tut-dot.active {
-  width: 22px;
-  background: var(--blue);
-}
-
-.tutorial-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
+.tour-note:focus { outline: none; }
+.tour-head { display: flex; align-items: center; gap: 12px; }
+.tour-head img { width: 46px; height: 46px; border-radius: 13px; }
+.tour-head h3 { font-size: 17px; font-weight: 800; line-height: 1.25; }
+.tour-note p { font-size: 14px; line-height: 1.5; }
+.tour-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-height: 44px; }
+.tour-actions button { min-height: 44px; }
+.tour-skip { margin-right: auto; padding: 0 8px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; }
 
 /* Separate Phone/Desktop Download CTAs + Full-Bleed Standalone Mobile App */
 .btn-cta.desktop-cta {

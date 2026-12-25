@@ -99,8 +99,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: Pondo 1.1.1
-          body_path: docs/release-notes-1.1.1.md
+          name: Pondo 1.2.0
+          body_path: docs/release-notes-1.2.0.md
           files: |
             artifacts/pondo-windows/Pondo-Windows.exe
             artifacts/pondo-android/Pondo-Android.apk

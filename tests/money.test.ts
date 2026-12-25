@@ -9,7 +9,7 @@ describe('formatForInput', () => {
     [0, '0'],
     [-1050, '-10.50']
   ])('writes %i as "%s", which reads back the same', (minor, text) => {
-    expect(formatForInput(minor)).toBe(text);
-    expect(parseToMinorUnits(text)).toBe(minor);
+    expect(formatForInput(minor, 'PHP')).toBe(text);
+    expect(parseToMinorUnits(text, 'PHP')).toBe(minor);
   });
 });

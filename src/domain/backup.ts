@@ -1,5 +1,6 @@
 import type { StoredLedgerState } from '../storage/db';
 import { isSameAccount, MAX_ACCOUNT_MINOR } from './accounts';
+import { isCurrency } from './money';
 import { isKnownCurrency, toPesos, type PesoResult } from './pesos';
 
 export type BackupResult =
@@ -20,25 +21,32 @@ const isObject = (value: unknown): value is Item => typeof value === 'object' &&
 const isText = (value: unknown) => typeof value === 'string';
 const isId = (value: unknown) => typeof value === 'string' && value !== '';
 const isWhole = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0;
+const isOriginal = (value: unknown) =>
+  value === undefined ||
+  (isObject(value) && isWhole(value.amountMinor) && isWhole(value.shownAs) && isCurrency(value.currency));
 const isType = (value: unknown) => value === 'income' || value === 'expense';
 
-const ENTRY_RULES: Rule[] = [
+const ORIGINAL: Rule = ['an earlier amount', (item) => isOriginal(item.original)];
+
+const entryRules = (isLedgerCurrency: (value: unknown) => boolean): Rule[] => [
   ['an id', (t) => isId(t.id)],
   ['a type', (t) => isType(t.type)],
   // Zero is allowed: v1.0's CSV import made zero entries from cells such as "0.0".
   ['an amount', (t) => isWhole(t.amountMinor)],
   ['a date', (t) => typeof t.date === 'string' && DATE.test(t.date)],
-  ['a currency', (t) => isKnownCurrency(t.currency)],
+  ['a currency', (t) => isLedgerCurrency(t.currency)],
   ['a name', (t) => isText(t.merchant)],
   ['an account', (t) => isText(t.account)],
   ['a bucket', (t) => isText(t.envelopeId)],
-  ['a created time', (t) => t.createdAt === undefined || isText(t.createdAt)]
+  ['a created time', (t) => t.createdAt === undefined || isText(t.createdAt)],
+  ORIGINAL
 ];
 
 const BUCKET_RULES: Rule[] = [
   ['an id', (e) => isId(e.id)],
   ['a name', (e) => isText(e.name)],
-  ['a limit', (e) => isWhole(e.monthlyLimitMinor)]
+  ['a limit', (e) => isWhole(e.monthlyLimitMinor)],
+  ORIGINAL
 ];
 
 const BILL_RULES: Rule[] = [
@@ -47,7 +55,8 @@ const BILL_RULES: Rule[] = [
   // `null` is what v1.0 saved for a bill scheduled while the month box was empty.
   ['a due day', (s) => s.dueDay === null || (isWhole(s.dueDay) && (s.dueDay as number) >= 1 && (s.dueDay as number) <= 31)],
   ['a type', (s) => isType(s.type)],
-  ['an amount', (s) => isWhole(s.amountMinor)]
+  ['an amount', (s) => isWhole(s.amountMinor)],
+  ORIGINAL
 ];
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -57,14 +66,16 @@ const ACCOUNT_RULES: Rule[] = [
   ['an id', (a) => isId(a.id)],
   ['a name', (a) => typeof a.name === 'string' && a.name.trim() !== ''],
   ['an amount', (a) => isWhole(a.amountMinor) && (a.amountMinor as number) <= MAX_ACCOUNT_MINOR],
-  ['a date', (a) => typeof a.setOn === 'string' && DAY.test(a.setOn) && isMoment(a.setAt)]
+  ['a date', (a) => typeof a.setOn === 'string' && DAY.test(a.setOn) && isMoment(a.setAt)],
+  ORIGINAL
 ];
 
 const transferRules = (accountIds: ReadonlySet<unknown>): Rule[] => [
   ['an id', (m) => isId(m.id)],
   ['an amount', (m) => isWhole(m.amountMinor)],
   ['a date', (m) => typeof m.date === 'string' && DAY.test(m.date) && isMoment(m.createdAt)],
-  ['an account', (m) => accountIds.has(m.fromId) && accountIds.has(m.toId) && m.fromId !== m.toId]
+  ['an account', (m) => accountIds.has(m.fromId) && accountIds.has(m.toId) && m.fromId !== m.toId],
+  ORIGINAL
 ];
 
 /** The first thing wrong with a list, as a message, or `null`. */
@@ -90,10 +101,11 @@ export function parseBackup(text: string): BackupResult {
   } catch {
     return refuse(NOT_A_BACKUP);
   }
-  if (!isObject(file) || file.schemaVersion !== 1) return refuse(NOT_A_BACKUP);
+  if (!isObject(file) || (file.schemaVersion !== 1 && file.schemaVersion !== 2)) return refuse(NOT_A_BACKUP);
+  const converted = file.schemaVersion === 2;
 
   const { currency = 'PHP', envelopes, transactions, scheduledItems = [], accounts, transfers, exportedAt } = file;
-  if (!isKnownCurrency(currency)) return refuse("This backup uses a currency we don't know.");
+  if (converted ? !isCurrency(currency) || currency === 'PHP' : !isKnownCurrency(currency)) return refuse("This backup uses a currency we don't know.");
   if (!Array.isArray(transactions)) return refuse('The list of entries is missing from this file.');
   if (!Array.isArray(envelopes)) return refuse('The list of buckets is missing from this file.');
   if (!Array.isArray(scheduledItems)) return refuse("The bills and paydays in this file can't be read.");
@@ -101,7 +113,7 @@ export function parseBackup(text: string): BackupResult {
   if (transfers !== undefined && !Array.isArray(transfers)) return refuse("The moved money in this file can't be read.");
 
   const fault =
-    findFault(transactions, 'Entry', ENTRY_RULES) ??
+    findFault(transactions, 'Entry', entryRules(converted ? (value) => value === currency : isKnownCurrency)) ??
     findFault(envelopes, 'Bucket', BUCKET_RULES) ??
     findFault(scheduledItems, 'Bill or payday', BILL_RULES) ??
     findFault(accounts ?? [], 'Account', ACCOUNT_RULES) ??
@@ -112,7 +124,7 @@ export function parseBackup(text: string): BackupResult {
   if (twice) return refuse(`The account "${twice}" is in this file twice.`);
 
   const state = {
-    schemaVersion: 1,
+    schemaVersion: file.schemaVersion,
     currency,
     envelopes,
     // Entries are sorted by created time, so one without it gets an empty one.

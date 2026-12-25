@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://mj-baltasar-developer.github.io/pondo/"><b>Download page</b></a> &nbsp;|&nbsp;
   <a href="https://pondo.mjbaltasar0428.workers.dev/app"><b>Open in your browser</b></a> &nbsp;|&nbsp;
-  <a href="https://github.com/MJ-Baltasar-Developer/pondo/releases/latest"><b>What is new</b></a>
+  <a href="https://mj-baltasar-developer.github.io/pondo/#new"><b>What is new</b></a>
 </p>
 
 | Light | Dark |
@@ -33,6 +33,7 @@
 ## Your records stay with you
 
 - There is no sign-up, no subscription and no Pondo server for your records. What you type stays on your own device.
+- Pondo goes online for its newest version, for its typeface from Google Fonts, and for today's rate from [Frankfurter](https://frankfurter.dev/) when you change the currency. It never sends your records. For the rate, it sends the two currency codes.
 - Each person and each device has its own records. They do not sync.
 - **Save a copy** makes a file with all your records. **Restore a copy** opens it on another device.
 - If a device is lost, we cannot bring its records back. Save a copy now and then, and keep the file somewhere else.
@@ -87,6 +88,8 @@ Set a limit for food, bills, fare or a bucket of your own, and see how much is l
 
 Search your entries, filter by account, and save or restore a copy. You can also bring in a CSV statement from GCash, Maya, BPI, BDO or another bank. Pondo asks when it is not sure about a file.
 
+**Another currency:** the Currency button changes every amount by today's rate, or by one you type. Choose from pesos, US, Singapore, Hong Kong, Australian or Canadian dollars, euros, pounds, yen, won, dirhams and riyals. Statements are read in pesos only.
+
 | Light | Dark |
 | :---: | :---: |
 | <img src="docs/screenshots/history-light.png" width="260" alt="The list of entries, in light mode"> | <img src="docs/screenshots/history-dark.png" width="260" alt="The list of entries, in dark mode"> |
@@ -122,7 +125,8 @@ npm run build     # Check types and build the website into dist/
 | `tests/` | Tests for all of the above |
 
 **Good to know before you change something**
-- Amounts are whole centavos, never decimals, so totals do not drift. Pondo uses pesos only.
+- Amounts are whole centavos, never decimals, so totals do not drift. The code for a currency says how many decimals it has.
+- For every release, add an entry to the log in `landing/index.html` and a file in `docs/`. `tests/releaseLog.test.ts` fails if you forget.
 - Do not rename the database or its keys. People would lose sight of their records.
 - A push to `main` publishes the website, the download page and both apps. Work on a branch.
 - To make test apps, run the workflow **Build & Release Native Pondo Apps** by hand on your branch.

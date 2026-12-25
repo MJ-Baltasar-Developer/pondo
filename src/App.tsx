@@ -10,6 +10,9 @@ import { AccountsView } from './components/AccountsView';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { CsvImportModal } from './components/CsvImportModal';
 import { DownloadPage } from './components/DownloadPage';
+import { CurrencyForm } from './components/CurrencyForm';
+import { moneyIn, MoneyProvider } from './components/money';
+import { Sheet } from './components/Sheet';
 import { TutorialOverlay } from './components/TutorialOverlay';
 import { UndoToast } from './components/UndoToast';
 import { useToday } from './components/useToday';
@@ -50,10 +53,10 @@ import { computeLedgerSummary } from './domain/ledger';
 import { formatDay, formatSavedAt, matchesDay, todayIso } from './domain/dates';
 import { parseBackup, type BackupResult } from './domain/backup';
 import { countAddedSince, loadSample, startFresh } from './domain/ledgerActions';
-import { formatForInput, formatMinorUnits, parseToMinorUnits } from './domain/money';
+import { CURRENCIES } from './domain/money';
 import { toPesos } from './domain/pesos';
 import { inPhoneApp, saveFile } from './saveFile';
-import type { Account, Envelope, ScheduledItem, Transaction, TransactionType, Transfer } from './domain/types';
+import type { Account, CurrencyCode, Envelope, ScheduledItem, Transaction, TransactionType, Transfer } from './domain/types';
 import {
   buildSnapshot,
   createLedgerSaver,
@@ -73,6 +76,7 @@ const UNDO_LABELS: Record<string, string> = {
   'sample-data': 'Undo try sample data',
   conflict: 'Switch to the other copy',
   restore: 'Undo restore',
+  currency: 'Undo the currency change',
   undo: 'Undo the last undo'
 };
 
@@ -95,9 +99,9 @@ function relabelledNote(count: number): string {
 }
 
 function describePesoChange(relabelled: number): string {
-  if (!relabelled) return 'Pondo now uses pesos only. These records were set to yen, so please check your bucket limits and bills.';
+  if (!relabelled) return 'Pondo now shows these records in pesos. These records were set to yen, so please check your bucket limits and bills.';
   const [entries, their, them] = relabelled === 1 ? ['1 entry', 'its', 'it'] : [`${relabelled} entries`, 'their', 'them'];
-  return `Pondo now uses pesos only. ${entries} typed in another currency kept ${their} number. Please check ${them}, and your bucket limits and bills.`;
+  return `Pondo now shows these records in pesos. ${entries} typed in another currency kept ${their} number. Please check ${them}, and your bucket limits and bills.`;
 }
 
 const BUCKET_COLORS = [
@@ -191,6 +195,9 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
   const savedValuesRef = useRef<unknown[] | null>(null);
   const askedToPersistRef = useRef(false);
   const [question, setQuestion] = useState<'start-fresh' | 'sample-data' | 'restore' | 'undo' | null>(null);
+  const [currency, setCurrency] = useState<CurrencyCode>('PHP');
+  const money = useMemo(() => moneyIn(currency), [currency]);
+  const [currencyFormOpen, setCurrencyFormOpen] = useState(false);
   const [accountForm, setAccountForm] = useState<AccountForm | null>(null);
   const [removing, setRemoving] = useState<Account | null>(null);
   const [restoreFile, setRestoreFile] = useState<Extract<BackupResult, { ok: true }> | null>(null);
@@ -236,7 +243,9 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
   const [limitDraft, setLimitDraft] = useState('');
   const [showNewBucket, setShowNewBucket] = useState(false);
   const [newBucketName, setNewBucketName] = useState('');
-  const [newBucketLimit, setNewBucketLimit] = useState('3000');
+  const [typedBucketLimit, setNewBucketLimit] = useState<string | null>(null);
+  // The suggestion is in pesos, so another currency starts empty.
+  const newBucketLimit = typedBucketLimit ?? (currency === 'PHP' ? '3000' : '');
   const [newBucketColor, setNewBucketColor] = useState<string>(BUCKET_COLORS[1][0]);
   const [newBucketEssential, setNewBucketEssential] = useState(false);
 
@@ -244,9 +253,21 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
   const [showTutorial, setShowTutorial] = useState<boolean>(() => !hasCompletedTutorial() && getRouteMode() !== 'landing');
   const isInstalledApp = isStandaloneInstalledApp();
 
+  /** What a step of the tour needs on the screen. Its forms open empty and are closed again, so nothing is saved. */
+  function showForTour(tab: NavTab, form?: 'account' | 'entry') {
+    setActiveTab(tab);
+    if (tab === 'overview') {
+      document.querySelector('.phone-scroll')?.scrollTo?.({ top: 0, behavior: 'instant' });
+      document.documentElement.scrollTop = 0;
+    }
+    setAccountForm(form === 'account' ? { kind: 'add' } : null);
+    if (form === 'entry') openQuickAdd();
+    else setQuickSheetOpen(false);
+  }
+
   function finishTutorial() {
     setShowTutorial(false);
-    setActiveTab('overview'); // the last step shows History
+    showForTour('overview');
     try {
       localStorage.setItem('pondo-tutorial-done-v1', 'true');
     } catch {
@@ -278,7 +299,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
     const name = newBucketName.trim();
     if (!name) return;
     try {
-      const limitMinor = parseToMinorUnits(newBucketLimit || '0');
+      const limitMinor = money.read(newBucketLimit || '0');
       if (limitMinor < 0) return;
       const id = `custom-${Date.now()}`;
       setEnvelopes((prev) => [
@@ -286,7 +307,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
         { id, name, monthlyLimitMinor: limitMinor, color: newBucketColor, isEssential: newBucketEssential }
       ]);
       setNewBucketName('');
-      setNewBucketLimit('3000');
+      setNewBucketLimit(null);
       setShowNewBucket(false);
       showToast(`Added "${name}" bucket!`);
     } catch (err) {
@@ -314,7 +335,8 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
     const items = saved.scheduledItems ?? DEFAULT_SCHEDULED_ITEMS;
     const heldIn = saved.accounts ?? [];
     const moves = saved.transfers ?? [];
-    savedValuesRef.current = [saved.envelopes, saved.transactions, items, heldIn, moves];
+    savedValuesRef.current = [saved.envelopes, saved.transactions, items, heldIn, moves, saved.currency];
+    setCurrency(saved.currency);
     setAccounts(heldIn);
     setTransfers(moves);
     setEnvelopes(saved.envelopes);
@@ -354,6 +376,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
           showRecords(pesos.state);
         } else {
           savedValuesRef.current = null;
+          setCurrency('PHP');
           setTransactions(createStarterTransactions(todayIso()));
         }
         pendingUndoRef.current = null;
@@ -382,7 +405,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
   // Save whenever the records change
   useEffect(() => {
     if (storage.kind !== 'ready' || !saverRef.current) return;
-    const values = [envelopes, transactions, scheduledItems, accounts, transfers];
+    const values = [envelopes, transactions, scheduledItems, accounts, transfers, currency];
     const previous = savedValuesRef.current;
     if (previous?.every((value, i) => value === values[i])) return;
     savedValuesRef.current = values;
@@ -394,7 +417,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
     const undo = pendingUndoRef.current ?? undefined;
     pendingUndoRef.current = null;
     void saverRef.current.save(currentState(), undo);
-  }, [storage.kind, envelopes, transactions, scheduledItems, accounts, transfers]);
+  }, [storage.kind, envelopes, transactions, scheduledItems, accounts, transfers, currency]);
 
   // Before the message is painted, so the opening never covers it.
   useLayoutEffect(() => {
@@ -491,7 +514,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
     e.preventDefault();
     setFormError(null);
     try {
-      const minor = parseToMinorUnits(amountInput);
+      const minor = money.read(amountInput);
       if (minor <= 0) {
         setFormError('Enter an amount greater than zero.');
         return;
@@ -509,7 +532,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
         date,
         type: txType,
         amountMinor: minor,
-        currency: 'PHP',
+        currency,
         envelopeId: txType === 'income' ? 'income' : envelopeId,
         account,
         merchant: merchant.trim(),
@@ -574,7 +597,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
 
   function handleSaveEnvelopeLimit(envId: string) {
     try {
-      const minor = parseToMinorUnits(limitDraft);
+      const minor = money.read(limitDraft);
       if (minor < 0) return;
       setEnvelopes((prev) =>
         prev.map((env) => (env.id === envId ? { ...env, monthlyLimitMinor: minor } : env))
@@ -628,8 +651,8 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
 
   function currentState(): StoredLedgerState {
     return {
-      schemaVersion: 1,
-      currency: 'PHP',
+      schemaVersion: currency === 'PHP' ? 1 : 2,
+      currency,
       envelopes,
       transactions,
       scheduledItems,
@@ -650,6 +673,19 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
     setScheduledItems(next.scheduledItems ?? DEFAULT_SCHEDULED_ITEMS);
     setAccounts(next.accounts ?? []);
     setTransfers(next.transfers ?? []);
+    if (next.currency !== currency) {
+      setCurrency(next.currency);
+      // Half-typed amounts were meant in the other currency.
+      setAmountInput('');
+      setEditingEnvId(null);
+      setNewBucketLimit(null);
+    }
+  }
+
+  function handleChangeCurrency(next: StoredLedgerState) {
+    replaceRecords('currency', next);
+    setCurrencyFormOpen(false);
+    showToast(`Pondo now uses ${CURRENCIES[next.currency].name}. You can undo this.`);
   }
 
   function handleClearAll() {
@@ -705,7 +741,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
       date: isoDate,
       type: item.type,
       amountMinor: item.amountMinor,
-      currency: 'PHP',
+      currency,
       envelopeId: item.envelopeId,
       account: item.account,
       merchant: item.title,
@@ -735,7 +771,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
   const olderThanAmount = date ? accounts.find((a) => isSameAccount(a.name, account) && date < a.setOn) : undefined;
 
   const pageContent = (
-    <>
+    <MoneyProvider value={money}>
       {/* PAGE 1: HOME */}
       {activeTab === 'overview' && (
         <HomeView
@@ -786,7 +822,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
       {activeTab === 'insights' && (
         <div className="view-stack">
           <section className="surface-card">{monthPicker}</section>
-          <section className="insights-grid">
+          <section className="insights-grid" data-tour="charts">
             <MoneyFlowDiagram summary={summary} />
             <SpendingDonutChart
               rollups={summary.envelopeRollups}
@@ -855,7 +891,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
                   <input
                     type="text"
                     inputMode="decimal"
-                    placeholder="₱0.00"
+                    placeholder={money.zero}
                     value={newBucketLimit}
                     onChange={(e) => setNewBucketLimit(e.target.value)}
                     className="input-pill amt-input"
@@ -886,7 +922,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
               </form>
             )}
 
-            <div className="env-grid">
+            <div className="env-grid" data-tour="buckets">
               {summary.envelopeRollups.map(
                 ({ envelope, spentMinor, remainingMinor, percentUsed, isOverBudget }) => {
                   const mood = isOverBudget
@@ -916,7 +952,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
                         </div>
 
                         <div className="env-right-amt">
-                          <strong>{formatMinorUnits(spentMinor)}</strong>
+                          <strong>{money.show(spentMinor)}</strong>
                           {isEditing ? (
                             <div className="inline-limit-edit">
                               <input
@@ -941,11 +977,11 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
                               className="limit-edit-btn inline-icon-btn"
                               onClick={() => {
                                 setEditingEnvId(envelope.id);
-                                setLimitDraft(formatForInput(envelope.monthlyLimitMinor));
+                                setLimitDraft(money.forBox(envelope.monthlyLimitMinor));
                               }}
                               title="Edit monthly limit"
                             >
-                              of {formatMinorUnits(envelope.monthlyLimitMinor)} <IconEdit size={11} />
+                              of {money.show(envelope.monthlyLimitMinor)} <IconEdit size={11} />
                             </button>
                           )}
                         </div>
@@ -966,8 +1002,8 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
                         <div className="inline-icon-text">
                           <span className={isOverBudget ? 'txt-coral' : 'txt-muted'}>
                             {isOverBudget
-                              ? `Over by ${formatMinorUnits(Math.abs(remainingMinor))}`
-                              : `${formatMinorUnits(remainingMinor)} left`}
+                              ? `Over by ${money.show(Math.abs(remainingMinor))}`
+                              : `${money.show(remainingMinor)} left`}
                           </span>
                           {envelope.id.startsWith('custom-') && (
                             <button
@@ -1068,7 +1104,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
                       <div className="tx-right">
                         <span className={`tx-amount mono ${tx.type === 'income' ? 'txt-green' : 'txt-coral'}`}>
                           {tx.type === 'income' ? '+' : '−'}
-                          {formatMinorUnits(tx.amountMinor)}
+                          {money.show(tx.amountMinor)}
                         </span>
                         <button
                           type="button"
@@ -1086,7 +1122,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
               </div>
             )}
 
-            <div className="data-actions-bar">
+            <div className="data-actions-bar" data-tour="records">
               <button type="button" className="btn-cta sm inline-icon-btn" onClick={() => setImportModalOpen(true)}>
                 <IconDownload size={14} /> Import a bank or e-wallet statement
               </button>
@@ -1097,6 +1133,9 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
                 <IconUpload size={14} /> Restore a copy
               </button>
               <BackupPicker inputRef={restorePickerRef} onPick={handleRestoreFile} />
+              <button type="button" className="pill-btn inline-icon-btn" onClick={() => setCurrencyFormOpen(true)}>
+                <IconCash size={14} /> Currency: {CURRENCIES[currency].name}
+              </button>
               <button type="button" className="pill-btn inline-icon-btn" onClick={() => setQuestion('sample-data')}>
                 <IconSparkles size={14} /> Try sample data
               </button>
@@ -1128,7 +1167,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
           </section>
         </div>
       )}
-    </>
+    </MoneyProvider>
   );
 
   // Reusable Quick-Add Bottom Sheet / Modal
@@ -1169,7 +1208,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
               autoFocus
               type="text"
               inputMode="decimal"
-              placeholder="₱0.00"
+              placeholder={money.zero}
               value={amountInput}
               onChange={(e) => setAmountInput(e.target.value)}
               className="input-pill amt-input lg"
@@ -1261,6 +1300,11 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
     return `${lostText}${changed ? ' Account amounts and moved money will be replaced too.' : ''}`;
   }
 
+  /** Records that take the place of these can be in another currency. */
+  function currencyNote(next: StoredLedgerState): string {
+    return next.currency === currency || storage.kind === 'failed' ? '' : ` Pondo will use ${CURRENCIES[next.currency].name}, as these records do.`;
+  }
+
   function describeQuestion() {
     if (question === 'start-fresh') {
       return {
@@ -1272,7 +1316,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
     if (question === 'sample-data') {
       return {
         title: 'Try sample data?',
-        body: `This replaces your entries, bills and buckets with sample ones.${accounts.length ? ' Your accounts are removed.' : ''}`,
+        body: `This replaces your entries, bills and buckets with sample ones.${accounts.length ? ' Your accounts are removed.' : ''}${currency === 'PHP' ? '' : ' The sample is in pesos, so Pondo goes back to pesos.'}`,
         confirmLabel: 'Try sample data'
       };
     }
@@ -1293,7 +1337,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
       const relabelled = relabelledNote(restoreFile.relabelled);
       return {
         title: 'Restore this copy?',
-        body: `This file holds ${countRecords(restoreFile.entries, restoreFile.bills, restoreFile.accounts)}${saved} ${replaces}${noBills}${noAccounts}${relabelled}`,
+        body: `This file holds ${countRecords(restoreFile.entries, restoreFile.bills, restoreFile.accounts)}${saved} ${replaces}${noBills}${noAccounts}${currencyNote(restoreFile.state)}${relabelled}`,
         confirmLabel: 'Restore'
       };
     }
@@ -1303,7 +1347,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
     const held = accountsNote(undoOffer.state);
     return {
       title: `${UNDO_LABELS[undoOffer.reason] ?? 'Undo'}?`,
-      body: `This brings back your records from ${formatSavedAt(undoOffer.savedAt)}.${replaced}${held}${relabelledNote(toPesos(undoOffer.state).relabelled)}`,
+      body: `This brings back your records from ${formatSavedAt(undoOffer.savedAt)}.${replaced}${held}${currencyNote(toPesos(undoOffer.state).state)}${relabelledNote(toPesos(undoOffer.state).relabelled)}`,
       confirmLabel: undoOffer.reason === 'conflict' ? 'Switch copy' : 'Bring them back'
     };
   }
@@ -1314,13 +1358,14 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
     return {
       title: `Remove ${accountLabel(account.name)}?`,
       body: `Its entries stay in History. "What you have" ${
-        before === after ? `stays ${formatMinorUnits(after)}` : `changes from ${formatMinorUnits(before)} to ${formatMinorUnits(after)}`
+        before === after ? `stays ${money.show(after)}` : `changes from ${money.show(before)} to ${money.show(after)}`
       }.`,
       confirmLabel: 'Remove account'
     };
   }
 
   const accountForms = accountForm && (
+    <MoneyProvider value={money}>
     <AccountForms
       form={accountForm}
       today={todayIso()}
@@ -1336,7 +1381,27 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
       }}
       onClose={() => setAccountForm(null)}
     />
+    </MoneyProvider>
   );
+
+  const currencyForm = currencyFormOpen && (
+    <CurrencyForm state={currentState()} onChange={handleChangeCurrency} onClose={() => setCurrencyFormOpen(false)} />
+  );
+
+  const importModal = importModalOpen && (currency === 'PHP' ? (
+    <CsvImportModal
+      currency="PHP"
+      existingTransactions={transactions} accounts={accounts} accountNames={accountNames}
+      onImport={handleImportCsvRows}
+      onClose={() => setImportModalOpen(false)}
+    />
+  ) : (
+    <Sheet title="Statements are read in pesos" submitLabel="OK" error={null} onSubmit={() => setImportModalOpen(false)} onClose={() => setImportModalOpen(false)}>
+      <p>
+        Pondo is set to {CURRENCIES[currency].name}, so it cannot import a statement now. Nothing was imported. To import one, change the currency to pesos first, with the Currency button in History.
+      </p>
+    </Sheet>
+  ));
 
   const asked = describeQuestion();
   const confirmDialog = asked ? (
@@ -1446,6 +1511,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
   const calendarButton = (
     <button
       type="button"
+      data-tour="open-calendar"
       className={`header-cal ${activeTab === 'calendar' ? 'active' : ''}`}
       aria-label="Calendar"
       aria-current={activeTab === 'calendar' ? 'page' : undefined}
@@ -1463,6 +1529,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
           <button
             key={id}
             type="button"
+            data-tour={`open-${id}`}
             className={`ios-dock-btn ${activeTab === id || (id === 'overview' && activeTab === 'accounts') ? 'active' : ''}`}
             onClick={() => setActiveTab(id)}
           >
@@ -1471,7 +1538,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
           </button>
         ))}
       </nav>
-      <button type="button" className="dock-add" onClick={() => openQuickAdd()} title="Add entry" aria-label="Add entry">
+      <button type="button" className="dock-add" data-tour="add-entry" onClick={() => openQuickAdd()} title="Add entry" aria-label="Add entry">
         <IconPlus size={24} />
       </button>
     </>
@@ -1525,16 +1592,10 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
           {confirmDialog}
           {undoToast}
           {showTutorial && (
-            <TutorialOverlay onClose={finishTutorial} onJumpTab={(tab) => setActiveTab(tab)} />
+            <TutorialOverlay onClose={finishTutorial} onShow={showForTour} />
           )}
-          {importModalOpen && (
-            <CsvImportModal
-              currency="PHP"
-              existingTransactions={transactions} accounts={accounts} accountNames={accountNames}
-              onImport={handleImportCsvRows}
-              onClose={() => setImportModalOpen(false)}
-            />
-          )}
+          {importModal}
+          {currencyForm}
           {statusToast && <div className="toast-pill">{statusToast}</div>}
           {storageNotice}
         </div>
@@ -1562,7 +1623,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
             </div>
           </div>
 
-          <button type="button" className="btn-cta rail-fab inline-icon-btn" onClick={() => openQuickAdd()}>
+          <button type="button" className="btn-cta rail-fab inline-icon-btn" data-tour="add-entry" onClick={() => openQuickAdd()}>
             <IconPlus size={16} /> Add entry
           </button>
 
@@ -1571,6 +1632,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
               <button
                 key={id}
                 type="button"
+                data-tour={`open-${id}`}
                 className={`rail-btn ${activeTab === id ? 'active' : ''}`}
                 onClick={() => setActiveTab(id)}
               >
@@ -1621,16 +1683,10 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
       {confirmDialog}
       {undoToast}
       {showTutorial && (
-        <TutorialOverlay onClose={finishTutorial} onJumpTab={(tab) => setActiveTab(tab)} />
+        <TutorialOverlay onClose={finishTutorial} onShow={showForTour} />
       )}
-      {importModalOpen && (
-        <CsvImportModal
-          currency="PHP"
-          existingTransactions={transactions} accounts={accounts} accountNames={accountNames}
-          onImport={handleImportCsvRows}
-          onClose={() => setImportModalOpen(false)}
-        />
-      )}
+      {importModal}
+          {currencyForm}
       {statusToast && <div className="toast-pill">{statusToast}</div>}
       {storageNotice}
     </div>

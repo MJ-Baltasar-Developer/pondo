@@ -106,3 +106,21 @@ Researched 2026-12-25 by one researcher, from help pages, blogs and source code.
 
 ## The gap we fill
 A Home that answers three questions without scrolling: what do I have, what is coming, and what did I just add.
+
+# Part 4: Exchange rates
+
+Researched 2026-12-25 from the services' own pages and live answers. This part supports Chapter 3, Part 5.
+
+## Question we asked
+Which free service gives today's rate for all 12 currencies, without a key, to an app that runs in the browser?
+
+| Service | All 12 currencies | Key | Conditions | Usable from a browser |
+| --- | --- | --- | --- | --- |
+| [Frankfurter](https://frankfurter.dev/) | Yes, checked live | None | Credit "appreciated", not required. Answers may be kept. No quotas, but too many requests are slowed. No promise that it is always up. | Yes, checked live |
+| [ExchangeRate-API, open access](https://www.exchangerate-api.com/docs/free) | Yes, checked live | None | A visible credit link is required. Once a day is enough. | Yes, checked live |
+| [fawazahmed0/exchange-api](https://github.com/fawazahmed0/exchange-api) | Not checked | None seen | Run by one person | Not checked |
+
+- Frankfurter combines rates from central banks and other official sources. They are reference rates, so a bank or remittance center will give a slightly different one.
+- Asking for the rate of the larger unit gives more digits: 1 USD = 64.157 PHP, but 1 PHP = 0.015587 USD.
+
+**Choice:** Frankfurter, with typing the rate by hand when it cannot be reached.

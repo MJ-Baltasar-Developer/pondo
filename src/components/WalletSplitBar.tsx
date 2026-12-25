@@ -1,5 +1,5 @@
-import { formatMinorUnits } from '../domain/money';
 import type { Transaction } from '../domain/types';
+import { useMoney } from './money';
 
 const WALLET_COLORS: Record<string, string> = {
   GCash: '#007DFE',
@@ -19,6 +19,7 @@ interface Props {
  * Playful horizontal stacked capsule bar showing spending by account, over all time.
  */
 export function WalletSplitBar({ transactions }: Props) {
+  const money = useMoney();
   const expenses = transactions.filter((t) => t.type === 'expense');
   const totals = new Map<string, number>();
 
@@ -56,7 +57,7 @@ export function WalletSplitBar({ transactions }: Props) {
                 key={r.account}
                 className="wallet-bar-seg"
                 style={{ width: `${Math.max(4, r.pct)}%`, background: r.color }}
-                title={`${r.account}: ${formatMinorUnits(r.amount)} (${r.pct}%)`}
+                title={`${r.account}: ${money.show(r.amount)} (${r.pct}%)`}
               />
             ))}
           </div>
@@ -67,7 +68,7 @@ export function WalletSplitBar({ transactions }: Props) {
                 <span className="legend-dot" style={{ background: r.color }} />
                 <strong>{r.account}</strong>
                 <span className="txt-muted">{r.pct}%</span>
-                <span className="mono wallet-amt">{formatMinorUnits(r.amount)}</span>
+                <span className="mono wallet-amt">{money.show(r.amount)}</span>
               </div>
             ))}
           </div>

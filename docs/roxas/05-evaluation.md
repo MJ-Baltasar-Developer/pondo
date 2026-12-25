@@ -284,3 +284,17 @@ Date: 2026-12-25. An independent review of the uncommitted work on `feat/account
 | 6, low | An older bill added to history did not say that the account stays the same | It now says so |
 
 The first 73 browser checks missed finding 2, because they tried one account at only one width.
+
+# Sprint 6: hands-on tour, download page guide and log, and currency
+Date: 2026-12-25. An independent review of the uncommitted work on `feat/currency-tour-log`. Verdict: fix, then keep. It found conversion and storage sound: 3,000 random chains of conversions returned the exact pesos. The fixes had no second review.
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| 1, high | A new bucket suggested 3000 in every currency, so 3,000 pesos could be saved as $3,000 | Only pesos have a suggestion. Tested. |
+| 2, medium | The page said Pondo goes online "only" for updates and rates, but the typeface comes from Google | The page and the README say so |
+| 3, low | A typed rate still seemed to come from Frankfurter | The sentence names Frankfurter's own rate |
+| 4, low | "10.000" won was read as 10 | Refused, with the reason. Tested. |
+| 5, low | "5€" and "US$5" were refused | Accepted. Tested. |
+| 6, low | Two copies in different currencies looked alike | The currency is named. Tested. |
+| 7, low | In a very rare case, sample pesos could be labelled as dollars | The sample always sets pesos. No test. |
+| 8, low | The log has no exact date for 1.2.0 | Open: set it on the day of the release |

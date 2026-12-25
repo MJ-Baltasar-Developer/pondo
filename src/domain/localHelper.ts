@@ -3,6 +3,9 @@ import { formatDay } from './dates';
 import { formatMinorUnits, OTHER_CURRENCIES, OTHER_CURRENCY_SIGN, parseToMinorUnits } from './money';
 import type { LedgerSummary, ScheduledItem, Transaction, TransactionType } from './types';
 
+// Helper is closed and knows only pesos. It has to follow the chosen currency before it opens again.
+const pesos = (minor: number) => formatMinorUnits(minor, 'PHP');
+
 // Another currency right beside the amount, as a sign, code or name.
 const FOREIGN_BEFORE = new RegExp(`(?:${OTHER_CURRENCY_SIGN.source}|\\b(?:${OTHER_CURRENCIES.join('|')}))\\s*$`, 'i');
 const FOREIGN_AFTER = new RegExp(`^\\s*(?:${OTHER_CURRENCY_SIGN.source}|(?:${OTHER_CURRENCIES.join('|')})\\b)`, 'i');
@@ -57,7 +60,7 @@ export function parseReceiptOrText(
     throw new Error('Pondo uses pesos only. Write the amount in pesos.');
   }
 
-  const amountMinor = parseToMinorUnits(amtMatch[0].replace(/PHP/i, ''));
+  const amountMinor = parseToMinorUnits(amtMatch[0].replace(/PHP/i, ''), 'PHP');
   if (amountMinor <= 0) return null;
 
   const isIncome = /\b(received|salary|payday|income|payout|paid me|refund|earned|bonus)\b/i.test(text);
@@ -125,7 +128,7 @@ export function answerMoneyQuestionOffline(
     const bills = scheduledItems.filter((s) => s.type === 'expense');
     if (bills.length === 0) return 'You have no bills scheduled. You can add them in Calendar.';
     const list = bills
-      .map((b) => `${b.title} (${formatMinorUnits(b.amountMinor)}${hasDueDay(b) ? ` on day ${b.dueDay}` : ', no day set'})`)
+      .map((b) => `${b.title} (${pesos(b.amountMinor)}${hasDueDay(b) ? ` on day ${b.dueDay}` : ', no day set'})`)
       .join(', ');
     return `Your monthly bills: ${list}.`;
   }
@@ -136,9 +139,9 @@ export function answerMoneyQuestionOffline(
     );
     if (matched) {
       if (matched.isOverBudget) {
-        return `Your ${matched.envelope.name} bucket is over by ${formatMinorUnits(Math.abs(matched.remainingMinor))} (${matched.percentUsed}% used).`;
+        return `Your ${matched.envelope.name} bucket is over by ${pesos(Math.abs(matched.remainingMinor))} (${matched.percentUsed}% used).`;
       }
-      return `You still have ${formatMinorUnits(matched.remainingMinor)} left in ${matched.envelope.name} (${matched.percentUsed}% used so far).`;
+      return `You still have ${pesos(matched.remainingMinor)} left in ${matched.envelope.name} (${matched.percentUsed}% used so far).`;
     }
   }
 
@@ -147,28 +150,28 @@ export function answerMoneyQuestionOffline(
       return 'There are no entries yet. Add one to see how long your money would last.';
     }
     if (summary.netBalanceMinor <= 0) {
-      return `You have ${formatMinorUnits(summary.netBalanceMinor)}, so there is nothing left to cover your needs.`;
+      return `You have ${pesos(summary.netBalanceMinor)}, so there is nothing left to cover your needs.`;
     }
     if (summary.runwayMonths === null) {
-      return `You have ${formatMinorUnits(summary.netBalanceMinor)}. Create a bucket with "Needs" ticked, or give one a limit, to see how long it would last.`;
+      return `You have ${pesos(summary.netBalanceMinor)}. Create a bucket with "Needs" ticked, or give one a limit, to see how long it would last.`;
     }
     const covers = summary.runwayMonths < 1 ? 'less than 1 month' : `about ${summary.runwayMonths.toFixed(1)} months`;
-    return `You have ${formatMinorUnits(summary.netBalanceMinor)}. That would cover ${covers} of needs.`;
+    return `You have ${pesos(summary.netBalanceMinor)}. That would cover ${covers} of needs.`;
   }
 
   if (/biggest|most|top|highest/.test(q)) {
     const expenses = transactions.filter((t) => t.type === 'expense');
     if (expenses.length === 0) return 'You have no money out yet.';
     const top = [...expenses].sort((a, b) => b.amountMinor - a.amountMinor)[0];
-    return `The most you spent at once was ${top.merchant}, for ${formatMinorUnits(top.amountMinor)} (${top.account} on ${formatDay(top.date)}).`;
+    return `The most you spent at once was ${top.merchant}, for ${pesos(top.amountMinor)} (${top.account} on ${formatDay(top.date)}).`;
   }
 
   // Friendly overall month check-in
   const { monthIncomeMinor: moneyIn, monthExpenseMinor: moneyOut } = summary;
   let left = '';
-  if (moneyOut > moneyIn) left = `, ${formatMinorUnits(moneyOut - moneyIn)} more than came in`;
+  if (moneyOut > moneyIn) left = `, ${pesos(moneyOut - moneyIn)} more than came in`;
   else if (moneyIn > 0) left = ` (${Math.round(((moneyIn - moneyOut) / moneyIn) * 100)}% left)`;
-  return `This month, money in was ${formatMinorUnits(moneyIn)} and money out was ${formatMinorUnits(moneyOut)}${left}. In total you have ${formatMinorUnits(summary.netBalanceMinor)}.`;
+  return `This month, money in was ${pesos(moneyIn)} and money out was ${pesos(moneyOut)}${left}. In total you have ${pesos(summary.netBalanceMinor)}.`;
 }
 
 /** Optional local Ollama health check (gracefully returns null when unavailable). */
@@ -193,11 +196,11 @@ export async function askLocalOllama(
   summary: LedgerSummary
 ): Promise<string> {
   const context = `User's private monthly summary (${summary.month}):
-- Balance: ${formatMinorUnits(summary.netBalanceMinor)}
-- Money in: ${formatMinorUnits(summary.monthIncomeMinor)}
-- Money out: ${formatMinorUnits(summary.monthExpenseMinor)}
+- Balance: ${pesos(summary.netBalanceMinor)}
+- Money in: ${pesos(summary.monthIncomeMinor)}
+- Money out: ${pesos(summary.monthExpenseMinor)}
 - Months of needs covered: ${summary.runwayMonths === null ? 'unknown' : `${summary.runwayMonths} months`}
-- Buckets: ${summary.envelopeRollups.map((r) => `${r.envelope.name}: spent ${formatMinorUnits(r.spentMinor)} of ${formatMinorUnits(r.envelope.monthlyLimitMinor)}`).join('; ')}`;
+- Buckets: ${summary.envelopeRollups.map((r) => `${r.envelope.name}: spent ${pesos(r.spentMinor)} of ${pesos(r.envelope.monthlyLimitMinor)}`).join('; ')}`;
 
   const res = await fetch('http://localhost:11434/api/generate', {
     method: 'POST',

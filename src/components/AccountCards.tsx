@@ -7,6 +7,8 @@ export interface AccountCard {
   label: string;
   color: string;
   content: React.ReactNode;
+  /** The name the guided tour finds this card by. */
+  tour?: string;
 }
 
 interface Props {
@@ -190,7 +192,7 @@ export function AccountCards({ cards, onShow }: Props) {
             style={{ '--acct': card.color } as React.CSSProperties}
             {...(copy ? { inert: true, 'aria-hidden': true } : { role: 'group', 'aria-label': card.label })}
           >
-            <div className="surface-card acct-face">{card.content}</div>
+            <div className="surface-card acct-face" data-tour={copy ? undefined : card.tour}>{card.content}</div>
           </div>
         ))}
       </div>

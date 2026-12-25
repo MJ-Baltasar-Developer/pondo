@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { formatMinorUnits } from '../domain/money';
 import type { EnvelopeRollup } from '../domain/types';
 import { EnvelopeIcon, IconWallet } from './Icons';
+import { useMoney } from './money';
 
 const NO_BUCKET = { id: 'no-bucket', name: 'No bucket', color: '#94a3b8' };
 
@@ -14,6 +14,7 @@ interface Props {
  * Interactive Material 3 Expressive Donut Chart with clean SVG icons.
  */
 export function SpendingDonutChart({ rollups, totalExpenseMinor }: Props) {
+  const money = useMoney();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const usedBuckets = rollups.filter((r) => r.spentMinor > 0);
@@ -87,12 +88,12 @@ export function SpendingDonutChart({ rollups, totalExpenseMinor }: Props) {
                 </span>
                 <strong className="donut-big">{focused.pct}%</strong>
                 <span className="donut-sub">{focused.item.envelope === NO_BUCKET ? NO_BUCKET.name : focused.item.envelope.name.split(' ')[0]}</span>
-                <span className="donut-amt">{formatMinorUnits(focused.item.spentMinor)}</span>
+                <span className="donut-amt">{money.show(focused.item.spentMinor)}</span>
               </>
             ) : (
               <>
                 <span className="donut-icon"><IconWallet size={18} /></span>
-                <strong className="donut-big">{formatMinorUnits(totalExpenseMinor)}</strong>
+                <strong className="donut-big">{money.show(totalExpenseMinor)}</strong>
                 <span className="donut-sub">Spent this month</span>
               </>
             )}

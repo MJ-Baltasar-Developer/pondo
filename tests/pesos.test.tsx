@@ -19,7 +19,7 @@ const MIXED = {
   ]
 };
 const NOTICE =
-  'Pondo now uses pesos only. 2 entries typed in another currency kept their number. Please check them, and your bucket limits and bills.';
+  'Pondo now shows these records in pesos. 2 entries typed in another currency kept their number. Please check them, and your bucket limits and bills.';
 const SAVE_OLD = 'Save the old records to a file';
 
 beforeEach(() => {
@@ -55,7 +55,7 @@ describe('opening v1.0 records', () => {
     await settle();
     expect(JSON.stringify(await readMain())).toBe(JSON.stringify(V1_RECORD));
     expect(await readMain('previous')).toBeUndefined();
-    expect(screen.queryByText(/pesos only/)).toBeNull();
+    expect(screen.queryByText(/now shows these records in pesos/)).toBeNull();
     expect(screen.queryByLabelText('Currency')).toBeNull();
   });
 
@@ -65,7 +65,7 @@ describe('opening v1.0 records', () => {
     await screen.findByText('Palengke run');
     expect(document.body.textContent).toContain('₱450.50');
     await settle();
-    expect(screen.queryByText(/pesos only/)).toBeNull();
+    expect(screen.queryByText(/now shows these records in pesos/)).toBeNull();
     expect(await readMain('previous')).toBeUndefined();
   });
 
@@ -80,7 +80,7 @@ describe('opening v1.0 records', () => {
     start();
     await screen.findByText('Palengke run');
     await settle();
-    expect(screen.queryByText(/pesos only/)).toBeNull();
+    expect(screen.queryByText(/now shows these records in pesos/)).toBeNull();
   });
 
   it('converts a mixed ledger once, says so, and keeps the old records', async () => {
@@ -189,7 +189,7 @@ describe('bucket limits', () => {
     await user.clear(limit);
     await user.type(limit, '$5');
     await user.click(screen.getByRole('button', { name: 'Create bucket' }));
-    expect(await screen.findByText(/uses pesos/)).toBeTruthy();
+    expect(await screen.findByText(/set to pesos/)).toBeTruthy();
     await settle();
     expect((await readMain())?.envelopes).toEqual(V1_RECORD.envelopes);
   });

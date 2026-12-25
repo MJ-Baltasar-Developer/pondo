@@ -1,5 +1,5 @@
-import { formatMinorUnits } from '../domain/money';
 import type { LedgerSummary } from '../domain/types';
+import { useMoney } from './money';
 
 interface Props {
   summary: LedgerSummary;
@@ -9,6 +9,7 @@ interface Props {
  * Money in, split into needs, other spending and what is left.
  */
 export function MoneyFlowDiagram({ summary }: Props) {
+  const money = useMoney();
   const income = summary.monthIncomeMinor;
   const needsSpent = summary.envelopeRollups
     .filter((r) => r.envelope.isEssential)
@@ -27,11 +28,11 @@ export function MoneyFlowDiagram({ summary }: Props) {
   const keptPct = income > 0 ? Math.max(0, Math.round((keptSafe / income) * 100)) : 0;
 
   let story = summary.monthExpenseMinor > 0
-    ? `You spent ${formatMinorUnits(summary.monthExpenseMinor)} this month, with no money in yet.`
+    ? `You spent ${money.show(summary.monthExpenseMinor)} this month, with no money in yet.`
     : 'Add an entry to see this chart.';
   if (income > 0) {
     if (keptSafe === 0 && summary.monthExpenseMinor > income) {
-      story = `You spent ${formatMinorUnits(summary.monthExpenseMinor - income)} more than came in this month.`;
+      story = `You spent ${money.show(summary.monthExpenseMinor - income)} more than came in this month.`;
     } else if (keptPct >= 50) {
       story = `You still have ${keptPct}% of this month's money left.`;
     } else if (keptPct >= 20) {
@@ -84,7 +85,7 @@ export function MoneyFlowDiagram({ summary }: Props) {
             <circle cx="18" cy="24" r="4.5" fill="#34A853" />
             <text x="29" y="28" className="sankey-node-title">Money in</text>
             <text x="16" y="52" className="sankey-node-amt">
-              {formatMinorUnits(income)}
+              {money.show(income)}
             </text>
           </g>
 
@@ -94,7 +95,7 @@ export function MoneyFlowDiagram({ summary }: Props) {
               <circle cx="18" cy="26" r="5" fill={f.color} />
               <text x="30" y="22" className="sankey-node-title">{f.label}</text>
               <text x="30" y="40" className="sankey-node-amt">
-                {formatMinorUnits(f.amount)}
+                {money.show(f.amount)}
               </text>
             </g>
           ))}

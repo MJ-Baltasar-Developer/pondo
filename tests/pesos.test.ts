@@ -68,15 +68,15 @@ describe('an old backup', () => {
 describe('commas', () => {
   it.each([['1,234.50', 123450], ['12,345,678', 1234567800], ['1234.5', 123450], ['₱ 1,234', 123400]])(
     'reads %s',
-    (text, minor) => expect(parseToMinorUnits(text)).toBe(minor)
+    (text, minor) => expect(parseToMinorUnits(text, 'PHP')).toBe(minor)
   );
 
   it.each(['12,50', '1,23', '1.234,50', '1,2345', ',500'])('refuses %s', (text) => {
-    expect(() => parseToMinorUnits(text)).toThrow(/can't read ".*" as an amount/);
+    expect(() => parseToMinorUnits(text, 'PHP')).toThrow(/can't read ".*" as an amount/);
   });
 
   it.each(['$10', '10€', '¥5,000'])('refuses %s and says Pondo uses pesos', (text) => {
-    expect(() => parseToMinorUnits(text)).toThrow(/pesos/);
+    expect(() => parseToMinorUnits(text, 'PHP')).toThrow(/pesos/);
   });
 });
 

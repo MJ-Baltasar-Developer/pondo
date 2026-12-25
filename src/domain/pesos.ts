@@ -4,6 +4,7 @@ import { computeTransactionFingerprint } from './csvImport';
 // v1.0 offered these, so old records and backups may still name them.
 const OLD_CURRENCIES = ['PHP', 'USD', 'EUR', 'JPY'];
 
+/** Whether version 1 records may name it. */
 export const isKnownCurrency = (value: unknown): boolean => typeof value === 'string' && OLD_CURRENCIES.includes(value);
 
 export interface PesoResult {
@@ -22,6 +23,8 @@ export interface PesoResult {
  * matches its bill is already in centavos.
  */
 export function toPesos(state: StoredLedgerState): PesoResult {
+  // Version 2 records were really converted, so their currency is right.
+  if (state.schemaVersion === 2) return { state, relabelled: 0, ledgerWasForeign: false };
   let relabelled = 0;
   const isLoggedBill = (t: StoredLedgerState['transactions'][number]) =>
     !!state.scheduledItems?.some((s) => s.title === t.merchant && s.amountMinor === t.amountMinor && s.type === t.type);

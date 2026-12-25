@@ -367,6 +367,34 @@ Date: 2026-12-25. Tasks 26 to 32, on the branch `feat/accounts`. Not yet tested 
 
 **Not tested:** a real phone, how Android's own opening screen looks before ours and a laptop touchpad.
 
+## Sprint 6: hands-on tour, download page guide and log, and currency
+Date: 2026-12-25. Tasks 33 to 38, on the branch `feat/currency-tour-log`. Not yet tested on a phone.
+
+### Delivered
+| Task | Result |
+| --- | --- |
+| 33 | Install steps, first steps with pictures, and a log of every version. `tests/releaseLog.test.ts` fails when a release has no entry. |
+| 34 | A tour of 14 short steps in 7 parts that points at the real buttons. Nothing is saved. |
+| 35 | Conversion for 12 currencies with whole-number arithmetic, and exact old amounts when changing back |
+| 36 | Another currency is saved as version 2, which an older Pondo refuses. Pesos are saved as before. |
+| 37 | The Currency button in History, today's rate or a typed one, and every amount in the chosen currency |
+| 38 | Release notes, README, pictures and version 1.2.0 |
+
+### Evidence
+| Check | Result |
+| --- | --- |
+| Tests | 703 of 703 pass. 631 passed before the work. |
+| Type check and web build | No errors |
+| Tour in Chrome at 320, 360, 390, 800 and 1280 pixels, by real taps | Every step points at its button, no note leaves the screen |
+| Currency in Chrome with a live rate, all pages in won | No peso sign left, no sideways scrolling |
+| Download page at 320, 390, 800 and 1280 pixels, and at 390 without JavaScript | No sideways scrolling, no missing pictures |
+
+### Found on the way
+- Buckets were cut off on phones 320 pixels wide, already before this work. Fixed.
+- Helper knows only pesos. It has to follow the currency before it opens again.
+
+**Not tested:** a real phone, the built Android and Windows apps, and a screen reader.
+
 ## Small fixes
 - 2026-12-25: the download page shows the version number, with a link to what is new. A test fails if it differs from the app. The trial `proto/simpler-home` was deleted, as the user asked.
 - 2026-12-25: after the first guided tour Pondo stayed on Helper, the last page the tour shows. Closing or skipping the tour now goes to Home. `tests/tourEndsOnHome.test.tsx` covers it.
