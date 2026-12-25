@@ -19,6 +19,8 @@ export interface ParsedQuickText {
 const ACCOUNT_PATTERNS: [RegExp, string][] = [
   [/\bgcash\b/i, 'GCash'],
   [/\bmaya\b|\bpaymaya\b/i, 'Maya'],
+  [/\bmaribank\b/i, 'MariBank'],
+  [/\bmetrobank\b/i, 'Metrobank'],
   [/\bbpi\b/i, 'BPI'],
   [/\bbdo\b/i, 'BDO'],
   [/\bcash\b/i, 'Cash']
@@ -83,7 +85,7 @@ export function parseReceiptOrText(
   // Clean merchant description by stripping the amount, account keywords, and filler words
   const cleaned = text
     .replace(amtMatch[0], '')
-    .replace(/\b(paid|spent|bought|received|via|using|from|on|yesterday|today|gcash|maya|paymaya|bpi|bdo|cash|php)\b/gi, '')
+    .replace(/\b(paid|spent|bought|received|via|using|from|on|yesterday|today|gcash|maya|paymaya|maribank|metrobank|bpi|bdo|cash|php)\b/gi, '')
     .replace(/[^\w\s&'-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();

@@ -1,19 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import pondoLogo from './assets/pondo-logo.svg';
 import { ActivityPulseChart } from './components/ActivityPulseChart';
 import { BackupPicker } from './components/BackupPicker';
 import { CashflowCalendar } from './components/CashflowCalendar';
 import { HomeView } from './components/HomeView';
-import { MonthInput } from './components/MonthInput';
+import { MonthStepper } from './components/MonthStepper';
+import { AccountForms, type AccountForm } from './components/AccountForms';
+import { AccountsView } from './components/AccountsView';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { CsvImportModal } from './components/CsvImportModal';
 import { DownloadPage } from './components/DownloadPage';
 import { TutorialOverlay } from './components/TutorialOverlay';
 import { UndoToast } from './components/UndoToast';
+import { useToday } from './components/useToday';
 import {
   EnvelopeIcon,
   IconBuckets,
   IconCalendar,
+  IconCash,
   IconCharts,
   IconCheck,
   IconDownload,
@@ -41,14 +45,15 @@ import {
   DEFAULT_ENVELOPES,
   DEFAULT_SCHEDULED_ITEMS
 } from './domain/defaults';
+import { accountChoices, accountLabel, accountTotals, isSameAccount } from './domain/accounts';
 import { computeLedgerSummary } from './domain/ledger';
-import { formatDay, formatMonth, formatSavedAt, matchesDay, todayIso } from './domain/dates';
+import { formatDay, formatSavedAt, matchesDay, todayIso } from './domain/dates';
 import { parseBackup, type BackupResult } from './domain/backup';
 import { countAddedSince, loadSample, startFresh } from './domain/ledgerActions';
 import { formatForInput, formatMinorUnits, parseToMinorUnits } from './domain/money';
 import { toPesos } from './domain/pesos';
 import { inPhoneApp, saveFile } from './saveFile';
-import type { Envelope, ScheduledItem, Transaction, TransactionType } from './domain/types';
+import type { Account, Envelope, ScheduledItem, Transaction, TransactionType, Transfer } from './domain/types';
 import {
   buildSnapshot,
   createLedgerSaver,
@@ -61,7 +66,7 @@ import type { DamagedValue, LedgerCopy, SaveBase, StoredLedgerState, UndoRecord 
 
 type ThemeMode = 'light' | 'dark';
 type StorageStatus = { kind: 'loading' } | { kind: 'ready' } | { kind: 'viewing-backup' } | StorageTrouble;
-type NavTab = 'overview' | 'calendar' | 'insights' | 'envelopes' | 'ledger' | 'helper';
+type NavTab = 'overview' | 'accounts' | 'calendar' | 'insights' | 'envelopes' | 'ledger' | 'helper';
 
 const UNDO_LABELS: Record<string, string> = {
   'start-fresh': 'Undo start fresh',
@@ -76,9 +81,10 @@ function plural(count: number, one: string, many: string): string {
 }
 
 /** "2 entries, plus 2 bills or paydays", so that the two numbers do not run together. */
-function countRecords(entries: number, bills: number): string {
+function countRecords(entries: number, bills: number, accounts: number): string {
   const counted = plural(entries, 'entry', 'entries');
-  return bills ? `${counted}, plus ${plural(bills, 'bill or payday', 'bills or paydays')}` : `${counted} and no bills or paydays`;
+  const billsText = bills ? `${counted}, plus ${plural(bills, 'bill or payday', 'bills or paydays')}` : `${counted} and no bills or paydays`;
+  return accounts ? `${billsText}, and ${plural(accounts, 'account', 'accounts')}` : billsText;
 }
 
 /** Added to a question when the records it brings in have entries typed in another currency. */
@@ -105,12 +111,15 @@ const BUCKET_COLORS = [
 
 const NAV_ITEMS: { id: NavTab; label: string; Icon: (p: { size?: number }) => React.JSX.Element }[] = [
   { id: 'overview', label: 'Home', Icon: IconHome },
+  { id: 'accounts', label: 'Accounts', Icon: IconCash },
   { id: 'calendar', label: 'Calendar', Icon: IconCalendar },
   { id: 'insights', label: 'Charts', Icon: IconCharts },
   { id: 'envelopes', label: 'Buckets', Icon: IconBuckets },
   { id: 'ledger', label: 'History', Icon: IconHistory },
   { id: 'helper', label: 'Helper', Icon: IconSparkles }
 ];
+// The bottom menu has no room for all. Accounts opens from Home, and Calendar from the header.
+const DOCK_ITEMS = NAV_ITEMS.filter(({ id }) => id !== 'accounts' && id !== 'calendar');
 
 function getInitialTheme(): ThemeMode {
   try {
@@ -147,7 +156,7 @@ function getRouteMode(): 'desktop' | 'mobile' | 'landing' {
 
 function getInitialTab(): NavTab {
   const t = new URLSearchParams(window.location.search).get('tab');
-  if (t === 'calendar' || t === 'insights' || t === 'envelopes' || t === 'ledger' || t === 'helper') {
+  if (t === 'accounts' || t === 'calendar' || t === 'insights' || t === 'envelopes' || t === 'ledger' || t === 'helper') {
     return t;
   }
   return 'overview';
@@ -162,7 +171,8 @@ function hasCompletedTutorial(): boolean {
   }
 }
 
-export default function App() {
+/** `onProblem` is called when the records do not open, so that nothing covers that message. */
+export default function App({ onProblem }: { onProblem?: () => void }) {
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [routeMode, setRouteMode] = useState<'desktop' | 'mobile' | 'landing'>(getRouteMode);
   const mobileAppRoute = routeMode === 'mobile';
@@ -181,6 +191,8 @@ export default function App() {
   const savedValuesRef = useRef<unknown[] | null>(null);
   const askedToPersistRef = useRef(false);
   const [question, setQuestion] = useState<'start-fresh' | 'sample-data' | 'restore' | 'undo' | null>(null);
+  const [accountForm, setAccountForm] = useState<AccountForm | null>(null);
+  const [removing, setRemoving] = useState<Account | null>(null);
   const [restoreFile, setRestoreFile] = useState<Extract<BackupResult, { ok: true }> | null>(null);
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const restorePickerRef = useRef<HTMLInputElement>(null);
@@ -188,26 +200,36 @@ export default function App() {
   const [undoInMemory, setUndoInMemory] = useState(false);
   // Handed to the saver by the save effect, so it travels in the same save as the new records.
   const pendingUndoRef = useRef<UndoRecord | null>(null);
-  const [deleted, setDeleted] = useState<{ tx: Transaction; index: number } | null>(null);
+  const [deleted, setDeleted] = useState<
+    { tx: Transaction; index: number } | { move: Transfer; index: number } | { account: Account; index: number } | null
+  >(null);
   const [pesoNotice, setPesoNotice] = useState<string | null>(null);
   const [copyNotice, setCopyNotice] = useState<{ saved: boolean; text: string } | null>(null);
   const [envelopes, setEnvelopes] = useState<Envelope[]>(DEFAULT_ENVELOPES);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [scheduledItems, setScheduledItems] = useState<ScheduledItem[]>(DEFAULT_SCHEDULED_ITEMS);
-  const [selectedMonth, setSelectedMonth] = useState<string>(todayIso().slice(0, 7));
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [transfers, setTransfers] = useState<Transfer[]>([]);
+  const today = useToday();
+  const thisMonth = today.slice(0, 7);
+  // Of Calendar, Charts and Buckets. `null` follows the date, also when Pondo stays open into a new month.
+  const [chosenMonth, setChosenMonth] = useState<string | null>(null);
+  const selectedMonth = chosenMonth ?? thisMonth;
+  // The account whose card is in the middle on Home, for the entry form.
+  const shownAccountRef = useRef('');
 
   // Quick-add form state
   const [txType, setTxType] = useState<TransactionType>('expense');
   const [amountInput, setAmountInput] = useState('');
   const [merchant, setMerchant] = useState('');
   const [envelopeId, setEnvelopeId] = useState(DEFAULT_ENVELOPES[0].id);
-  const [account, setAccount] = useState<string>(DEFAULT_ACCOUNTS[0]);
+  const [pickedAccount, setAccount] = useState<string>(DEFAULT_ACCOUNTS[0]);
   const [date, setDate] = useState(todayIso());
   const [formError, setFormError] = useState<string | null>(null);
 
   // Filter state
   const [search, setSearch] = useState('');
-  const [filterAccount, setFilterAccount] = useState('ALL');
+  const [pickedFilter, setFilterAccount] = useState('ALL');
 
   // Inline envelope limit editing + custom bucket creator
   const [editingEnvId, setEditingEnvId] = useState<string | null>(null);
@@ -289,7 +311,11 @@ export default function App() {
   function showRecords(saved: StoredLedgerState) {
     setDeleted(null);
     const items = saved.scheduledItems ?? DEFAULT_SCHEDULED_ITEMS;
-    savedValuesRef.current = [saved.envelopes, saved.transactions, items];
+    const heldIn = saved.accounts ?? [];
+    const moves = saved.transfers ?? [];
+    savedValuesRef.current = [saved.envelopes, saved.transactions, items, heldIn, moves];
+    setAccounts(heldIn);
+    setTransfers(moves);
     setEnvelopes(saved.envelopes);
     setTransactions(saved.transactions);
     setScheduledItems(items);
@@ -355,7 +381,7 @@ export default function App() {
   // Save whenever the records change
   useEffect(() => {
     if (storage.kind !== 'ready' || !saverRef.current) return;
-    const values = [envelopes, transactions, scheduledItems];
+    const values = [envelopes, transactions, scheduledItems, accounts, transfers];
     const previous = savedValuesRef.current;
     if (previous?.every((value, i) => value === values[i])) return;
     savedValuesRef.current = values;
@@ -367,7 +393,12 @@ export default function App() {
     const undo = pendingUndoRef.current ?? undefined;
     pendingUndoRef.current = null;
     void saverRef.current.save(currentState(), undo);
-  }, [storage.kind, envelopes, transactions, scheduledItems]);
+  }, [storage.kind, envelopes, transactions, scheduledItems, accounts, transfers]);
+
+  // Before the message is painted, so the opening never covers it.
+  useLayoutEffect(() => {
+    if (storage.kind === 'failed' || storage.kind === 'conflict') onProblem?.();
+  }, [storage.kind]);
 
   function handleRetryLoad() {
     setStorageBusy(true);
@@ -418,12 +449,22 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [quickSheetOpen]);
+  }, [quickSheetOpen, accounts]);
 
   const summary = useMemo(
-    () => computeLedgerSummary(transactions, envelopes, selectedMonth),
-    [transactions, envelopes, selectedMonth]
+    () => computeLedgerSummary(transactions, envelopes, selectedMonth, accounts, transfers),
+    [transactions, envelopes, selectedMonth, accounts, transfers]
   );
+  // Home and the helper always speak about now.
+  const summaryNow = useMemo(
+    () => computeLedgerSummary(transactions, envelopes, thisMonth, accounts, transfers),
+    [transactions, envelopes, thisMonth, accounts, transfers]
+  );
+  const totals = useMemo(() => accountTotals(transactions, accounts, transfers), [transactions, accounts, transfers]);
+  const accountNames = useMemo(() => accountChoices(accounts, transactions), [accounts, transactions]);
+  // A picked name can leave the list, such as when its account is removed. What a box shows is always what is used.
+  const account = accountNames.find((name) => isSameAccount(name, pickedAccount)) ?? accountNames[0];
+  const filterAccount = accountNames.find((name) => isSameAccount(name, pickedFilter)) ?? 'ALL';
 
   const latestFirst = useMemo(
     () => [...transactions].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt.localeCompare(a.createdAt))),
@@ -433,7 +474,7 @@ export default function App() {
   const filteredTransactions = useMemo(() => {
     const q = search.trim().toLowerCase();
     return latestFirst.filter((t) => {
-      if (filterAccount !== 'ALL' && t.account !== filterAccount) return false;
+      if (filterAccount !== 'ALL' && !isSameAccount(t.account, filterAccount)) return false;
       if (!q) return true;
       return (
         t.merchant.toLowerCase().includes(q) ||
@@ -491,11 +532,43 @@ export default function App() {
 
   function handleUndoDelete() {
     if (!deleted) return;
-    const { tx, index } = deleted;
-    setTransactions((prev) =>
-      prev.some((t) => t.id === tx.id) ? prev : [...prev.slice(0, index), tx, ...prev.slice(index)]
-    );
+    const putBack = <T extends { id: string }>(item: T) => (prev: T[]) =>
+      prev.some((other) => other.id === item.id) ? prev : [...prev.slice(0, deleted.index), item, ...prev.slice(deleted.index)];
+    if ('tx' in deleted) setTransactions(putBack(deleted.tx));
+    else if ('move' in deleted) setTransfers(putBack(deleted.move));
+    else if (!accounts.some((a) => isSameAccount(a.name, deleted.account.name))) setAccounts(putBack(deleted.account));
     setDeleted(null);
+  }
+
+  function handleAddAccount(account: Account) {
+    setAccounts((prev) => [...prev, account]);
+    setAccountForm(null);
+    showToast(`${accountLabel(account.name)} added.`);
+  }
+
+  function handleUpdateAccount(account: Account) {
+    setAccounts((prev) => prev.map((a) => (a.id === account.id ? account : a)));
+    setAccountForm(null);
+    showToast('Amount updated.');
+  }
+
+  function handleMove(move: Transfer) {
+    setTransfers((prev) => [move, ...prev]);
+    setAccountForm(null);
+    showToast('Money moved.');
+  }
+
+  function handleRemoveMove(id: string) {
+    const index = transfers.findIndex((m) => m.id === id);
+    if (index < 0) return;
+    setDeleted({ move: transfers[index], index });
+    setTransfers((prev) => prev.filter((m) => m.id !== id));
+  }
+
+  function handleRemoveAccount(account: Account) {
+    setDeleted({ account, index: accounts.findIndex((a) => a.id === account.id) });
+    setAccounts((prev) => prev.filter((a) => a.id !== account.id));
+    setRemoving(null);
   }
 
   function handleSaveEnvelopeLimit(envId: string) {
@@ -553,7 +626,15 @@ export default function App() {
   }
 
   function currentState(): StoredLedgerState {
-    return { schemaVersion: 1, currency: 'PHP', envelopes, transactions, scheduledItems };
+    return {
+      schemaVersion: 1,
+      currency: 'PHP',
+      envelopes,
+      transactions,
+      scheduledItems,
+      ...(accounts.length && { accounts }),
+      ...(transfers.length && { transfers })
+    };
   }
 
   // Start Fresh, sample data and Undo: the state from before becomes the undo copy.
@@ -566,11 +647,13 @@ export default function App() {
     // A new array, so the save effect always runs and takes the undo copy with it.
     setTransactions([...next.transactions]);
     setScheduledItems(next.scheduledItems ?? DEFAULT_SCHEDULED_ITEMS);
+    setAccounts(next.accounts ?? []);
+    setTransfers(next.transfers ?? []);
   }
 
   function handleClearAll() {
     // Asking anyway would swap a useful undo copy for an empty one.
-    if (transactions.length === 0 && scheduledItems.length === 0) {
+    if (transactions.length === 0 && scheduledItems.length === 0 && accounts.length === 0) {
       showToast('There is nothing to remove.');
       return;
     }
@@ -602,6 +685,8 @@ export default function App() {
   // Always sets the day, so the form never keeps yesterday or a day used earlier in Calendar.
   function openQuickAdd(day = todayIso()) {
     setDate(day);
+    const shown = accounts.find((a) => a.id === shownAccountRef.current);
+    if (shown) setAccount(shown.name);
     setQuickSheetOpen(true);
   }
 
@@ -626,6 +711,10 @@ export default function App() {
       createdAt: new Date().toISOString()
     };
     setTransactions((prev) => [logged, ...prev]);
+    const held = accounts.find((a) => isSameAccount(a.name, item.account));
+    if (held && isoDate < held.setOn) {
+      showToast(`Added to history. ${accountLabel(held.name)} stays the same, because you entered its amount later, on ${formatDay(held.setOn)}.`);
+    }
   }
 
   // No Undo while looking at a backup copy, or when nothing here is being saved.
@@ -639,16 +728,38 @@ export default function App() {
     </button>
   );
 
+  const monthPicker = (
+    <MonthStepper month={selectedMonth} thisMonth={thisMonth} onChange={(month) => setChosenMonth(month === thisMonth ? null : month)} />
+  );
+  const olderThanAmount = date ? accounts.find((a) => isSameAccount(a.name, account) && date < a.setOn) : undefined;
+
   const pageContent = (
     <>
       {/* PAGE 1: HOME */}
       {activeTab === 'overview' && (
         <HomeView
-          summary={summary}
+          today={today}
+          summary={summaryNow}
+          accounts={accounts}
+          transfers={transfers}
+          totals={totals}
+          onOpenForm={setAccountForm}
+          onShowAccount={(id) => { shownAccountRef.current = id; }}
           latestFirst={latestFirst}
           scheduledItems={scheduledItems}
           onAdd={() => openQuickAdd()}
           onOpen={setActiveTab}
+        />
+      )}
+
+      {activeTab === 'accounts' && (
+        <AccountsView
+          accounts={accounts}
+          transfers={transfers}
+          totals={totals}
+          onOpenForm={setAccountForm}
+          onRemoveMove={handleRemoveMove}
+          onBack={() => setActiveTab('overview')}
         />
       )}
 
@@ -657,6 +768,8 @@ export default function App() {
         <div className="view-stack">
           <CashflowCalendar
             selectedMonth={selectedMonth}
+            monthPicker={monthPicker}
+            accountNames={accountNames}
             envelopes={envelopes}
             transactions={transactions}
             scheduledItems={scheduledItems}
@@ -671,6 +784,7 @@ export default function App() {
       {/* PAGE 3: VISUAL CHARTS & DIAGRAMS */}
       {activeTab === 'insights' && (
         <div className="view-stack">
+          <section className="surface-card">{monthPicker}</section>
           <section className="insights-grid">
             <MoneyFlowDiagram summary={summary} />
             <SpendingDonutChart
@@ -700,8 +814,8 @@ export default function App() {
       {activeTab === 'helper' && (
         <div className="view-stack">
           <LocalHelperView
-            todayIso={todayIso()}
-            summary={summary}
+            todayIso={today}
+            summary={summaryNow}
             scheduledItems={scheduledItems}
             transactions={transactions}
             onAddParsedTransaction={(tx) => {
@@ -718,7 +832,7 @@ export default function App() {
           <section className="surface-card">
             <div className="card-head">
               <div>
-                <h2 className="inline-icon-text"><IconBuckets size={18} /> Monthly buckets ({formatMonth(selectedMonth)})</h2>
+                <h2 className="inline-icon-text"><IconBuckets size={18} /> Monthly buckets</h2>
                 <p className="card-sub">Tap any limit to adjust how much you want to spend</p>
               </div>
               <div className="cal-day-actions">
@@ -730,6 +844,8 @@ export default function App() {
                 </button>
               </div>
             </div>
+
+            {monthPicker}
 
             {showNewBucket && (
               <form className="new-bucket-form" onSubmit={handleCreateBucket}>
@@ -912,9 +1028,9 @@ export default function App() {
                     className="input-pill sm"
                   >
                     <option value="ALL">All accounts</option>
-                    {DEFAULT_ACCOUNTS.map((acc) => (
+                    {accountNames.map((acc) => (
                       <option key={acc} value={acc}>
-                        {acc}
+                        {accountLabel(acc)}
                       </option>
                     ))}
                   </select>
@@ -1105,9 +1221,9 @@ export default function App() {
                 onChange={(e) => setAccount(e.target.value)}
                 className="input-pill"
               >
-                {DEFAULT_ACCOUNTS.map((acc) => (
+                {accountNames.map((acc) => (
                   <option key={acc} value={acc}>
-                    {acc}
+                    {accountLabel(acc)}
                   </option>
                 ))}
               </select>
@@ -1124,6 +1240,12 @@ export default function App() {
             />
           </label>
 
+          {olderThanAmount && (
+            <p className="card-sub">
+              You entered the amount in {accountLabel(olderThanAmount.name)} on {formatDay(olderThanAmount.setOn)}, so this older entry does not change it.
+            </p>
+          )}
+
           {formError && <p className="error-banner">{formError}</p>}
 
           <button type="submit" className="btn-cta full">
@@ -1134,18 +1256,32 @@ export default function App() {
     </div>
   );
 
+  /** What happens to the accounts here when other records take their place. */
+  function accountsNote(next: StoredLedgerState): string {
+    if (!accounts.length) return '';
+    const kept = next.accounts ?? [];
+    const lost = accounts.filter((a) => !kept.some((other) => isSameAccount(other.name, a.name)));
+    const lostText = lost.length
+      ? ` ${lost.length === 1 ? 'This account' : 'These accounts'} will be removed: ${lost.map((a) => accountLabel(a.name)).join(', ')}.`
+      : '';
+    const changed =
+      lost.length < accounts.length &&
+      JSON.stringify([accounts, transfers]) !== JSON.stringify([kept, next.transfers ?? []]);
+    return `${lostText}${changed ? ' Account amounts and moved money will be replaced too.' : ''}`;
+  }
+
   function describeQuestion() {
     if (question === 'start-fresh') {
       return {
         title: 'Start fresh?',
-        body: `This removes ${countRecords(transactions.length, scheduledItems.length)}. Your buckets and limits stay.`,
+        body: `This removes ${countRecords(transactions.length, scheduledItems.length, accounts.length)}. Your buckets and limits stay.`,
         confirmLabel: 'Start fresh'
       };
     }
     if (question === 'sample-data') {
       return {
         title: 'Try sample data?',
-        body: 'This replaces your entries, bills and buckets with sample ones.',
+        body: `This replaces your entries, bills and buckets with sample ones.${accounts.length ? ' Your accounts are removed.' : ''}`,
         confirmLabel: 'Try sample data'
       };
     }
@@ -1162,30 +1298,68 @@ export default function App() {
         replaces = `Damaged records are set aside, not deleted.${other}`;
       }
       const noBills = restoreFile.bills ? '' : ' The file has no bills or paydays, so none will be kept.';
+      const noAccounts = storage.kind === 'failed' ? '' : accountsNote(restoreFile.state);
       const relabelled = relabelledNote(restoreFile.relabelled);
       return {
         title: 'Restore this copy?',
-        body: `This file holds ${countRecords(restoreFile.entries, restoreFile.bills)}${saved} ${replaces}${noBills}${relabelled}`,
+        body: `This file holds ${countRecords(restoreFile.entries, restoreFile.bills, restoreFile.accounts)}${saved} ${replaces}${noBills}${noAccounts}${relabelled}`,
         confirmLabel: 'Restore'
       };
     }
     if (question !== 'undo' || !undoOffer) return null;
     const added = countAddedSince(currentState(), undoOffer.state);
     const replaced = added ? ` ${plural(added, 'entry', 'entries')} added since then will be replaced.` : '';
+    const held = accountsNote(undoOffer.state);
     return {
       title: `${UNDO_LABELS[undoOffer.reason] ?? 'Undo'}?`,
-      body: `This brings back your records from ${formatSavedAt(undoOffer.savedAt)}.${replaced}${relabelledNote(toPesos(undoOffer.state).relabelled)}`,
+      body: `This brings back your records from ${formatSavedAt(undoOffer.savedAt)}.${replaced}${held}${relabelledNote(toPesos(undoOffer.state).relabelled)}`,
       confirmLabel: undoOffer.reason === 'conflict' ? 'Switch copy' : 'Bring them back'
     };
   }
 
-  const asked = describeQuestion();
-  const confirmDialog = asked && (
-    <ConfirmDialog {...asked} onConfirm={handleConfirm} onCancel={() => setQuestion(null)} />
+  function describeRemoving(account: Account) {
+    const before = totals.totalMinor;
+    const after = accountTotals(transactions, accounts.filter((a) => a.id !== account.id), transfers).totalMinor;
+    return {
+      title: `Remove ${accountLabel(account.name)}?`,
+      body: `Its entries stay in History. "What you have" ${
+        before === after ? `stays ${formatMinorUnits(after)}` : `changes from ${formatMinorUnits(before)} to ${formatMinorUnits(after)}`
+      }.`,
+      confirmLabel: 'Remove account'
+    };
+  }
+
+  const accountForms = accountForm && (
+    <AccountForms
+      form={accountForm}
+      today={todayIso()}
+      accounts={accounts}
+      transactions={transactions}
+      transfers={transfers}
+      onAdd={handleAddAccount}
+      onUpdate={handleUpdateAccount}
+      onMove={handleMove}
+      onRemove={(account) => {
+        setAccountForm(null);
+        setRemoving(account);
+      }}
+      onClose={() => setAccountForm(null)}
+    />
   );
 
+  const asked = describeQuestion();
+  const confirmDialog = asked ? (
+    <ConfirmDialog {...asked} onConfirm={handleConfirm} onCancel={() => setQuestion(null)} />
+  ) : removing ? (
+    <ConfirmDialog {...describeRemoving(removing)} onConfirm={() => handleRemoveAccount(removing)} onCancel={() => setRemoving(null)} />
+  ) : null;
+
   const undoToast = (
-    <UndoToast entryId={deleted?.tx.id ?? null} onUndo={handleUndoDelete} onClose={() => setDeleted(null)} />
+    <UndoToast
+      entryId={!deleted ? null : 'tx' in deleted ? deleted.tx.id : 'move' in deleted ? deleted.move.id : deleted.account.id}
+      message={!deleted || 'tx' in deleted ? 'Entry deleted' : 'move' in deleted ? 'Move removed' : 'Account removed'}
+      onUndo={handleUndoDelete} onClose={() => setDeleted(null)}
+    />
   );
 
   if (routeMode === 'landing') return <DownloadPage />;
@@ -1263,27 +1437,45 @@ export default function App() {
     </div>
   );
 
-  const themeButton = (look: string) => (
+  const themeSwitch = (
     <button
       type="button"
-      className={`${look} inline-icon-btn`}
+      role="switch"
+      aria-checked={theme === 'dark'}
+      aria-label="Dark mode"
+      title="Dark mode"
+      className="theme-switch"
       onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
     >
-      {theme === 'light' ? <><IconMoon size={14} /> Dark mode</> : <><IconSun size={14} /> Light mode</>}
+      <i />
+      <IconSun size={16} />
+      <IconMoon size={16} />
+    </button>
+  );
+  const calendarButton = (
+    <button
+      type="button"
+      className={`header-cal ${activeTab === 'calendar' ? 'active' : ''}`}
+      aria-label="Calendar"
+      aria-current={activeTab === 'calendar' ? 'page' : undefined}
+      title="Calendar"
+      onClick={() => setActiveTab('calendar')}
+    >
+      <IconCalendar size={20} />
     </button>
   );
 
   const dock = (
     <>
       <nav className="ios-floating-dock" aria-label="Mobile navigation">
-        {NAV_ITEMS.map(({ id, label, Icon }) => (
+        {DOCK_ITEMS.map(({ id, label, Icon }) => (
           <button
             key={id}
             type="button"
-            className={`ios-dock-btn ${activeTab === id ? 'active' : ''}`}
+            className={`ios-dock-btn ${activeTab === id || (id === 'overview' && activeTab === 'accounts') ? 'active' : ''}`}
             onClick={() => setActiveTab(id)}
           >
-            <Icon size={18} />
+            <Icon size={20} />
             <span>{label}</span>
           </button>
         ))}
@@ -1325,8 +1517,8 @@ export default function App() {
               >
                 Guided tour
               </button>
-              {themeButton('mini-select')}
-              <MonthInput value={selectedMonth} onChange={setSelectedMonth} className="mini-select" />
+              {themeSwitch}
+              {calendarButton}
             </div>
           </header>
 
@@ -1338,6 +1530,7 @@ export default function App() {
           <div className="ios-dock-wrap">{dock}</div>
 
           {quickEntryModal}
+      {accountForms}
           {confirmDialog}
           {undoToast}
           {showTutorial && (
@@ -1346,7 +1539,7 @@ export default function App() {
           {importModalOpen && (
             <CsvImportModal
               currency="PHP"
-              existingTransactions={transactions}
+              existingTransactions={transactions} accounts={accounts} accountNames={accountNames}
               onImport={handleImportCsvRows}
               onClose={() => setImportModalOpen(false)}
             />
@@ -1420,12 +1613,8 @@ export default function App() {
             </div>
 
             <div className="topbar-controls">
-              <label className="pill-control">
-                <IconCalendar size={14} />
-                <MonthInput value={selectedMonth} onChange={setSelectedMonth} />
-              </label>
-
-              {themeButton('pill-btn theme-btn')}
+              {themeSwitch}
+              {calendarButton}
             </div>
           </header>
 
@@ -1437,6 +1626,7 @@ export default function App() {
       <div className="mobile-responsive-dock">{dock}</div>
 
       {quickEntryModal}
+      {accountForms}
       {confirmDialog}
       {undoToast}
       {showTutorial && (
@@ -1445,7 +1635,7 @@ export default function App() {
       {importModalOpen && (
         <CsvImportModal
           currency="PHP"
-          existingTransactions={transactions}
+          existingTransactions={transactions} accounts={accounts} accountNames={accountNames}
           onImport={handleImportCsvRows}
           onClose={() => setImportModalOpen(false)}
         />

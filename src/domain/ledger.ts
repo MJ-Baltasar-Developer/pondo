@@ -1,5 +1,6 @@
 import { sumMinorUnits } from './money';
-import type { Envelope, EnvelopeRollup, LedgerSummary, Transaction } from './types';
+import { accountTotals } from './accounts';
+import type { Account, Envelope, EnvelopeRollup, LedgerSummary, Transaction, Transfer } from './types';
 
 /** Returns YYYY-MM for a given ISO date string YYYY-MM-DD. */
 export function getMonthKey(isoDate: string): string {
@@ -10,7 +11,9 @@ export function getMonthKey(isoDate: string): string {
 export function computeLedgerSummary(
   transactions: readonly Transaction[],
   envelopes: readonly Envelope[],
-  month: string
+  month: string,
+  accounts: readonly Account[] = [],
+  transfers: readonly Transfer[] = []
 ): LedgerSummary {
   const allTimeIncomeMinor = sumMinorUnits(
     transactions.filter((t) => t.type === 'income').map((t) => t.amountMinor)
@@ -18,7 +21,7 @@ export function computeLedgerSummary(
   const allTimeExpenseMinor = sumMinorUnits(
     transactions.filter((t) => t.type === 'expense').map((t) => t.amountMinor)
   );
-  const netBalanceMinor = allTimeIncomeMinor - allTimeExpenseMinor;
+  const netBalanceMinor = accountTotals(transactions, accounts, transfers).totalMinor;
 
   const monthTxs = transactions.filter((t) => getMonthKey(t.date) === month);
   const monthIncomeMinor = sumMinorUnits(

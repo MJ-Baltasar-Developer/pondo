@@ -30,6 +30,12 @@ export function addDays(isoDate: string, days: number): string {
   return toIso(new Date(year, month - 1, day + days));
 }
 
+/** The month before or after: ("2026-12", 1) is "2027-01". */
+export function addMonths(monthKey: string, months: number): string {
+  const [year, month] = monthKey.split('-').map(Number);
+  return toIso(new Date(year, month - 1 + months, 1)).slice(0, 7);
+}
+
 function toIso(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   return `${date.getFullYear()}-${month}-${String(date.getDate()).padStart(2, '0')}`;

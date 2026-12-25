@@ -1,14 +1,18 @@
 import { useId, useMemo, useState } from 'react';
+import { accountLabel, isSameAccount } from '../domain/accounts';
 import { type CsvPreset, parseCsvForImport, SAMPLE_GCASH_CSV } from '../domain/csvImport';
 import { formatDay } from '../domain/dates';
 import { formatMinorUnits } from '../domain/money';
-import type { CurrencyCode, Transaction } from '../domain/types';
+import type { Account, CurrencyCode, Transaction } from '../domain/types';
 import { inPhoneApp } from '../saveFile';
 import { IconDownload, IconSparkles, IconUpload } from './Icons';
 
 interface Props {
   currency: CurrencyCode;
   existingTransactions: readonly Transaction[];
+  accounts: readonly Account[];
+  /** Every name to choose from. */
+  accountNames: readonly string[];
   onImport: (newTransactions: Transaction[]) => void;
   onClose: () => void;
 }
@@ -22,10 +26,11 @@ const PRESETS: { id: CsvPreset; label: string }[] = [
   { id: 'generic', label: 'Any CSV' }
 ];
 
-export function CsvImportModal({ currency, existingTransactions, onImport, onClose }: Props) {
+export function CsvImportModal({ currency, existingTransactions, accounts, accountNames, onImport, onClose }: Props) {
   const [preset, setPreset] = useState<CsvPreset>('auto');
   const [csvText, setCsvText] = useState('');
   const [swapChoice, setSwapChoice] = useState<boolean | null>(null);
+  const [pickedAccount, setPickedAccount] = useState('');
   const questionId = useId();
 
   const [asWritten, swapped] = useMemo(
@@ -48,7 +53,15 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
   const firstType = preview.rows[0]?.transaction.type;
   const oneDirection = asksDirection && preview.rows.every((r) => r.transaction.type === firstType);
 
+  // A known bank's file belongs to that bank. For any other file, guessing could change the wrong balance.
+  const nameInList = (name: string) => accountNames.find((n) => isSameAccount(n, name)) ?? name;
+  const asksAccount = preview.defaultAccount !== null && preview.rows.length > 0;
+  const mustPick = asksAccount && accounts.length > 0 && preview.detectedPreset === 'generic' && !pickedAccount;
+  const target = pickedAccount || (mustPick || !preview.defaultAccount ? '' : nameInList(preview.defaultAccount));
+  const blocked = preview.newCount === 0 || mustPick;
+
   function changeText(text: string) {
+    setPickedAccount('');
     setCsvText(text);
     setSwapChoice(null);
   }
@@ -61,8 +74,9 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
 
   function handleCommit() {
     const fresh = preview.rows.filter((r) => !r.isDuplicate).map((r) => r.transaction);
-    if (fresh.length === 0) return;
-    onImport(fresh);
+    if (fresh.length === 0 || mustPick) return;
+    // The fingerprint keeps the account the file was read with, so importing it again is still noticed.
+    onImport(asksAccount ? fresh.map((t) => ({ ...t, account: target })) : fresh);
     onClose();
   }
 
@@ -153,6 +167,16 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
           </div>
         )}
 
+        {asksAccount && (
+          <label className="field">
+            <span>Which account is this statement from?</span>
+            <select value={target} onChange={(e) => setPickedAccount(e.target.value)} className="input-pill">
+              {!target && <option value="">Choose an account</option>}
+              {accountNames.map((name) => <option key={name} value={name}>{accountLabel(name)}</option>)}
+            </select>
+          </label>
+        )}
+
         {asksDirection ? (
           <div className="import-confirm" role="group" aria-labelledby={questionId}>
             <p id={questionId}><strong>Are money in and money out right?</strong></p>
@@ -171,8 +195,8 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
                 Every row is shown as {firstType === 'income' ? 'money in' : 'money out'}.
               </p>
             )}
-            <button type="button" className="btn-cta full" disabled={preview.newCount === 0} onClick={handleCommit}>
-              {preview.newCount > 0 ? `Yes, import ${preview.newCount}` : 'Nothing new to import'}
+            <button type="button" className="btn-cta full" disabled={blocked} onClick={handleCommit}>
+              {mustPick ? 'Choose the account first' : preview.newCount > 0 ? `Yes, import ${preview.newCount}` : 'Nothing new to import'}
             </button>
             <div className="sheet-row-2">
               <button type="button" className="pill-btn" onClick={() => setSwapChoice(!isSwapped)}>Swap in and out</button>
@@ -183,10 +207,10 @@ export function CsvImportModal({ currency, existingTransactions, onImport, onClo
           <button
             type="button"
             className="btn-cta full"
-            disabled={preview.newCount === 0}
+            disabled={blocked}
             onClick={handleCommit}
           >
-            {preview.newCount > 0
+            {mustPick ? 'Choose the account first' : preview.newCount > 0
               ? `Import ${preview.newCount} new ${preview.newCount === 1 ? 'entry' : 'entries'}`
               : 'Add a CSV to see a preview'}
           </button>

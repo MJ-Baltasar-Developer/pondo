@@ -289,3 +289,109 @@ The other pages (except long names), choosing your own blocks, reminders, markin
 | 23 | Long names are readable | 22 |
 | 25 | Light and dark button on phones (asked by the user on 2026-12-25) | none |
 | 24 | Whole check, tour, pictures and release text | 20 to 23, 25 |
+
+# Part 4: Accounts, a cleaner menu and an opening animation (planned 2026-12-25)
+
+Status: approved by the user on 2026-12-25, including moving money and opening Accounts from Home. The user added rules 20 to 22. Parts 1 to 3 are the plans for 1.0.1 to 1.0.3.
+
+## Problem and goal
+- The phone menu holds six pages plus the + button, with labels of 9.5 pixels. The user wants Calendar as an icon at the top right.
+- Pondo does not know where money is held. "What you have" is only money in minus money out. The five account names are fixed, and none has a balance.
+- Pondo opens with plain text or an empty screen.
+
+| Goal | Measure |
+| --- | --- |
+| A roomier menu | Five items on phones. Calendar is one tap away on every page. |
+| Accounts show real balances | The accounts, plus "Not in an account", always add up to "What you have" |
+| Nothing changes by itself | After the update, "What you have" is the same until someone enters an account amount |
+| Opening feels alive but not slow | The animation takes at most 1.2 seconds, and a tap skips it |
+
+## Rules: Calendar and menu
+1. Wherever the bottom menu shows, it has Home, Charts, Buckets, History and Helper. Calendar is an icon at the right, in the same row as Guided tour and the light and dark switch, named "Calendar" for screen readers, and marked when it is open.
+2. The side menu on wide windows has room, so it keeps Calendar and gains Accounts.
+3. The light and dark button becomes a switch with a sun and a moon, without words, on phones and computers. Screen readers hear "Dark mode, on" or "off". This replaces the words in Part 3, rule 12. (Asked by the user.)
+    **The month button leaves the header** on phones and computers, as the user asked. It was the only way to change the month, so Calendar, Charts and Buckets each show the month with an arrow on both sides, and "Back to this month" when it is another one. The three pages share the chosen month. Home and the Helper always use this month, which replaces "the month chosen at the top" in Part 3, rules 1 and 7. Pondo always opens on this month.
+
+## Rules: Accounts
+4. **Where it is:** the Total card on Home has an "All accounts" button that opens the page. It does not take the free place in the menu, which would make six again.
+5. **Choices:** GCash, Maya, MariBank, BPI, BDO, Metrobank, Cash on hand, or a name typed by the person. Each can be added once, ignoring capitals. "Cash on hand" is only the label: the stored name stays `Cash`, so old entries still match.
+6. **The amount** is what is in the account now. Zero is allowed. Below zero is refused.
+7. **Balance** = the amount entered, plus and minus what happened after it was entered. That means entries with a later date, or with the same date but added later. Older entries added afterwards, such as an imported statement, do not change it, because the amount already included them.
+8. **Correcting:** "Update amount" enters a new amount. It creates no entry, so Money in and Money out do not change.
+9. **Not in an account:** entries whose account was not added count here, as they do today. The row is hidden when there are none.
+10. **Move money** between two accounts, such as BDO to GCash or a cash withdrawal, changes both balances but not Money in, Money out or any bucket. A fee is a normal entry. A move can be removed, with Undo.
+11. **Removing an account** asks first and says how "What you have" will change. Its entries stay in History. An account with moves cannot be removed until those moves are removed.
+12. **Start fresh** also removes accounts and moves, and its question says so. **Try sample data** replaces them. Both can be undone.
+13. **Lists of accounts** in the entry form, bills and the History filter show added accounts, then names already used, then the other choices. The Helper also understands MariBank and Metrobank.
+14. Pondo does not connect to any bank or to GCash. The page says so in one sentence, and never asks for account numbers.
+15. Each account shows the real logo of its bank or wallet, on its card and in the list. Its card is Pondo's normal card with only a light tint of the brand color; text and buttons keep Pondo's colors. Total is tinted green, Cash gold, and other names gray. Full brand colors were tried, and the user found them too strong. The name is always written too. Logos are not redrawn or recolored, and they are stored in the app so they work offline. They only show where the money is: Pondo is not connected to these companies. (Changed by the user after the second trial.)
+
+## Rules: choosing what "What you have" shows (added by the user)
+20. "What you have" is a row of cards to swipe: Total first, then one card for each added account. The cards go around in a loop, so swiping either way from Total shows an account. The card in view is centered on the screen, also when a computer shows a scroll bar, with an equal edge of its neighbors on both sides, with dots and arrow buttons below for people who do not swipe. Side cards are smaller and paler, and grow smoothly as they reach the center, following the finger. The highlighted dot stays in the middle and the others roll past it. With "reduce motion", cards keep one size. Without accounts there is only the Total card. (Changed by the user after the first trial, which had buttons.)
+    On wide windows, cards keep a width of 380 pixels in the middle of the page, and the side cards show almost fully. Clicking a side card brings it to the middle, because a mouse cannot swipe. With only one account, its card and Total sit side by side without a loop.
+21. It always opens on Total, so nobody mistakes one account for everything. The title names the card, such as "What you have in GCash".
+22. An account card counts only that account in its month line, and names moved money separately from money in and out. It has "Update amount" and "Move money", which starts from that account. Afterwards the same card stays in view. The rest of Home does not change when swiping.
+
+## Rules: opening animation
+16. The Pondo capybara alkansya appears on its green background, a coin drops in, it gives a small hop, and the app appears.
+17. Records load behind it. If they cannot be opened, that message shows at once.
+18. It plays once each time Pondo is opened, not when changing pages. With "reduce motion" on the device, it is skipped.
+19. It is made from the present logo with CSS. No new package, video or sound.
+
+## Data
+Two optional lists join the saved record, in the same database and under the same keys. Records without them open as before.
+
+| List | Holds |
+| --- | --- |
+| `accounts` | id, name, amount in centavos, and the day and time it was entered |
+| `transfers` | id, date, from, to, amount in centavos, created time |
+
+Every place that copies records must carry both: saving, the fallback copy, Undo, Save a copy and Restore a copy. Restore checks them like every other list. **An older Pondo ignores them,** so restoring a new file there loses the accounts but no entries.
+
+## Architecture
+| Part | Job |
+| --- | --- |
+| `src/domain/accounts.ts` (new) | Balances, the total, name matching and moves. No screen code. |
+| `src/domain/ledger.ts` | "What you have" comes from the account total, so Home, Charts and Helper agree |
+| `src/storage/db.ts`, `backup.ts`, `ledgerActions.ts` | Carry and check the new lists |
+| `src/components/AccountsView.tsx` (new) | The page and its forms |
+| `src/components/OpeningAnimation.tsx` (new) | The animation |
+| `src/App.tsx`, `HomeView.tsx`, `index.css` | Connect them, the Calendar icon and the five-item menu |
+
+## How we test it
+| Test point | What it catches | What it misses |
+| --- | --- | --- |
+| `accounts.ts`, with mixed entries, moves and dates | Wrong balances, a total that does not match | |
+| Records from 1.0.3 | A total that changes by itself | |
+| Save, close, open, Undo, copy and restore | Accounts lost on the way | Real disk faults |
+| Screens, with Testing Library | Missing questions, Calendar not reachable | Looks |
+| Real browser at 360, 390, 800 and 1280 pixels, light, dark and reduced motion | Crowded header, cut amounts | Real phones |
+| Real phone, installed over 1.0.3 | Records kept, and how opening looks | Other phones |
+
+## Decisions
+| Decision | Why | What would change our mind |
+| --- | --- | --- |
+| Ask for the amount now, not a starting amount | People can read it in the GCash or bank app | None |
+| Include moving money | Without it, a cash withdrawal makes balances wrong or counts as spending | The user wants a smaller first version |
+| Accounts opens from Home | Keeps the menu at five | People cannot find it in the trial |
+
+## Risks and unknowns
+- **Riskiest:** "What you have" gets a new meaning once an amount is entered. The page shows the old and new total before saving.
+- An entry added on the same day, for something the entered amount already included, counts twice. "Update amount" corrects it.
+- Android shows its own opening screen before ours. We have not checked how the two look together. The phone test must.
+- **Logos belong to their companies.** Sources: Wikimedia Commons for GCash, Maya, BPI and BDO, and the official websites for Metrobank and MariBank. Before release, check each company's brand rules, because `main` publishes to everyone.
+- SpriteCook is not signed in, and is not needed for this animation.
+
+## Out of scope
+Connecting to banks, credit cards and loans, interest, several accounts at one bank unless given their own names, and other changes to Calendar.
+
+## Sprint plan
+| Task | Result | Blocked by |
+| --- | --- | --- |
+| 26 | Clickable trial of the header, menu, Accounts and animation, then the user's choice | none |
+| 27 | Balances and moves, without screens | 26 |
+| 28 | Saving, Undo, copy and restore carry them | 27 |
+| 29 | Accounts page, Home row and account lists | 28 |
+| 30 | Calendar icon and five-item menu | 26 |
+| 31 | Opening animation | 26 |
+| 32 | Whole check, tour, pictures and release text. Suggested version: 1.1.0. | 27 to 31 |

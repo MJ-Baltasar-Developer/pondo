@@ -333,5 +333,39 @@ Date: 2026-12-25, branch `feat/simpler-home`. All 5 findings, as the user asked.
 ## Phone check of 1.0.3
 Date: 2026-12-25. The user reported that the check of the last fixes passed. The newest APK on GitHub was built from `c9f0cdf`. The user then gave the final OK for `main`. The phone model was not noted, and the last fixes had no independent review.
 
+## Sprint 5: accounts, a cleaner menu and an opening
+Date: 2026-12-25. Tasks 26 to 32, on the branch `feat/accounts`. Not yet tested on a phone.
+
+### Delivered
+| Task | Result |
+| --- | --- |
+| 26 | A clickable trial, changed eight times with the user: swipe cards, brand tints, a loop, a Windows layout, one calendar icon, no month button, a sun and moon switch |
+| 27 | Balances from an entered amount, and money moved between accounts |
+| 28 | Accounts and moves in every copy of the records |
+| 29 | The Accounts page, its forms and the cards on Home |
+| 30 | Five items in the menu, Calendar in the header, month arrows on three pages |
+| 31 | The opening animation, 1.2 seconds |
+| 32 | Tour, pictures, download page, release notes and version 1.1.0 |
+
+### Evidence
+| Check | Result |
+| --- | --- |
+| Tests | 626 of 626 pass. 568 passed before the work. |
+| Type check, build and release script tests | No errors |
+| Chrome on the built app, 153 checks at 320 to 1300 pixels, light and dark | Every card centered with scroll bars showing, no cut amounts, no sideways scrolling, swiping turns one card at a time |
+| Home at 390x844 | What you have and the three items of Coming up are visible |
+
+### Found on the way
+- The website's offline copy only saves files that the page names, so separate logo files could be missing offline. They are built into the code instead.
+- A message about records that do not open could stay behind the opening for a moment. A test showed it under load. Fixed.
+
+### Changed from the plan
+- A statement that does not name its account asks for one, once accounts are added.
+- Money moved long ago is listed ten at a time, with "Show all".
+- The entry form says so when an older entry does not change an account.
+- The greeting stays, as one line above the cards.
+
+**Not tested:** a real phone, how Android's own opening screen looks before ours, a laptop touchpad, and each company's rules for its logo.
+
 ## Small fixes
 - 2026-12-25: the download page shows the version number, with a link to what is new. A test fails if it differs from the app. The trial `proto/simpler-home` was deleted, as the user asked.

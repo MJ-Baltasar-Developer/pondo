@@ -6,6 +6,12 @@ import { V1_RECORD } from './support/storageFakes';
 const state = { ...V1_RECORD, scheduledItems: DEFAULT_SCHEDULED_ITEMS };
 
 describe('startFresh', () => {
+  it('also removes accounts and moved money', () => {
+    const next = startFresh({ ...state, accounts: [], transfers: [] });
+    expect('accounts' in next || 'transfers' in next).toBe(false);
+    expect('accounts' in loadSample({ ...state, accounts: [] }, '2026-12-24')).toBe(false);
+  });
+
   it('removes entries and bills and keeps buckets and limits', () => {
     expect(startFresh(state)).toEqual({ ...state, transactions: [], scheduledItems: [] });
     expect(state.transactions).toHaveLength(1);

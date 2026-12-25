@@ -4,8 +4,10 @@ import type { Transaction } from '../domain/types';
 const WALLET_COLORS: Record<string, string> = {
   GCash: '#007DFE',
   Maya: '#10B981',
+  MariBank: '#EE6002',
   BPI: '#C8102E',
   BDO: '#0033A0',
+  Metrobank: '#5B6FE8',
   Cash: '#F59E0B'
 };
 

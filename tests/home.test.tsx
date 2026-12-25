@@ -35,6 +35,7 @@ async function open(records: { transactions?: Transaction[]; scheduledItems?: Sc
   return userEvent.setup();
 }
 const home = () => screen.getByRole('main');
+const chosen = () => screen.getByText(/^(December|November|January) \d{4}$/).textContent;
 const block = (name: string) => screen.queryByRole('region', { name });
 
 describe('Home', () => {
@@ -101,7 +102,7 @@ describe('Home', () => {
     const user = await open(records);
     screen.getByRole('button', { name: 'Open calendar' }).focus();
     await user.keyboard('{Enter}');
-    expect(screen.getByRole('heading', { name: /Calendar \(/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Calendar' })).toBeTruthy();
     cleanup();
     await open(records);
     screen.getByRole('button', { name: 'See all' }).focus();
@@ -109,12 +110,12 @@ describe('Home', () => {
     expect(screen.getByRole('heading', { name: /History \(/ })).toBeTruthy();
   });
 
-  it('follows the month at the top, but what is coming up starts from today', async () => {
-    await open({ transactions: [moneyIn(100, { date: '2026-11-02' })], scheduledItems: [bill('Internet', 25)] });
-    const { fireEvent } = await import('@testing-library/react');
-    fireEvent.change(screen.getByLabelText('Selected month'), { target: { value: '2026-11' } });
-    expect(home().textContent).toMatch(/November 2026.*In ₱100.00/);
-    expect(block('Coming up')!.textContent).toContain('Today');
+  it('always shows this month, whatever month Charts shows', async () => {
+    const user = await open({ transactions: [moneyIn(100, { date: '2026-11-02' }), moneyIn(7)] }, '/app?tour=0&tab=insights');
+    await user.click(screen.getByRole('button', { name: 'Previous month' }));
+    expect(chosen()).toBe('November 2026');
+    await user.click(screen.getByRole('button', { name: 'Home' }));
+    expect(home().textContent).toMatch(/December 2026.*In ₱7.00/);
   });
 
   it('knows the new day when Pondo was left open overnight', async () => {
@@ -126,7 +127,36 @@ describe('Home', () => {
   });
 });
 
-const TABS = ['overview', 'calendar', 'insights', 'envelopes', 'ledger', 'helper'];
+describe('the month of Calendar, Charts and Buckets', () => {
+  it('is shared, crosses years and goes back to this month', async () => {
+    const user = await open({}, '/app?tour=0&tab=insights');
+    await user.click(screen.getByRole('button', { name: 'Next month' }));
+    await user.click(screen.getByRole('button', { name: 'Calendar' }));
+    expect(chosen()).toBe('January 2027');
+    await user.click(screen.getByRole('button', { name: 'Buckets' }));
+    expect(chosen()).toBe('January 2027');
+    await user.click(screen.getByRole('button', { name: 'Back to this month' }));
+    expect(chosen()).toBe('December 2026');
+    expect(screen.queryByRole('button', { name: 'Back to this month' })).toBeNull();
+  });
+
+  it('is the new month when Pondo was left open into it', async () => {
+    await open({}, '/app?tour=0&tab=envelopes');
+    vi.setSystemTime(new Date(2027, 0, 1, 9));
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(chosen()).toBe('January 2027');
+  });
+});
+
+const TABS = ['accounts', 'overview', 'calendar', 'insights', 'envelopes', 'ledger', 'helper'];
+
+it.each(['/', '/app'])('has five pages in the bottom menu and Calendar in the header, at %s', async (path) => {
+  const user = await open({}, `${path}?tour=0&tab=overview`);
+  const menu = within(screen.getByRole('navigation', { name: 'Mobile navigation' }));
+  expect(menu.getAllByRole('button').map((b) => b.textContent)).toEqual(['Home', 'Charts', 'Buckets', 'History', 'Helper']);
+  await user.click(within(document.querySelector('header')!).getByRole('button', { name: 'Calendar' }));
+  expect(screen.getByRole('main').textContent).toContain('Tap any day');
+});
 
 it.each(['/', '/app'].flatMap((route) => TABS.map((tab) => `${route}?tour=0&tab=${tab}`)))('has an add button beside the menu on %s', async (path) => {
   const user = await open({ transactions: [entry(10)] }, path);
@@ -138,17 +168,17 @@ it.each(['/', '/app'].flatMap((route) => TABS.map((tab) => `${route}?tour=0&tab=
 describe('light and dark', () => {
   const theme = () => document.documentElement.getAttribute('data-theme');
 
-  it.each([[true, '/'], [true, '/app'], [false, '/app'], [false, '/']])('has one button in the header, installed: %s, at %s', async (isInstalled, path) => {
+  it.each([[true, '/'], [true, '/app'], [false, '/app'], [false, '/']])('has one switch in the header, installed: %s, at %s', async (isInstalled, path) => {
     installed = isInstalled;
     const user = await open({}, `${path}?tour=0&tab=overview`);
     const header = within(document.querySelector('header')!);
-    expect(screen.getAllByRole('button', { name: /^(Dark|Light) mode$/ })).toHaveLength(1);
-    await user.click(header.getByRole('button', { name: 'Dark mode' }));
+    expect(screen.getAllByRole('switch')).toHaveLength(1);
+    await user.click(header.getByRole('switch', { name: 'Dark mode', checked: false }));
     expect(theme()).toBe('dark');
     cleanup();
     await open({}, `${path}?tour=0&tab=ledger`);
     expect(theme()).toBe('dark');
-    await user.click(screen.getByRole('button', { name: 'Light mode' }));
+    await user.click(screen.getByRole('switch', { name: 'Dark mode', checked: true }));
     expect(theme()).toBe('light');
   });
 });

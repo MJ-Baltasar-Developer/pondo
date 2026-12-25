@@ -4,7 +4,7 @@ import { IconArrowRight, IconBuckets, IconCalendar, IconCharts, IconCheck, IconS
 
 interface Props {
   onClose: () => void;
-  onJumpTab: (tab: 'overview' | 'calendar' | 'insights' | 'envelopes' | 'ledger' | 'helper') => void;
+  onJumpTab: (tab: 'overview' | 'accounts' | 'calendar' | 'insights' | 'envelopes' | 'ledger' | 'helper') => void;
 }
 
 const STEPS = [
@@ -17,15 +17,15 @@ const STEPS = [
   },
   {
     kicker: 'Step 2 of 4',
-    title: 'See where your money goes at a glance',
-    body: 'Open Charts to see money in and out, spending by bucket, money by day, and how long your money would last.',
-    tip: 'Move the slider under "How long your money would last" to see what spending less does.',
-    tab: 'insights' as const
+    title: 'See what you have, and where it goes',
+    body: 'On Home, add your GCash, bank and cash with the amount in each, then turn the cards to see one at a time. Charts shows where the money goes.',
+    tip: 'Moved money between two accounts? Use "Move money", so it does not count as spending.',
+    tab: 'overview' as const
   },
   {
     kicker: 'Step 3 of 4',
     title: 'Never miss a bill or overspend a bucket',
-    body: 'Use Calendar to schedule monthly bills and paydays (tap "Add to history" when one happens), and Buckets to set monthly limits.',
+    body: 'Use Calendar, the icon at the top or in the side menu, to schedule monthly bills and paydays (tap "Add to history" when one happens), and Buckets to set monthly limits.',
     tip: 'You can tap any bucket limit to change it, or create your own buckets.',
     tab: 'calendar' as const
   },

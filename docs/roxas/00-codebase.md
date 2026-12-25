@@ -25,6 +25,7 @@ Needs: Node 22 (as in CI). No environment variables found in the files read. Opt
 | Area | Path | What it does |
 | --- | --- | --- |
 | Domain | `src/domain/` | money, ledger totals, CSV import, offline text parser and Q&A, Ollama calls, defaults, types |
+| Accounts | `src/domain/accounts.ts`, `src/components/Account*.tsx` | balances from an entered amount, moved money, the swipe cards (added in 1.1.0) |
 | Storage | `src/storage/db.ts` | one IndexedDB record; localStorage fallback; backup snapshot |
 | UI | `src/App.tsx`, `src/components/` | screens, forms, charts; `Pondo3DShowcase` uses three.js |
 | Styles | `src/index.css` | all app styling, light and dark |

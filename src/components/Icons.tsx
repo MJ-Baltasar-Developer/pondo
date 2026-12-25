@@ -75,6 +75,18 @@ export const IconEdit = (p: IconProps) => (
 export const IconArrowRight = (p: IconProps) => (
   <Svg {...p}><path d="M5 12h14m0 0-5-5m5 5-5 5" /></Svg>
 );
+export const IconLeft = (p: IconProps) => (
+  <Svg {...p}><path d="m15 5-7 7 7 7" /></Svg>
+);
+export const IconRight = (p: IconProps) => (
+  <Svg {...p}><path d="m9 5 7 7-7 7" /></Svg>
+);
+export const IconMove = (p: IconProps) => (
+  <Svg {...p}><path d="M4 8h15l-4-4M20 16H5l4 4" /></Svg>
+);
+export const IconCash = (p: IconProps) => (
+  <Svg {...p}><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="3" /></Svg>
+);
 export const IconWallet = (p: IconProps) => (
   <Svg {...p}><rect x="2" y="5" width="20" height="14" rx="3" /><path d="M16 12h4" /><circle cx="16" cy="12" r="1" fill="currentColor" /></Svg>
 );

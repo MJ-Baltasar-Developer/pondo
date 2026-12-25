@@ -25,26 +25,13 @@ async function open(path: string, record: object = {}) {
   return userEvent.setup();
 }
 const main = () => within(screen.getByRole('main'));
-const month = () => screen.getByLabelText('Selected month') as HTMLInputElement;
 const formDate = () => screen.getByLabelText('Date') as HTMLInputElement;
 const plus = () => document.querySelector<HTMLElement>('.dock-add')!;
 const menu = (name: string) => within(screen.getByRole('navigation', { name: 'Mobile navigation' })).getByRole('button', { name });
 
-describe('a cleared month box', () => {
-  it.each(['/', '/app'])('goes back to this month on every page, at %s', async (path) => {
-    const user = await open(`${path}?tour=0&tab=overview`);
-    for (const page of ['Home', 'Calendar', 'Charts', 'Buckets', 'History', 'Helper']) {
-      await user.click(menu(page));
-      fireEvent.change(month(), { target: { value: '2026-10' } });
-      fireEvent.change(month(), { target: { value: '' } });
-      expect(month().value, page).toBe('2026-12');
-      expect(document.body.textContent, page).not.toMatch(/NaN|undefined|\(\)/);
-    }
-  });
-
-  it('cannot make a bill or an entry without a day', async () => {
+describe('a bill made in Calendar', () => {
+  it('always has a day, also as an entry', async () => {
     const user = await open('/app?tour=0&tab=calendar');
-    fireEvent.change(month(), { target: { value: '' } });
     await user.click(main().getByRole('button', { name: /Schedule a bill/ }));
     await user.type(screen.getByLabelText('Name'), 'Rent');
     await user.type(screen.getByLabelText('Amount'), '8000');

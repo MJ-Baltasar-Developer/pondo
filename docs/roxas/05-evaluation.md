@@ -270,3 +270,17 @@ The user asked for all 5 to be fixed. They are, see Chapter 4. These fixes had n
 Suggestions:
 1. Clear every date and month box in a test, and check that nothing with "NaN" is shown or saved.
 2. When a fix is about time or dates, test every place that uses today's date.
+
+# Sprint 5: accounts, a cleaner menu and an opening
+Date: 2026-12-25. An independent review of the uncommitted work on `feat/accounts`. Verdict: fix, then keep. It found the balances and the storage code sound. All 6 findings are fixed, each with a test. The fixes had no second review.
+
+| # | Finding | Fix |
+| --- | --- | --- |
+| 1, high | The entry form could show one account and save another, after an account was removed or when a name was spelled differently | The form, bills and History use exactly the name that is shown |
+| 2, high | With one account, the buttons on Home did not work at some window widths, about 700 to 795 and 948 to 1071 pixels | The two cards shrink to fit. Every width from 330 to 1300 was checked in steps of 13. |
+| 3, medium | Undo and Restore could remove accounts without saying so | The question names them, and says when amounts and moves are replaced |
+| 4, medium | A statement from MariBank, Metrobank or another bank counted as cash and could change the total | Pondo asks which account it is from. Duplicates are recognised as before. |
+| 5, low | History could stay filtered on a removed account and look empty | The filter goes back to all accounts |
+| 6, low | An older bill added to history did not say that the account stays the same | It now says so |
+
+The first 73 browser checks missed finding 2, because they tried one account at only one width.

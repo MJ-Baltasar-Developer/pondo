@@ -27,10 +27,10 @@ const OLD_WORDS =
 // The name of a saved file has a raw date on purpose.
 const RAW_DATE = /(?<!pondo-backup-)\d{4}-\d{2}/;
 // Labels that stay out of sight: these controls have no room for one, or are never shown.
-const HIDDEN_LABELS = /^(Selected month|Monthly limit for .+|Backup file)$/;
+const HIDDEN_LABELS = /^(Monthly limit for .+|Backup file)$/;
 // Words that keep their capital anywhere in a sentence.
 const NAMES = new Set(
-  ('Pondo GCash Maya BPI BDO Cash CSV AI Home Calendar Charts Buckets History Helper Needs Meralco Grab Jollibee Rent ' +
+  ('Pondo GCash Maya MariBank BPI BDO Metrobank Cash Accounts CSV AI Home Calendar Charts Buckets History Helper Needs Meralco Grab Jollibee Rent ' +
     'Pets Travel Salary I OK AM PM Documents Date Description Debit Credit Amount Any N ' +
     'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec January February March April June July August September October November December ' +
     'Sun Mon Tue Wed Thu Fri Sat').split(' ')
@@ -121,7 +121,7 @@ async function open(path: string) {
 }
 const button = (name: string | RegExp) => screen.getAllByRole('button', { name })[0];
 
-const TABS = ['overview', 'calendar', 'insights', 'envelopes', 'ledger', 'helper'];
+const TABS = ['overview', 'accounts', 'calendar', 'insights', 'envelopes', 'ledger', 'helper'];
 
 it.each(['/', '/app'].flatMap((route) => TABS.map((tab) => `${route}?tour=0&tab=${tab}`)))('%s reads plainly', async (path) => {
   await open(path);

@@ -1,6 +1,6 @@
 import type { Envelope, ScheduledItem, Transaction } from './types';
 
-export const DEFAULT_ACCOUNTS = ['GCash', 'Maya', 'BPI', 'BDO', 'Cash'] as const;
+export const DEFAULT_ACCOUNTS = ['GCash', 'Maya', 'MariBank', 'BPI', 'BDO', 'Metrobank', 'Cash'] as const;
 
 export const DEFAULT_SCHEDULED_ITEMS: ScheduledItem[] = [
   {

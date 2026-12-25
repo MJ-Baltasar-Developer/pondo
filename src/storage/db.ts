@@ -1,5 +1,5 @@
 import { isKnownCurrency } from '../domain/pesos';
-import type { CurrencyCode, Envelope, LedgerSnapshot, ScheduledItem, Transaction } from '../domain/types';
+import type { Account, CurrencyCode, Envelope, LedgerSnapshot, ScheduledItem, Transaction, Transfer } from '../domain/types';
 
 const DB_NAME = 'localledger-db';
 const DB_VERSION = 1;
@@ -16,6 +16,9 @@ export interface StoredLedgerState {
   envelopes: Envelope[];
   transactions: Transaction[];
   scheduledItems?: ScheduledItem[];
+  /** Missing until the first account is added, so older records stay as they are. */
+  accounts?: Account[];
+  transfers?: Transfer[];
 }
 
 /** What sits on disk. v1.0 records have neither extra field and count as rev 0. */
@@ -134,6 +137,23 @@ function isShowableEntry(t: unknown): boolean {
   );
 }
 
+const isShowableAccount = (a: unknown) =>
+  isObject(a) &&
+  typeof a.id === 'string' &&
+  typeof a.name === 'string' &&
+  isAmount(a.amountMinor) &&
+  typeof a.setOn === 'string' &&
+  typeof a.setAt === 'string';
+
+const isShowableTransfer = (m: unknown) =>
+  isObject(m) &&
+  isAmount(m.amountMinor) &&
+  typeof m.date === 'string' &&
+  typeof m.createdAt === 'string';
+
+const isListOf = (value: unknown, accepts: (item: unknown) => boolean) =>
+  value === undefined || (Array.isArray(value) && value.every(accepts));
+
 // Checks no more than that: v1.0 could restore loosely checked backups, and those must still open.
 function isStoredRecord(value: unknown): value is StoredRecord {
   return (
@@ -147,6 +167,8 @@ function isStoredRecord(value: unknown): value is StoredRecord {
     value.transactions.every(isShowableEntry) &&
     (value.scheduledItems === undefined ||
       (Array.isArray(value.scheduledItems) && value.scheduledItems.every((s) => isObject(s) && isAmount(s.amountMinor)))) &&
+    isListOf(value.accounts, isShowableAccount) &&
+    isListOf(value.transfers, isShowableTransfer) &&
     (value.rev === undefined || Number.isSafeInteger(value.rev))
   );
 }
@@ -525,6 +547,8 @@ export function buildSnapshot(state: StoredLedgerState): LedgerSnapshot {
     currency: state.currency,
     envelopes: state.envelopes,
     transactions: state.transactions,
-    scheduledItems: state.scheduledItems ?? []
+    scheduledItems: state.scheduledItems ?? [],
+    ...(state.accounts && { accounts: state.accounts }),
+    ...(state.transfers && { transfers: state.transfers })
   };
 }

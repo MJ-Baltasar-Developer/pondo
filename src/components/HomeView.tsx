@@ -1,36 +1,34 @@
-import { useEffect, useMemo, useState } from 'react';
-import { addDays, formatDay, formatMonth, formatShortDay, todayIso } from '../domain/dates';
+import { useMemo } from 'react';
+import pondoLogo from '../assets/pondo-logo.svg';
+import { accountLabel, accountMonth, type AccountTotals } from '../domain/accounts';
+import { addDays, formatDay, formatMonth, formatShortDay } from '../domain/dates';
 import { formatMinorUnits } from '../domain/money';
-import type { LedgerSummary, ScheduledItem, Transaction, TransactionType } from '../domain/types';
+import type { Account, LedgerSummary, ScheduledItem, Transaction, TransactionType, Transfer } from '../domain/types';
 import { comingUp } from '../domain/upcoming';
+import { AccountCards, type AccountCard } from './AccountCards';
+import type { AccountForm } from './AccountForms';
+import { AccountLogo, accountLook } from './AccountLogo';
 import { EnvelopeIcon, IconArrowRight, IconClock, IconPlus, IconWallet } from './Icons';
 
 interface Props {
+  today: string;
+  /** Of this month. */
   summary: LedgerSummary;
   latestFirst: readonly Transaction[];
   scheduledItems: readonly ScheduledItem[];
+  accounts: readonly Account[];
+  transfers: readonly Transfer[];
+  totals: AccountTotals;
   onAdd: () => void;
-  onOpen: (tab: 'calendar' | 'envelopes' | 'ledger') => void;
+  onOpen: (tab: 'accounts' | 'calendar' | 'envelopes' | 'ledger') => void;
+  onOpenForm: (form: AccountForm) => void;
+  /** The id of the account whose card is in the middle, or '' for the total. */
+  onShowAccount: (id: string) => void;
 }
 
 function greeting(): string {
   const hour = new Date().getHours();
   return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-}
-
-/** Today's date. Pondo can stay open overnight, so it is read again when someone comes back to it. */
-function useToday(): string {
-  const [today, setToday] = useState(todayIso);
-  useEffect(() => {
-    const refresh = () => setToday(todayIso());
-    document.addEventListener('visibilitychange', refresh);
-    window.addEventListener('focus', refresh);
-    return () => {
-      document.removeEventListener('visibilitychange', refresh);
-      window.removeEventListener('focus', refresh);
-    };
-  }, []);
-  return today;
 }
 
 function Row({ icon, tone, name, detail, type, amountMinor }: {
@@ -60,57 +58,130 @@ function Row({ icon, tone, name, detail, type, amountMinor }: {
   );
 }
 
-export function HomeView({ summary, latestFirst, scheduledItems, onAdd, onOpen }: Props) {
-  const today = useToday();
+/** Money in and out of the month on a card. */
+function MonthLine({ month, children }: { month: string; children: React.ReactNode }) {
+  return (
+    <p className="home-month">
+      <strong>{formatMonth(month)}</strong>{' '}
+      {children}
+    </p>
+  );
+}
+
+const Sum = ({ label, minor }: { label: string; minor: number }) => (
+  <span>{label} <b className="mono">{formatMinorUnits(minor)}</b></span>
+);
+
+function CardTop({ title, balanceMinor, picture }: { title: string; balanceMinor: number; picture: React.ReactNode }) {
+  const balance = formatMinorUnits(balanceMinor);
+  return (
+    <div>
+      <div className="acct-head">
+        <h2 className="hero-eyebrow">{title}</h2>
+        {picture}
+      </div>
+      <div className={`hero-big-num ${balance.length > 14 ? 'long' : ''}`}>{balance}</div>
+    </div>
+  );
+}
+
+export function HomeView({ today, summary, latestFirst, scheduledItems, accounts, transfers, totals, onAdd, onOpen, onOpenForm, onShowAccount }: Props) {
   const next = useMemo(() => comingUp(scheduledItems, latestFirst, today), [scheduledItems, latestFirst, today]);
   const { month, monthIncomeMinor, monthExpenseMinor, monthNetMinor } = summary;
   const overLimit = summary.envelopeRollups.filter((r) => r.isOverBudget).length;
   const hasEntries = latestFirst.length > 0;
-  const balance = formatMinorUnits(summary.netBalanceMinor);
 
   const whenDue = (date: string) =>
     date === today ? 'Today' : date === addDays(today, 1) ? 'Tomorrow' : formatShortDay(date);
 
-  return (
-    <div className="view-stack">
-      <section className="surface-card" aria-labelledby="home-balance">
-        <p className="home-greeting">{greeting()}</p>
-        <div>
-          <h2 className="hero-eyebrow" id="home-balance">What you have</h2>
-          <div className={`hero-big-num ${balance.length > 14 ? 'long' : ''}`}>{balance}</div>
-        </div>
+  const totalCard: AccountCard = {
+    id: '',
+    label: 'Total',
+    color: '#0a8f50',
+    content: (
+      <>
+        <CardTop title="What you have" balanceMinor={summary.netBalanceMinor} picture={<img src={pondoLogo} alt="" className="acct-pondo" />} />
         {!hasEntries ? (
           <div className="home-first">
-            <p>No entries yet. Add the money you have now, or the last thing you paid.</p>
+            <p>
+              {accounts.length
+                ? 'No entries yet. Add the last thing you paid.'
+                : 'No entries yet. Add your accounts, or the last thing you paid.'}
+            </p>
             <button type="button" className="btn-cta sm inline-icon-btn" onClick={onAdd}>
               <IconPlus size={14} /> Add entry
             </button>
           </div>
         ) : (
-          <p className="home-month">
-            <strong>{formatMonth(month)}</strong>{' '}
+          <MonthLine month={month}>
             {monthIncomeMinor === 0 && monthExpenseMinor === 0 ? (
               <span>Nothing in or out yet</span>
             ) : (
               <>
-                <span>In <b className="mono">{formatMinorUnits(monthIncomeMinor)}</b></span>{' '}
-                <span>Out <b className="mono">{formatMinorUnits(monthExpenseMinor)}</b></span>{' '}
+                <Sum label="In" minor={monthIncomeMinor} />{' '}
+                <Sum label="Out" minor={monthExpenseMinor} />{' '}
                 {monthNetMinor < 0 ? (
                   <span><b className="mono">{formatMinorUnits(-monthNetMinor)}</b> more went out than came in</span>
                 ) : (
-                  <span>Left <b className="mono">{formatMinorUnits(monthNetMinor)}</b></span>
+                  <Sum label="Left" minor={monthNetMinor} />
                 )}
               </>
             )}
-          </p>
+          </MonthLine>
         )}
-      </section>
+        <div className="acct-buttons">
+          {accounts.length === 0 ? (
+            <button type="button" className="pill-btn" onClick={() => onOpenForm({ kind: 'add' })}>Add your GCash, bank or cash</button>
+          ) : (
+            <>
+              <button type="button" className="pill-btn" onClick={() => onOpen('accounts')}>All accounts</button>
+              <button type="button" className="pill-btn" onClick={() => onOpenForm({ kind: 'add' })}>Add account</button>
+            </>
+          )}
+        </div>
+      </>
+    )
+  };
+
+  const accountCards = accounts.map((account): AccountCard => {
+    const { inMinor, outMinor, movedInMinor, movedOutMinor } = accountMonth(account, latestFirst, transfers, month);
+    return {
+      id: account.id,
+      label: accountLabel(account.name),
+      color: accountLook(account.name).color,
+      content: (
+        <>
+          <CardTop
+            title={`What you have in ${account.name === 'Cash' ? 'cash' : account.name}`}
+            balanceMinor={totals.balances.get(account.id) ?? 0}
+            picture={<AccountLogo name={account.name} />}
+          />
+          <MonthLine month={month}>
+            <Sum label="In" minor={inMinor} />{' '}
+            <Sum label="Out" minor={outMinor} />{' '}
+            {movedInMinor > 0 && <><Sum label="Moved in" minor={movedInMinor} />{' '}</>}
+            {movedOutMinor > 0 && <Sum label="Moved out" minor={movedOutMinor} />}
+          </MonthLine>
+          <div className="acct-buttons">
+            <button type="button" className="pill-btn" onClick={() => onOpenForm({ kind: 'update', id: account.id })}>Update amount</button>
+            {accounts.length > 1 && (
+              <button type="button" className="pill-btn" onClick={() => onOpenForm({ kind: 'move', fromId: account.id })}>Move money</button>
+            )}
+          </div>
+        </>
+      )
+    };
+  });
+
+  return (
+    <div className="view-stack">
+      <p className="home-greeting">{greeting()}</p>
+      <AccountCards cards={[totalCard, ...accountCards]} onShow={onShowAccount} />
 
       {overLimit > 0 && (
         <button type="button" className="home-warning" onClick={() => onOpen('envelopes')}>
           <span>
             {overLimit === 1 ? '1 bucket is over its limit' : `${overLimit} buckets are over their limits`}
-            {month !== today.slice(0, 7) && ` in ${formatMonth(month)}`}
           </span>
           <IconArrowRight size={17} />
         </button>

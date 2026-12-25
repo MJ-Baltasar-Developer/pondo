@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
-import { DEFAULT_ACCOUNTS } from '../domain/defaults';
-import { formatDay, formatMonth } from '../domain/dates';
+import { accountLabel, isSameAccount } from '../domain/accounts';
+import { formatDay } from '../domain/dates';
 import { formatMinorUnits, parseToMinorUnits } from '../domain/money';
 import type { Envelope, ScheduledItem, Transaction, TransactionType } from '../domain/types';
 import { EnvelopeIcon, IconCalendar, IconCheck, IconClock, IconPlus, IconWallet } from './Icons';
 
 interface Props {
   selectedMonth: string; // YYYY-MM
+  monthPicker: React.ReactNode;
+  accountNames: readonly string[];
   envelopes: readonly Envelope[];
   transactions: readonly Transaction[];
   scheduledItems: readonly ScheduledItem[];
@@ -20,6 +22,8 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function CashflowCalendar({
   selectedMonth,
+  monthPicker,
+  accountNames,
   envelopes,
   transactions,
   scheduledItems,
@@ -48,7 +52,9 @@ export function CashflowCalendar({
   const [schedTitle, setSchedTitle] = useState('');
   const [schedAmount, setSchedAmount] = useState('');
   const [schedEnv, setSchedEnv] = useState(envelopes[1]?.id ?? envelopes[0]?.id ?? 'bills');
-  const [schedAccount, setSchedAccount] = useState<string>(DEFAULT_ACCOUNTS[0]);
+  const [pickedAccount, setSchedAccount] = useState<string>(accountNames[0]);
+  // The picked name can leave the list; what the box shows is what is saved.
+  const schedAccount = accountNames.find((name) => isSameAccount(name, pickedAccount)) ?? accountNames[0];
   const [schedError, setSchedError] = useState<string | null>(null);
 
   const monthTxsByDay = useMemo(() => {
@@ -119,7 +125,7 @@ export function CashflowCalendar({
       <section className="surface-card">
         <div className="card-head">
           <div>
-            <h2 className="inline-icon-text"><IconCalendar size={18} /> Calendar ({formatMonth(selectedMonth)})</h2>
+            <h2 className="inline-icon-text"><IconCalendar size={18} /> Calendar</h2>
             <p className="card-sub">Tap any day to see its bills and paydays, or to add an entry</p>
           </div>
           <div className="cal-legend">
@@ -128,6 +134,8 @@ export function CashflowCalendar({
             <span><i className="cal-dot amber" /> Bill</span>
           </div>
         </div>
+
+        {monthPicker}
 
         <div className="cal-weekdays">
           {WEEKDAYS.map((w) => (
@@ -233,8 +241,8 @@ export function CashflowCalendar({
                   onChange={(e) => setSchedAccount(e.target.value)}
                   className="input-pill"
                 >
-                  {DEFAULT_ACCOUNTS.map((acc) => (
-                    <option key={acc} value={acc}>{acc}</option>
+                  {accountNames.map((acc) => (
+                    <option key={acc} value={acc}>{accountLabel(acc)}</option>
                   ))}
                 </select>
               </label>

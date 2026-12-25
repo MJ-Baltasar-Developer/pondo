@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CsvImportModal } from '../src/components/CsvImportModal';
 import { parseCsvForImport, SAMPLE_GCASH_CSV } from '../src/domain/csvImport';
+import { DEFAULT_ACCOUNTS } from '../src/domain/defaults';
 import type { Transaction } from '../src/domain/types';
 
 afterEach(cleanup);
@@ -83,7 +84,7 @@ describe('the import window', () => {
   async function open(csv: string, existing: Transaction[] = []) {
     const onImport = vi.fn<(rows: Transaction[]) => void>();
     const onClose = vi.fn();
-    render(<CsvImportModal currency="PHP" existingTransactions={existing} onImport={onImport} onClose={onClose} />);
+    render(<CsvImportModal accounts={[]} accountNames={DEFAULT_ACCOUNTS} currency="PHP" existingTransactions={existing} onImport={onImport} onClose={onClose} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('textbox'));
     await user.paste(csv);

@@ -5,20 +5,21 @@ const DURATION_MS = 10_000;
 interface Props {
   /** Changes with every deletion; `null` shows nothing. */
   entryId: string | null;
+  message: string;
   onUndo: () => void;
   onClose: () => void;
 }
 
-export function UndoToast({ entryId, onUndo, onClose }: Props) {
+export function UndoToast({ entryId, message, onUndo, onClose }: Props) {
   // The live region stays on the page, so that screen readers announce what appears in it.
   return (
     <div role="status">
-      {entryId !== null && <Message key={entryId} onUndo={onUndo} onClose={onClose} />}
+      {entryId !== null && <Message key={entryId} message={message} onUndo={onUndo} onClose={onClose} />}
     </div>
   );
 }
 
-function Message({ onUndo, onClose }: Omit<Props, 'entryId'>) {
+function Message({ message, onUndo, onClose }: Omit<Props, 'entryId'>) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const remaining = useRef(DURATION_MS);
@@ -42,7 +43,7 @@ function Message({ onUndo, onClose }: Omit<Props, 'entryId'>) {
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
     >
-      <span>Entry deleted</span>
+      <span>{message}</span>
       <button type="button" className="pill-btn" onClick={onUndo}>
         Undo
       </button>

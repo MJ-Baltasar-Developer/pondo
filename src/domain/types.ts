@@ -55,6 +55,26 @@ export interface ScheduledItem {
   recurring: boolean;
 }
 
+/** Where money is held. Entries belong to it by name. */
+export interface Account {
+  id: string;
+  name: string;
+  /** What was in it when the person last entered an amount. */
+  amountMinor: number;
+  setOn: string; // the device's date then, YYYY-MM-DD
+  setAt: string; // the same moment as a timestamp
+}
+
+/** Money moved between two accounts. It is neither money in nor money out. */
+export interface Transfer {
+  id: string;
+  date: string; // YYYY-MM-DD
+  fromId: string;
+  toId: string;
+  amountMinor: number;
+  createdAt: string;
+}
+
 export interface LedgerSnapshot {
   schemaVersion: 1;
   exportedAt: string;
@@ -62,4 +82,6 @@ export interface LedgerSnapshot {
   envelopes: Envelope[];
   transactions: Transaction[];
   scheduledItems?: ScheduledItem[];
+  accounts?: Account[];
+  transfers?: Transfer[];
 }

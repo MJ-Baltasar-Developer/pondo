@@ -18,6 +18,8 @@ export interface CsvImportPreview {
   problem?: string;
   /** One amount column: only the signs tell money in from money out, so the person must confirm. */
   confirmDirection: boolean;
+  /** Where rows go when the file does not name an account itself; `null` when it does. */
+  defaultAccount: string | null;
 }
 
 /** Deterministic FNV-1a 32-bit hex fingerprint for duplicate detection. */
@@ -364,7 +366,8 @@ export function parseCsvForImport(
     duplicateCount: 0,
     skippedErrors: 0,
     problem,
-    confirmDirection: false
+    confirmDirection: false,
+    defaultAccount: null
   });
   if (matrix.length === 0) return stopped();
 
@@ -472,7 +475,7 @@ export function parseCsvForImport(
     }
   }
 
-  return { detectedPreset, rows, newCount, duplicateCount, skippedErrors, confirmDirection };
+  return { detectedPreset, rows, newCount, duplicateCount, skippedErrors, confirmDirection, defaultAccount: columns.account >= 0 ? null : defaultAccount };
 }
 
 export const SAMPLE_GCASH_CSV = `Date and Time,Description,Debit,Credit

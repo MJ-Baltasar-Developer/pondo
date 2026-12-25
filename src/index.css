@@ -790,7 +790,7 @@ kbd {
   display: flex;
   gap: 6px;
 }
-.phone-header-ctrls .mini-select { min-height: 36px; padding: 4px 8px; }
+.phone-header-ctrls .mini-select { min-height: 40px; padding: 4px 14px; font-size: 12.5px; }
 
 .mini-select {
   background: var(--surface-soft);
@@ -1617,7 +1617,7 @@ kbd {
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 2px;
   padding: 6px;
   border-radius: 26px;
@@ -1645,9 +1645,8 @@ kbd {
   gap: 3px;
   padding: 7px 2px;
   border-radius: 20px;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.01em;
   transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
 }
 
@@ -2207,3 +2206,187 @@ kbd {
   :has(> .storage-notices) .sheet-backdrop { align-items: flex-end; }
   :has(> .storage-notices) .sheet-card { max-height: calc(100dvh - 190px); overflow-y: auto; }
 }
+
+/* ---------- Header: the light and dark switch, and Calendar where the bottom menu shows ---------- */
+.phone-header { flex-direction: column; align-items: stretch; padding: 12px 16px; }
+.phone-header-ctrls { align-items: center; gap: 8px; }
+
+.theme-switch,
+.header-cal {
+  position: relative;
+  height: 40px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+/* A larger area to tap than the eye sees. */
+.theme-switch::after,
+.header-cal::after { content: ''; position: absolute; inset: -4px; }
+
+.theme-switch {
+  width: 76px;
+  padding: 0 3px;
+  border-radius: 999px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  place-items: center;
+}
+.theme-switch i {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 34px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+  transition: transform 0.25s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.theme-switch svg { position: relative; }
+.theme-switch[aria-checked='true'] i { transform: translateX(34px); background: var(--tone-blue-bg); }
+.theme-switch[aria-checked='false'] svg:first-of-type { color: var(--tone-amber-ink); }
+.theme-switch[aria-checked='true'] svg:last-of-type { color: var(--tone-blue-ink); }
+
+.header-cal {
+  width: 44px;
+  margin-left: auto;
+  padding: 0;
+  border-radius: 14px;
+  color: var(--text);
+  display: grid;
+  place-items: center;
+}
+.header-cal.active { background: var(--tone-blue-bg); color: var(--tone-blue-ink); }
+/* Wide windows have Calendar in the side menu. */
+@media (min-width: 901px) {
+  .workspace-bar .header-cal { display: none; }
+}
+
+/* ---------- The month of Calendar, Charts and Buckets ---------- */
+.month-step { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: center; }
+.month-step > button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-soft);
+  color: var(--text);
+}
+.month-step strong { display: block; font-size: 16px; font-weight: 800; }
+
+/* ---------- Accounts: the cards on Home ---------- */
+.phone-scroll { --page-pad: 14px; scrollbar-width: none; }
+.phone-scroll::-webkit-scrollbar { display: none; }
+.workspace { --page-pad: 28px; }
+@media (max-width: 900px) { .workspace { --page-pad: 14px; } }
+
+/* The row reaches both edges of the page, so its middle is the middle of the page. */
+.acct { container-type: inline-size; margin: 0 calc(var(--page-pad) * -1); }
+.acct-row {
+  display: flex;
+  gap: 10px;
+  padding: 3px 30px 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.acct-row::-webkit-scrollbar { display: none; }
+.acct.one .acct-row { padding-inline: var(--page-pad); }
+/* The slide keeps its place and only the face inside it changes size, so scrolling never shifts. */
+.acct-slide { flex: 0 0 100%; min-width: 0; display: flex; scroll-snap-align: center; scroll-snap-stop: always; }
+.acct-face {
+  --mix: 9%;
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  padding: 18px;
+  background: color-mix(in srgb, var(--acct) var(--mix), var(--surface));
+  border-color: color-mix(in srgb, var(--acct) 24%, var(--border));
+  box-shadow: none;
+  will-change: transform;
+}
+[data-theme='dark'] .acct-face { --mix: 17%; }
+.acct-slide:not([data-middle]) { cursor: pointer; }
+.acct-slide:not([data-middle]) button { pointer-events: none; }
+
+.acct-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 40px; }
+.acct-head .hero-eyebrow { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0; overflow-wrap: anywhere; }
+/* Billions still fit on the smallest phones. */
+.acct .hero-big-num.long { font-size: min(25px, 6.4cqi); line-height: 41px; }
+.acct-pondo { width: 38px; height: 38px; border-radius: 11px; }
+.acct-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
+.acct-buttons .pill-btn { flex: 1; min-height: 44px; padding: 0 8px; font-size: 13.5px; font-weight: 700; border-color: color-mix(in srgb, var(--acct) 24%, var(--border)); }
+
+.acct-logo,
+.acct-tile { flex: none; display: grid; place-items: center; }
+.acct-logo { height: 38px; padding: 0 10px; border-radius: 11px; }
+.acct-logo img { display: block; height: 24px; max-width: 104px; object-fit: contain; }
+.acct-logo.square { padding: 0 4px; }
+.acct-logo.square img { height: 32px; }
+.acct-logo.plain { padding: 0; }
+.acct-tile { width: 62px; height: 40px; border: 1px solid var(--border); border-radius: 12px; }
+.acct-tile img { display: block; max-width: 50px; max-height: 28px; }
+.acct-tile.plain { background: color-mix(in srgb, var(--acct) 18%, var(--surface)); }
+
+.acct-turn { display: flex; justify-content: center; align-items: center; gap: 4px; margin-bottom: -10px; }
+.acct-turn button { width: 44px; height: 44px; display: grid; place-items: center; border: none; background: none; color: var(--tone-blue-ink); }
+.acct-dots { position: relative; width: 104px; height: 8px; }
+.acct-dots i { position: absolute; left: 50%; top: 0; width: 8px; height: 8px; border-radius: 9px; background: var(--tone-blue-ink); }
+
+@container (min-width: 700px) {
+  .acct-row { padding-inline: calc(50% - 190px); }
+  .acct.one .acct-row { padding-inline: var(--page-pad); }
+  .acct-slide { flex-basis: 380px; }
+  .acct.one .acct-slide { flex-basis: 100%; }
+  /* The total and one account fit side by side, so there is nothing to turn. */
+  .acct.two .acct-row { justify-content: center; padding-inline: var(--page-pad); overflow: visible; }
+  .acct.two .acct-slide { flex: 0 1 380px; }
+  .acct.two .copy,
+  .acct.two .acct-turn { display: none; }
+}
+
+/* ---------- Accounts: the page and its forms ---------- */
+.acct-back { align-self: flex-start; }
+.acct-list { list-style: none; margin: 0; padding: 0; }
+.view-stack h2#accounts-list, .view-stack h2#accounts-moves { font-size: 16px; font-weight: 800; }
+.acct-list button.tx-row { width: 100%; border: none; font: inherit; color: inherit; text-align: left; }
+.acct-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.acct-actions > button { flex: 1; min-height: 46px; justify-content: center; white-space: nowrap; }
+.acct-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.acct-options button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-soft);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.acct-options button[aria-pressed='true'] { background: var(--tone-blue-bg); border-color: var(--tone-blue-ink); color: var(--tone-blue-ink); }
+.acct-note { padding: 10px 14px; border-radius: 14px; background: var(--tone-amber-bg); color: var(--tone-amber-ink); font-size: 13px; font-weight: 600; }
+
+/* ---------- Opening: 1.2 seconds in all ---------- */
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background: #0a5c36;
+  animation: opening-reveal 0.28s 0.92s cubic-bezier(0.6, 0, 0.9, 0.4) both;
+}
+.opening svg { width: 210px; overflow: visible; }
+.opening-coin { animation: opening-drop 0.42s 0.12s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+.opening-capybara { transform-box: fill-box; transform-origin: 50% 100%; animation: opening-hop 0.4s 0.5s both; }
+@keyframes opening-drop { from { transform: translateY(-330px); } to { transform: translateY(42px); } }
+@keyframes opening-hop {
+  25% { transform: scale(1.07, 0.88); }
+  60% { transform: translateY(-16px) scale(0.97, 1.05); }
+  85% { transform: scale(1.03, 0.97); }
+}
+@keyframes opening-reveal { from { clip-path: circle(76% at 50% 50%); } to { clip-path: circle(0 at 50% 50%); } }
