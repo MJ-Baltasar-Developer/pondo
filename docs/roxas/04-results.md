@@ -368,7 +368,7 @@ Date: 2026-12-25. Tasks 26 to 32, on the branch `feat/accounts`. Not yet tested 
 **Not tested:** a real phone, how Android's own opening screen looks before ours and a laptop touchpad.
 
 ## Sprint 6: hands-on tour, download page guide and log, and currency
-Date: 2026-12-25. Tasks 33 to 38, on the branch `feat/currency-tour-log`. Not yet tested on a phone.
+Date: 2026-12-25. Tasks 33 to 38, on the branch `feat/currency-tour-log`.
 
 ### Delivered
 | Task | Result |
@@ -393,7 +393,9 @@ Date: 2026-12-25. Tasks 33 to 38, on the branch `feat/currency-tour-log`. Not ye
 - Buckets were cut off on phones 320 pixels wide, already before this work. Fixed.
 - Helper knows only pesos. It has to follow the currency before it opens again.
 
-**Not tested:** a real phone, the built Android and Windows apps, and a screen reader.
+**Phone check:** on 2026-12-25 the user reported that the phone test passed, and gave the final OK for `main`. The phone model, and whether the installed Android app was part of it, were not noted.
+
+**Not reported as tested:** the built Windows app and a screen reader.
 
 ## Small fixes
 - 2026-12-25: the download page shows the version number, with a link to what is new. A test fails if it differs from the app. The trial `proto/simpler-home` was deleted, as the user asked.

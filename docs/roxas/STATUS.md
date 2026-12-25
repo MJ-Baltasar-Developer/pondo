@@ -2,7 +2,7 @@
 
 Updated: 2026-12-25
 Phase: 1.0.1 released on 2026-12-24. Wording accepted by the user and evaluated on 2026-12-24. All findings of both reviews are fixed. The phone test of 1.0.2 passed on 2026-12-25 and the user approved the merge to main
-Branch: main, with docs/readme-1.1.0 merged as 1.1.1. 1.1.0 was f082b75. 1.0.3 was 8ff4048. 1.0.2 was 7c5c323
+Branch: main, with feat/currency-tour-log merged as 1.2.0. 1.1.1 was 00da009. 1.1.0 was f082b75. 1.0.3 was 8ff4048. 1.0.2 was 7c5c323
 Last evaluated commit: a2d902b
 
 - [x] Chapter 1: Problem
@@ -11,15 +11,15 @@ Last evaluated commit: a2d902b
 - [x] Chapters 2 and 3, Part 2: Plain wording, approved by the user on 2026-12-24
 - [x] Chapters 2 and 3, Part 3: A simpler Home, approved by the user on 2026-12-25, starting with a clickable trial
 - [x] Chapter 3, Part 4: Accounts, a cleaner menu and an opening animation, approved by the user on 2026-12-25
-- [x] Chapter 3, Part 5: Hands-on tour, download page guide and log, and currency, approved by the user on 2026-12-25. Tasks 33 to 38 are built on the branch `feat/currency-tour-log` as version 1.2.0, reviewed and fixed. Pushed on 2026-12-25 with a test build of the apps. Not tested on a phone yet.
+- [x] Chapter 3, Part 5: Hands-on tour, download page guide and log, and currency, approved by the user on 2026-12-25. Tasks 33 to 38 are built on the branch `feat/currency-tour-log` as version 1.2.0, reviewed and fixed. The phone test passed and the user approved the merge to `main` on 2026-12-25, which publishes it.
 - [ ] Chapter 4: Results
 - [ ] Chapter 5: Evaluation
 
 ## Now
-Tasks 01 to 06 and 10 to 13 are done and pushed on this branch. Task 14 (confirm money in and out) is built, reviewed and fixed. The browser update part of task 09 and the phone-free part of task 08 were built early. Pondo uses pesos only. Results are in `04-results.md`, reviews in `05-evaluation.md`. `main` is 1.1.1. The earlier SDLC documents in `docs/01` to `docs/05` cover v1.0.
+Tasks 01 to 06 and 10 to 13 are done and pushed on this branch. Task 14 (confirm money in and out) is built, reviewed and fixed. The browser update part of task 09 and the phone-free part of task 08 were built early. Pondo uses one of 12 currencies, pesos unless changed. Results are in `04-results.md`, reviews in `05-evaluation.md`. `main` is 1.2.0. The earlier SDLC documents in `docs/01` to `docs/05` cover v1.0.
 
 ## Next step
-**1.2.0:** test the website and the Android app on a phone, set the exact date of 1.2.0 in the log in `landing/index.html`, then ask the user for the final OK for `main`.
+**1.2.0** is released. No next task is chosen yet.
 
 Tasks 15 to 19 are done. Results are in `04-results.md`, Sprint 3. The review is in `05-evaluation.md`, Sprint 3: all 9 findings are fixed. The 6 findings of the second review, at the end of that file, are fixed too. The phone test passed and 1.0.2 was published from `main` on 2026-12-25, with `docs/release-notes-1.0.2.md`. The clickable trial of the new Home is done and the user kept the three blocks. Tasks 20 to 25 are built, passed the phone test and were accepted by the user on 2026-12-25. All 5 findings of the review are fixed, see `04-results.md`. The user chose version 1.0.3, with `docs/release-notes-1.0.3.md`. The phone check passed and the user approved the merge to `main` on 2026-12-25, which publishes 1.0.3. Chapter 3, Part 4 is approved, on the branch `feat/accounts`. The trial was accepted and tasks 26 to 31 are built, version 1.1.0. The user approved the merge to `main` on 2026-12-25, which publishes it. The 6 findings of the review are fixed. Next: commit and push the branch, then the phone test, then the user's final OK for `main`.
 

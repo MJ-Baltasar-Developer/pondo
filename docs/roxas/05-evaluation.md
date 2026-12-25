@@ -297,4 +297,4 @@ Date: 2026-12-25. An independent review of the uncommitted work on `feat/currenc
 | 5, low | "5€" and "US$5" were refused | Accepted. Tested. |
 | 6, low | Two copies in different currencies looked alike | The currency is named. Tested. |
 | 7, low | In a very rare case, sample pesos could be labelled as dollars | The sample always sets pesos. No test. |
-| 8, low | The log has no exact date for 1.2.0 | Open: set it on the day of the release |
+| 8, low | The log has no exact date for 1.2.0 | Set to Dec 25, 2026 |
