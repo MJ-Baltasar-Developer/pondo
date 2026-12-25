@@ -7,7 +7,7 @@ import type { Account, LedgerSummary, ScheduledItem, Transaction, TransactionTyp
 import { comingUp } from '../domain/upcoming';
 import { AccountCards, type AccountCard } from './AccountCards';
 import type { AccountForm } from './AccountForms';
-import { AccountLogo, accountLook } from './AccountLogo';
+import { AccountTile, accountColor } from './AccountTile';
 import { EnvelopeIcon, IconArrowRight, IconClock, IconPlus, IconWallet } from './Icons';
 
 interface Props {
@@ -148,13 +148,13 @@ export function HomeView({ today, summary, latestFirst, scheduledItems, accounts
     return {
       id: account.id,
       label: accountLabel(account.name),
-      color: accountLook(account.name).color,
+      color: accountColor(account.name),
       content: (
         <>
           <CardTop
             title={`What you have in ${account.name === 'Cash' ? 'cash' : account.name}`}
             balanceMinor={totals.balances.get(account.id) ?? 0}
-            picture={<AccountLogo name={account.name} />}
+            picture={<AccountTile name={account.name} />}
           />
           <MonthLine month={month}>
             <Sum label="In" minor={inMinor} />{' '}

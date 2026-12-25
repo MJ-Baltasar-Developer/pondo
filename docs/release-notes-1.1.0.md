@@ -24,4 +24,4 @@ If you still have a version before 1.0.1 on Android, read the [1.0.1 notes](http
 
 ## Good to know
 - **Save a copy** includes your accounts. An older Pondo can open such a file, but leaves the accounts out, so update your other devices first.
-- The bank and wallet names and logos belong to their companies. Pondo is not connected to them.
+- The bank and wallet names belong to their companies. Pondo is not connected to them.

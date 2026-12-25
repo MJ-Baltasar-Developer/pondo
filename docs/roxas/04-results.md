@@ -365,7 +365,9 @@ Date: 2026-12-25. Tasks 26 to 32, on the branch `feat/accounts`. Not yet tested 
 - The entry form says so when an older entry does not change an account.
 - The greeting stays, as one line above the cards.
 
-**Not tested:** a real phone, how Android's own opening screen looks before ours, a laptop touchpad, and each company's rules for its logo.
+**Not tested:** a real phone, how Android's own opening screen looks before ours and a laptop touchpad.
 
 ## Small fixes
 - 2026-12-25: the download page shows the version number, with a link to what is new. A test fails if it differs from the app. The trial `proto/simpler-home` was deleted, as the user asked.
+- 2026-12-25: after the first guided tour Pondo stayed on Helper, the last page the tour shows. Closing or skipping the tour now goes to Home. `tests/tourEndsOnHome.test.tsx` covers it.
+- 2026-12-25: letter tiles replace the bank and wallet logos. Maya's and Metrobank's published terms do not allow use without consent, GCash's forbid confusing use, and none was found for BPI and MariBank. BDO's page could not be opened. The files are removed from the app but stay in the git history.

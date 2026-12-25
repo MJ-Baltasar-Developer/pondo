@@ -15,7 +15,7 @@
 
 ## 2. Logo and mascot (`public/icon.svg`)
 - **Mark:** a capybara that is also an alkansya (coin bank), with a peso coin in the slot. Flat colours only: leaf `#0A5C36`, fur `#D08A54`, mango `#FFC52E`, ink `#0A2E1D`. No gradients, shadows or extra objects.
-- **Bank and wallet logos** in `src/assets/accounts/` belong to their companies. They only show where money is held. Do not redraw or recolor them, and keep card colors to a light tint.
+- **Bank and wallet logos are not used.** Showing them needs permission from each company. An account shows its name and a tile with the first letter, in a light tint of its color.
 - **Files:** `public/icon.svg` is the original. `public/pondo-logo.png`, `pondo-icon-192.png`, `pondo-icon-full.png` (phones that cut icons round) and `android-icon/foreground.png` are made from it.
 - **Download page:** `landing/index.html` uses the same colours, the Gabarito typeface, and movement that people can pause. The app itself keeps the colours below for now.
 

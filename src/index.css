@@ -2321,16 +2321,7 @@ kbd {
 .acct-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
 .acct-buttons .pill-btn { flex: 1; min-height: 44px; padding: 0 8px; font-size: 13.5px; font-weight: 700; border-color: color-mix(in srgb, var(--acct) 24%, var(--border)); }
 
-.acct-logo,
-.acct-tile { flex: none; display: grid; place-items: center; }
-.acct-logo { height: 38px; padding: 0 10px; border-radius: 11px; }
-.acct-logo img { display: block; height: 24px; max-width: 104px; object-fit: contain; }
-.acct-logo.square { padding: 0 4px; }
-.acct-logo.square img { height: 32px; }
-.acct-logo.plain { padding: 0; }
-.acct-tile { width: 62px; height: 40px; border: 1px solid var(--border); border-radius: 12px; }
-.acct-tile img { display: block; max-width: 50px; max-height: 28px; }
-.acct-tile.plain { background: color-mix(in srgb, var(--acct) 18%, var(--surface)); }
+.acct-tile { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; font-size: 19px; font-weight: 800; line-height: 1; background: color-mix(in srgb, var(--acct) 18%, var(--surface)); color: color-mix(in srgb, var(--acct) 50%, var(--text)); }
 
 .acct-turn { display: flex; justify-content: center; align-items: center; gap: 4px; margin-bottom: -10px; }
 .acct-turn button { width: 44px; height: 44px; display: grid; place-items: center; border: none; background: none; color: var(--tone-blue-ink); }

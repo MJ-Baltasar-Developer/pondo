@@ -3,7 +3,7 @@ import { accountLabel, type AccountTotals } from '../domain/accounts';
 import { formatDay } from '../domain/dates';
 import { formatMinorUnits } from '../domain/money';
 import type { Account, Transfer } from '../domain/types';
-import { AccountLogo } from './AccountLogo';
+import { AccountTile } from './AccountTile';
 import type { AccountForm } from './AccountForms';
 import { IconLeft, IconMove, IconPlus } from './Icons';
 
@@ -33,7 +33,7 @@ export function AccountsView({ accounts, transfers, totals, onOpenForm, onRemove
           <h2 className="hero-eyebrow" id="accounts-total">All accounts together</h2>
           <div className={`hero-big-num ${total.length > 14 ? 'long' : ''}`}>{total}</div>
         </div>
-        <p className="card-sub">You type the amounts. Pondo never connects to GCash or a bank.</p>
+        <p className="card-sub">You type the amounts. Pondo never connects to GCash or a bank, and is not part of any of them.</p>
       </section>
 
       <section className="surface-card" aria-labelledby="accounts-list">
@@ -44,7 +44,7 @@ export function AccountsView({ accounts, transfers, totals, onOpenForm, onRemove
             <li key={a.id}>
               <button type="button" className="tx-row" onClick={() => onOpenForm({ kind: 'update', id: a.id })}>
                 <span className="tx-left">
-                  <AccountLogo name={a.name} tile />
+                  <AccountTile name={a.name} />
                   <span className="tx-meta">
                     <strong>{accountLabel(a.name)}</strong>
                     <span className="tx-tags">Update or remove</span>

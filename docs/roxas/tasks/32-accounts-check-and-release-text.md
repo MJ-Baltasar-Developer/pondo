@@ -8,4 +8,4 @@ Blocked by: 27, 28, 29, 30, 31
 - [x] Tour, pictures, download page and release notes match
 - [x] An independent review, with its findings fixed
 - [ ] The user has tried it on a phone and accepted it
-- [ ] Each company's rules for using its logo are checked
+- [x] Each company's rules for using its logo are checked: no permission found, so letter tiles replace the logos

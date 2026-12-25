@@ -246,6 +246,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
 
   function finishTutorial() {
     setShowTutorial(false);
+    setActiveTab('overview'); // the last step shows Helper
     try {
       localStorage.setItem('pondo-tutorial-done-v1', 'true');
     } catch {

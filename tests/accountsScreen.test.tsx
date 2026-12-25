@@ -168,7 +168,7 @@ describe('Home', () => {
     await open({ ...HELD, transactions: [...OLD.transactions, { ...entry('Snack', 'gcash', -40, '2026-12-25'), createdAt: NOW.toISOString() }] }, 'overview');
     expect(screen.getAllByRole('group').map((g) => g.getAttribute('aria-label'))).toEqual(['Total', 'GCash', 'Cash on hand']);
     const gcash = screen.getByRole('group', { name: 'GCash' }).textContent;
-    expect(gcash).toMatch(/What you have in GCash₱260.00December 2026 In ₱0.00 Out ₱240.00/);
+    expect(gcash).toMatch(/What you have in GCashG₱260.00December 2026 In ₱0.00 Out ₱240.00/);
     expect(screen.getByRole('group', { name: 'Total' }).textContent).toContain('₱5,310.00');
   });
 
