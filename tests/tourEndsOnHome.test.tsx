@@ -26,7 +26,7 @@ it.each(['Start using Pondo', 'Skip', 'Skip the tour'])('the first tour leaves y
   render(<App />);
   const tour = within(await screen.findByRole('dialog', { name: 'Guided tour' }));
   for (let i = 0; i < 3; i++) await user.click(tour.getByRole('button', { name: 'Next' }));
-  expect(page()).toBe('Helper');
+  expect(page()).toBe('History');
   await user.click(tour.getByRole('button', { name: close }));
   expect(screen.queryByRole('dialog', { name: 'Guided tour' })).toBeNull();
   expect(page()).toBe('Home');

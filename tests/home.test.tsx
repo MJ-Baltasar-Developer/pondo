@@ -165,6 +165,17 @@ it.each(['/', '/app'].flatMap((route) => TABS.map((tab) => `${route}?tour=0&tab=
   expect(screen.getByRole('dialog', { name: 'Add entry' })).toBeTruthy();
 });
 
+it.each(['/', '/app'])('Helper is closed, and says it is coming soon, at %s', async (path) => {
+  const asked = vi.fn(() => Promise.reject(new Error('offline')));
+  vi.stubGlobal('fetch', asked);
+  const user = await open({}, `${path}?tour=0&tab=overview`);
+  await user.click(within(screen.getByRole('navigation', { name: 'Mobile navigation' })).getByRole('button', { name: 'Helper' }));
+  const page = within(screen.getByRole('main'));
+  expect(page.getByRole('heading', { name: 'Helper is coming soon' })).toBeTruthy();
+  expect(page.queryByRole('textbox')).toBeNull();
+  expect(asked).not.toHaveBeenCalled(); // no search for a local AI
+});
+
 describe('light and dark', () => {
   const theme = () => document.documentElement.getAttribute('data-theme');
 

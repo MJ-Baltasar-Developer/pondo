@@ -1941,6 +1941,8 @@ kbd {
   border-radius: 8px;
 }
 
+.coming-soon { display: grid; justify-items: center; gap: 12px; padding-block: 48px; text-align: center; }
+
 /* Guided Capybara Helper Tutorial Overlay */
 .tutorial-card {
   max-width: 460px;

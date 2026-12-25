@@ -33,7 +33,7 @@ import {
   IconTrash,
   IconUpload
 } from './components/Icons';
-import { LocalHelperView } from './components/LocalHelperView';
+import { HelperComingSoon } from './components/HelperComingSoon';
 import { MoneyFlowDiagram } from './components/MoneyFlowDiagram';
 import { RunwayGauge } from './components/RunwayGauge';
 import { SpendingDonutChart } from './components/SpendingDonutChart';
@@ -246,7 +246,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
 
   function finishTutorial() {
     setShowTutorial(false);
-    setActiveTab('overview'); // the last step shows Helper
+    setActiveTab('overview'); // the last step shows History
     try {
       localStorage.setItem('pondo-tutorial-done-v1', 'true');
     } catch {
@@ -456,7 +456,7 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
     () => computeLedgerSummary(transactions, envelopes, selectedMonth, accounts, transfers),
     [transactions, envelopes, selectedMonth, accounts, transfers]
   );
-  // Home and the helper always speak about now.
+  // Home always speaks about now.
   const summaryNow = useMemo(
     () => computeLedgerSummary(transactions, envelopes, thisMonth, accounts, transfers),
     [transactions, envelopes, thisMonth, accounts, transfers]
@@ -811,19 +811,9 @@ export default function App({ onProblem }: { onProblem?: () => void }) {
         </div>
       )}
 
-      {/* PAGE 6: BRANNYGOOSE LOCAL HELPER */}
       {activeTab === 'helper' && (
         <div className="view-stack">
-          <LocalHelperView
-            todayIso={today}
-            summary={summaryNow}
-            scheduledItems={scheduledItems}
-            transactions={transactions}
-            onAddParsedTransaction={(tx) => {
-              setTransactions((prev) => [tx, ...prev]);
-              showToast(`Added "${tx.merchant}"!`);
-            }}
-          />
+          <HelperComingSoon />
         </div>
       )}
 

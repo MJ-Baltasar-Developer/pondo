@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
+import { LocalHelperView } from '../src/components/LocalHelperView';
+import { computeLedgerSummary } from '../src/domain/ledger';
 import { createStarterTransactions, DEFAULT_ENVELOPES, DEFAULT_SCHEDULED_ITEMS } from '../src/domain/defaults';
 import { breakIndexedDb, breakLocalStorageWrites, resetStorage, V1_RECORD, withMerchant, writeFallback, writeMain } from './support/storageFakes';
 
@@ -182,8 +184,15 @@ it('the guided tour reads plainly', async () => {
   }
 });
 
+/** Helper is closed in the app for now, so it is opened directly. */
+function openHelper() {
+  const transactions = createStarterTransactions('2026-12-24');
+  render(<LocalHelperView todayIso="2026-12-24" summary={computeLedgerSummary(transactions, DEFAULT_ENVELOPES, '2026-12')} scheduledItems={DEFAULT_SCHEDULED_ITEMS} transactions={transactions} onAddParsedTransaction={() => {}} />);
+  return userEvent.setup();
+}
+
 it('the helper reads plainly', async () => {
-  const user = await open('/?tour=0&tab=helper');
+  const user = openHelper();
   for (const name of [/Sample bill/, /Sample food/, /Sample money in/]) {
     await user.click(button(name));
     check(String(name));
@@ -323,7 +332,7 @@ it.each([
 
 it('the helper with a local AI reads plainly', async () => {
   vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({ models: [{ name: 'model-1' }] }) }));
-  await open('/?tour=0&tab=helper');
+  openHelper();
   await screen.findByText('Local AI ready');
   check('local AI');
 });

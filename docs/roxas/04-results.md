@@ -371,3 +371,5 @@ Date: 2026-12-25. Tasks 26 to 32, on the branch `feat/accounts`. Not yet tested 
 - 2026-12-25: the download page shows the version number, with a link to what is new. A test fails if it differs from the app. The trial `proto/simpler-home` was deleted, as the user asked.
 - 2026-12-25: after the first guided tour Pondo stayed on Helper, the last page the tour shows. Closing or skipping the tour now goes to Home. `tests/tourEndsOnHome.test.tsx` covers it.
 - 2026-12-25: letter tiles replace the bank and wallet logos. Maya's and Metrobank's published terms do not allow use without consent, GCash's forbid confusing use, and none was found for BPI and MariBank. BDO's page could not be opened. The files are removed from the app but stay in the git history.
+- 2026-12-25: the README is rewritten for 1.1.0, with light and dark pictures of every page in `docs/screenshots/`. They use sample data.
+- 2026-12-25: Helper is closed and says "Helper is coming soon", as the user asked, because it needs more work. Its code and tests stay, in `LocalHelperView.tsx`. The tour now ends on History. Version 1.1.1.

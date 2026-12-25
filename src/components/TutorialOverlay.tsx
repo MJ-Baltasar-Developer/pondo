@@ -31,10 +31,10 @@ const STEPS = [
   },
   {
     kicker: 'Step 4 of 4',
-    title: 'Add an entry, or type it like a text',
-    body: 'Tap + or "Add entry" on any page, import GCash, Maya, BPI or BDO CSV statements in History, or open Helper and type "Paid Meralco 3,250 via GCash".',
+    title: 'Add an entry, or bring in a statement',
+    body: 'Tap + or "Add entry" on any page, or import GCash, Maya, BPI or BDO CSV statements in History.',
     tip: 'You can replay this guide anytime with "Guided tour".',
-    tab: 'helper' as const
+    tab: 'ledger' as const
   }
 ];
 

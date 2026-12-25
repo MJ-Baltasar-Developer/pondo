@@ -3,6 +3,9 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App';
+import { LocalHelperView } from '../src/components/LocalHelperView';
+import { DEFAULT_ENVELOPES } from '../src/domain/defaults';
+import { computeLedgerSummary } from '../src/domain/ledger';
 import { resetStorage, V1_RECORD, writeMain } from './support/storageFakes';
 
 beforeEach(async () => {
@@ -87,11 +90,11 @@ describe('the day in the entry form', () => {
 });
 
 it('the helper does not name a day for an old bill without one', async () => {
-  const user = await open('/app?tour=0&tab=helper', {
-    scheduledItems: [{ id: 'b', title: 'Rent', dueDay: null, type: 'expense', amountMinor: 800000, envelopeId: 'bills', account: 'GCash', recurring: true }]
-  });
+  const rent = { id: 'b', title: 'Rent', dueDay: null as unknown as number, type: 'expense' as const, amountMinor: 800000, envelopeId: 'bills', account: 'GCash', recurring: true };
+  const user = userEvent.setup();
+  render(<LocalHelperView todayIso="2026-12-25" summary={computeLedgerSummary([], DEFAULT_ENVELOPES, '2026-12')} scheduledItems={[rent]} transactions={[]} onAddParsedTransaction={() => {}} />);
   await user.click(screen.getByRole('button', { name: /bills are coming/ }));
-  expect(main().getByText(/Rent \(₱8,000.00, no day set\)/)).toBeTruthy();
+  expect(screen.getByText(/Rent \(₱8,000.00, no day set\)/)).toBeTruthy();
 });
 
 it('keeps the minus sign of a very large balance on the same line', async () => {

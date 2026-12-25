@@ -28,6 +28,7 @@ Any push to `main` publishes again, so start new work on a new branch.
 - Optional: what did the friend mean by "not widely acceptable in finance"?
 
 ## Later
+- Decide what Helper must do well before it opens again. It is closed since 1.1.1.
 - Next time Calendar changes: show old bills without a day, so they can be removed.
 - No date yet: decide on Google's free limited account for developer verification.
 
